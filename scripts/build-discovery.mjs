@@ -387,12 +387,19 @@ const boardEntries = (boardIndex.boards || boardIndex).map(b => {
   const id = b.svg.replace(/^svgs\//, '').replace(/\.svg$/, '')
   return { id, file: `${id}.svg`, url: `/boards/svgs/${id}.svg` }
 })
+// The date sits in `meta` here, so the stable-date helper is applied to that
+// block, with the board list folded in so a changed list still moves the date.
+// (This call used to hand the helper a string and a path, which it parsed as
+// nothing and so never held the date: --check failed every new day.)
+const boardsIndexPath = resolve('api/boards/index.json')
+const previousBoardsIndex = fs.existsSync(boardsIndexPath) ? JSON.parse(fs.readFileSync(boardsIndexPath, 'utf-8')) : null
+const boardsMeta = withStableGeneratedDate(
+  { count: boardEntries.length, generated: new Date().toISOString().slice(0, 10), boards: boardEntries },
+  previousBoardsIndex ? JSON.stringify({ ...previousBoardsIndex.meta, boards: previousBoardsIndex.boards }) : ''
+)
 outputs.push({
   path: 'api/boards/index.json',
-  content: withStableGeneratedDate(
-    JSON.stringify({ meta: { count: boardEntries.length, generated: new Date().toISOString().slice(0, 10) }, boards: boardEntries }, null, 2) + '\n',
-    resolve('api/boards/index.json')
-  ),
+  content: JSON.stringify({ meta: { count: boardsMeta.count, generated: boardsMeta.generated }, boards: boardEntries }, null, 2) + '\n',
 })
 
 // 6b. api/tiles/index.json — the published copy of the tile index. Two hand-kept
