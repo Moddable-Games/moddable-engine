@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-28",
+  "generated": "2026-12-02",
   "pieces": 125,
   "boards": 335,
   "boardFamilies": 34,
@@ -43,6 +43,17 @@
     "tafl": 4,
     "xiangqi": 9
   },
+  "topologies": 8,
+  "topologyNames": [
+    "graph",
+    "grid",
+    "hex",
+    "hexagonal-trisection",
+    "pit",
+    "tableau",
+    "track",
+    "triangular"
+  ],
   "variantPluginsByFamily": {
     "agon": 0,
     "asalto": 0,

@@ -220,6 +220,10 @@ const statsJson = {
   playableVariants: stats.playableVariants,
   playableFamilies: stats.playableFamilies,
   playableByFamily: stats.familyCounts,
+  // Every topology a board in the gallery is drawn on, so a consumer can state
+  // the count without keeping its own copy of it.
+  topologies: uniqueTopologies,
+  topologyNames: [...TOPOLOGY_TYPES].sort(),
   variantPluginsByFamily: variantPluginCounts,
   frontmatterOnlyByFamily: frontmatterOnlyCounts,
   // Measured by the test run, via scripts/lib/test-count-reporter.cjs.
