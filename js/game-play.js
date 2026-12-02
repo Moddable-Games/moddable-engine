@@ -1346,7 +1346,8 @@ export function createPlaySession(options = {}) {
   }
 
   function boardToSetup(slice, topo) {
-    return serialiseBoard(slice, topo, (pluginFor() || {}).vocabulary || {}, { players: playerNames() })
+    const plugin = pluginFor() || {}
+    return serialiseBoard(slice, topo, plugin.vocabulary || {}, { players: playerNames(), plugin })
   }
 
   // A plugin may know things about its own move that no generic writer can

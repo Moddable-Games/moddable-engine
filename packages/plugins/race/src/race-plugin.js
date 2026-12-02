@@ -177,11 +177,91 @@ export function createRacePlugin(variantConfig = {}, context = {}) {
     return null
   }
 
+  // --- the written position (engine#206) ----------------------------------------
+  //
+  // The board is written the way its topology writes any board (a grid's FEN, a
+  // graph's `node:symbol` list), one symbol per cell. That cannot say how many
+  // pieces stand on a cell, which route each is on, or how many have been borne
+  // off, so two fields follow it, after a space as a FEN's do:
+  //
+  //   stacks   `cell=route@step+route@step;...` for each cell whose pieces are
+  //            not one piece on the first of its seat's routes through it, or `-`
+  //   reserve  each seat's pieces still to enter, a count per route in
+  //            seatRoutes order joined by `.`, seats joined by `/`
+  //
+  // Borne off is whatever is neither on the board nor in reserve. A position
+  // written without the fields (by hand, or from another tool) still loads: each
+  // symbol is one piece on its seat's route, and the rest are in reserve.
+  // n4 before n21, as the board itself is written.
+  const byKey = new Intl.Collator('en', { numeric: true }).compare
+
+  function positionFields(slice) {
+    if (!slice?.board || !slice.reserve) return null
+    const stacks = []
+    for (const key of Object.keys(slice.board).sort(byKey)) {
+      const cell = slice.board[key]
+      if (!cell || !Array.isArray(cell.items)) continue
+      const plain = placeOnRoute(cell.owner, cellKey(key))
+      const one = cell.items.length === 1 && plain &&
+        plain.route === cell.items[0].route && plain.step === cell.items[0].step
+      if (!one) stacks.push(`${key}=${cell.items.map(item => `${item.route}@${item.step}`).join('+')}`)
+    }
+    const reserve = slice.reserve.map((own, seat) => routesFor(seat).map(route => own?.[route] || 0).join('.')).join('/')
+    return `${stacks.length ? stacks.join(';') : '-'} ${reserve}`
+  }
+
+  // The board part and the two fields, or null where the text is not a
+  // position at all.
+  function splitWritten(text) {
+    const tokens = String(text).trim().split(/\s+/).filter(Boolean)
+    const fielded = tokens.length >= 2 && /^[\d./]+$/.test(tokens[tokens.length - 1]) &&
+      (tokens[tokens.length - 2] === '-' || tokens[tokens.length - 2].includes('@'))
+    if (!fielded) return { board: tokens.join(' '), stacks: null, reserve: null }
+    return { board: tokens.slice(0, -2).join(' '), stacks: tokens[tokens.length - 2], reserve: tokens[tokens.length - 1] }
+  }
+
+  function readWritten(text, board, reserve) {
+    const { board: written, stacks, reserve: reserveField } = splitWritten(text)
+    const stacked = new Map()
+    if (stacks && stacks !== '-') {
+      for (const entry of stacks.split(';')) {
+        const at = entry.indexOf('=')
+        if (at < 0) continue
+        stacked.set(entry.slice(0, at), entry.slice(at + 1).split('+').map(part => {
+          const [route, step] = part.split('@')
+          return { route, step: Number(step) }
+        }))
+      }
+    }
+    const placed = written && typeof topology?.parsePosition === 'function'
+      ? topology.parsePosition(written, config.vocabulary || { piece: { symbols: { 0: 'w', 1: 'b' } } })
+      : {}
+    for (const [key, piece] of Object.entries(placed || {})) {
+      if (!piece || typeof piece.owner !== 'number') continue
+      const cell = cellKey(key)
+      const items = stacked.get(String(key)) || [placeOnRoute(piece.owner, cell)].filter(Boolean)
+      if (!items.length) continue
+      board[cell] = cellFrom(piece.owner, items)
+      if (!reserveField) for (const item of items) reserve[piece.owner][item.route]--
+    }
+    if (reserveField) {
+      reserveField.split('/').forEach((counts, seat) => {
+        if (!reserve[seat]) return
+        const own = counts.split('.').map(Number)
+        routesFor(seat).forEach((route, i) => { reserve[seat][route] = own[i] || 0 })
+      })
+    }
+  }
+
   function opening() {
     const board = {}
     const reserve = Array.from({ length: seats }, (_, seat) =>
       Object.fromEntries(routesFor(seat).map(route => [route, piecesPerRoute])))
-    const starts = config.start || config.setup || null
+    // A written position wins over the variant's start cells, as a top-level
+    // setup does everywhere else: it is the position the caller asked for.
+    const written = typeof config.setup === 'string' && config.setup.trim() ? config.setup : null
+    const starts = written ? null : (config.start || (Array.isArray(config.setup) ? config.setup : null))
+    if (written) readWritten(written, board, reserve)
     if (Array.isArray(starts)) {
       starts.forEach((cells, seat) => {
         for (const ref of cells || []) {
@@ -194,17 +274,26 @@ export function createRacePlugin(variantConfig = {}, context = {}) {
         }
       })
     }
+    // Borne off is whatever is neither on the board nor waiting to enter.
+    const off = new Array(seats).fill(0)
+    if (written) {
+      for (let seat = 0; seat < seats; seat++) {
+        let onBoard = 0
+        for (const cell of Object.values(board)) if (cell.owner === seat) onBoard += cell.items.length
+        off[seat] = Math.max(0, piecesOf(seat) - onBoard - reserveTotal({ reserve }, seat))
+      }
+    }
     return {
       board,
       reserve,
-      off: new Array(seats).fill(0),
+      off,
       captured: new Array(seats).fill(false),
       toMove: 0,
       phase: 'throw',
       throws: [],
       again: false,
       lastThrow: null,
-      winner: null,
+      winner: written ? winnerAfter(off) : null,
     }
   }
 
@@ -749,6 +838,9 @@ export function createRacePlugin(variantConfig = {}, context = {}) {
       if (!slice || slice.phase === 'done') return null
       return { next: slice.toMove }
     },
+
+    // What the board's own notation cannot carry, written after it.
+    positionFields,
 
     checkWin(slice) {
       return slice && slice.winner !== null && slice.winner !== undefined ? slice.winner : null

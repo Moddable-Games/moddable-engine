@@ -1,5 +1,8 @@
 import '../../../play/test-helpers/setup-rules-reader.js'
-import { createGameForFamily, getPlugin } from '../../../play/src/play.js'
+import { createGameForFamily, getPlugin, resolveFromDisk } from '../../../play/src/play.js'
+import { findFamilyPlugin } from '../../../play/src/find-plugin.js'
+import { definitionFromResolved } from '../../../play/src/variant-definition.js'
+import { boardToSetup } from '../../../play/src/serialise.js'
 import { createRacePlugin } from '../index.js'
 
 // engine#151. The Royal Game of Ur, Senet and Nyout are one race plugin, each
@@ -338,5 +341,46 @@ describe('Chaupar', () => {
     const waits = position('chaupar', { board: { [home]: piece(G, 'north', 1, 80) }, reserve: [1, 4, 0, 4], off: [3, 0, 3, 0], toMove: G, captured: [true, false, true, false] })
     waits.applyMove({ action: 'throw', dice: [1, 1, 1] })
     expect(waits.getLegalMoves().some(m => m.action && m.action.startsWith('bear off'))).toBe(false)
+  })
+})
+
+// engine#206. One symbol per cell could not say that a Nyout horse is two
+// tokens, which route a token took through a shortcut, or how many were borne
+// off, and the plugin read no written position at all.
+describe('a written race position loads back as written', () => {
+  function written(g, family) {
+    const plugin = findFamilyPlugin(g.raw.registry.getPlugins(), family)
+    return boardToSetup(slice(g), g.raw.definition.topology, plugin.vocabulary, { players: g.raw.definition.players.names, plugin })
+  }
+  function load(family, setup) {
+    const resolved = resolveFromDisk(family, 'standard')
+    return createGameForFamily(family, { variant: 'standard', rngSeed: 1, definition: definitionFromResolved(family, 'standard', { ...resolved, setup }) })
+  }
+  const pieces = (s) => Object.fromEntries(Object.entries(s.board).map(([k, c]) => [k, { owner: c.owner, items: c.items }]))
+
+  it('keeps a horse, a token on a shortcut, and the tokens borne off', () => {
+    const g = position('nyout', {
+      board: { n4: piece(WHITE, 'outer', 2), n21: piece(WHITE, 'first'), n2: piece(BLACK, 'outer') },
+      reserve: [0, 3],
+    })
+    const text = written(g, 'nyout')
+    expect(text).toMatch(/ n4=outer@\d+\+outer@\d+;n21=first@\d+ 0\/3$/)
+    const back = slice(load('nyout', text))
+    expect(pieces(back)).toEqual(pieces(slice(g)))
+    expect(back.reserve).toEqual([{ outer: 0 }, { outer: 3 }])
+    expect(back.off).toEqual([1, 0])
+  })
+
+  it('reads a position written without the fields, one piece per symbol', () => {
+    const back = slice(load('royal-ur', '8/8/2M5'))
+    expect(back.board[ur(2, 2)].items).toEqual([{ route: 'white', step: expect.any(Number) }])
+    expect(back.reserve).toEqual([{ white: 6 }, { black: 7 }])
+    expect(back.off).toEqual([0, 0])
+  })
+
+  it('declares the winner when the position has one', () => {
+    const back = slice(load('royal-ur', '8/8/8 - 0/7'))
+    expect(back.off).toEqual([7, 0])
+    expect(back.winner).toBe(WHITE)
   })
 })

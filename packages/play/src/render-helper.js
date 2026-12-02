@@ -53,7 +53,7 @@ export function renderStateAsSvg(family, state, opts = {}) {
   const topology = resolved.topology || {}
   const rendered = {
     ...resolved,
-    setup: boardToSetup(slice, topology, plugin?.vocabulary || {}, { players: raw.definition.players.names }),
+    setup: boardToSetup(slice, topology, plugin?.vocabulary || {}, { players: raw.definition.players.names, plugin }),
   }
   const svg = renderFromEngine(rendered, {
     pieceImages: images.images || {},

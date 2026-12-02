@@ -125,7 +125,18 @@ function stackBoardToSetup(board, slice) {
 // Cell names compared with their numbers as numbers: n2 before n10.
 const cellOrder = new Intl.Collator('en', { numeric: true }).compare
 
+// A plugin whose state the board notation cannot carry (a race game's stacks,
+// routes and reserve) says so with `positionFields(slice)`, and what it returns
+// is written after the board, separated by a space as a FEN's fields are. The
+// readers stop at that space, so the board still draws (engine#206).
 export function boardToSetup(slice, topo = {}, vocabulary = {}, opts = {}) {
+  const board = boardOnlyToSetup(slice, topo, vocabulary, opts)
+  const fields = typeof opts.plugin?.positionFields === 'function' ? opts.plugin.positionFields(slice) : null
+  if (!fields || typeof board !== 'string') return board
+  return board ? `${board} ${fields}` : fields
+}
+
+function boardOnlyToSetup(slice, topo = {}, vocabulary = {}, opts = {}) {
   const board = slice.board || []
 
   // A sowing board holds seed counts, not pieces. Running integers through FEN
@@ -156,7 +167,7 @@ export function boardToSetup(slice, topo = {}, vocabulary = {}, opts = {}) {
       ? cells.map(cell => (cell && seats.includes(cell.owner) ? { ...cell, owner: seats.indexOf(cell.owner) } : cell))
       : cells)
     return Array.from({ length: topo.layers }, (_, layer) =>
-      boardToSetup({ ...slice, board: asBoardSides(board.slice(layer * plane, (layer + 1) * plane), seatsOf(layer)) },
+      boardOnlyToSetup({ ...slice, board: asBoardSides(board.slice(layer * plane, (layer + 1) * plane), seatsOf(layer)) },
         planeTopo, vocabulary, opts))
   }
 

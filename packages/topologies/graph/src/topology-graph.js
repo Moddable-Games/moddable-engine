@@ -240,7 +240,9 @@ export function createGraphTopology(config) {
     const cellStates = {}
     if (!notation) return cellStates
     for (const part of notation.split(',')) {
-      const [node, symbol] = part.split(':')
+      // An entry ends at whitespace: what follows the last one is a field of
+      // the position, as after a FEN (a race game's stacks and reserve).
+      const [node, symbol] = part.trim().split(/\s+/)[0].split(':')
       if (node && symbol) {
         const piece = symbolMap.fromSymbol(symbol.trim())
         if (piece) cellStates[node.trim()] = piece

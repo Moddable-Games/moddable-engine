@@ -802,7 +802,8 @@ function parseFen4(fen4, rows, cols) {
 function parseGraphSetup(setup, vocabulary = {}) {
   const position = {}
   for (const entry of setup.split(',')) {
-    const [node, piece] = entry.trim().split(':')
+    // An entry ends at whitespace; a position's fields may follow the last.
+    const [node, piece] = entry.trim().split(/\s+/)[0].split(':')
     if (node && piece) position[node] = symbolToPiece(piece, vocabulary)
   }
   return position

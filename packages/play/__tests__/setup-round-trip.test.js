@@ -46,21 +46,14 @@ const CANNOT_CARRY = new Map([
 // Variants the engine does not yet load a written position for, each with the
 // issue that tracks it. Held to the same rule: an entry that passes fails.
 const KNOWN_GAPS = new Map([
-  ['royal-ur/standard', 'engine#206'],
-  ['senet/standard', 'engine#206'],
-  ['pachisi/standard', 'engine#206'],
-  ['pachisi/seven-shell', 'engine#206'],
-  ['pachisi/two-player', 'engine#206'],
-  ['chaupar/standard', 'engine#206'],
-  ['nyout/standard', 'engine#206'],
 ])
 const EXCUSED = new Set([...CANNOT_CARRY.keys(), ...KNOWN_GAPS.keys()])
 
 function positionOf(game, family, resolved) {
   const plugins = game.raw.registry.getPlugins()
   const slice = game.raw.getState(familySliceKey(plugins, family))
-  const vocabulary = findFamilyPlugin(plugins, family)?.vocabulary || {}
-  const setup = boardToSetup(slice, resolved.topology || {}, vocabulary, { players: game.raw.definition.players.names })
+  const plugin = findFamilyPlugin(plugins, family)
+  const setup = boardToSetup(slice, resolved.topology || {}, plugin?.vocabulary || {}, { players: game.raw.definition.players.names, plugin })
   const written = Array.isArray(setup) ? setup.length > 0 : typeof setup === 'string' && setup !== ''
   return written ? setup : null
 }
