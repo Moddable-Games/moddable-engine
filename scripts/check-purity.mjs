@@ -88,7 +88,6 @@ const ALLOWLIST = new Set([
   'packages/ai/src/simulator.js:*',
   'packages/ai/src/minimax.js:*',
   'packages/ai/src/mcts.js:*',
-  'packages/ai/src/go-playout-policy.js:*',
 
   // --- render: FEN maps and owner dispatch (tier 2, partial fix done) ---
   'packages/render/src/render-engine.js:*',
