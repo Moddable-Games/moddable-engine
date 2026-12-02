@@ -7,7 +7,7 @@ import {
   defaultSeatFor, boardToSetup as serialiseBoard, findFamilyPlugin, getPlugin,
 } from '../packages/play/index.js'
 import { createCardSession } from './card-table.js'
-import { renderFromEngine, attachPieceImages } from '../packages/render/index.js'
+import { renderFromEngine, attachPieceImages, pieceSetGaps } from '../packages/render/index.js'
 
 import '../packages/play/src/bootstrap-plugins.js'
 
@@ -170,6 +170,47 @@ export function createPlaySession(options = {}) {
   let currentPieceStyle = options.pieceStyle || 'auto'
   let resolvedBoard = null
   let recolouredImages = null
+
+  // The board as the draw path hands it to the renderer, symbol map included,
+  // so asking whether a set can draw it asks about the board that is drawn.
+  function piecesAsDrawn() {
+    const fenMap = resolvedBoard.plugins?.[family]?.render?.fenMap
+    return fenMap ? { ...resolvedBoard, pieces: { ...resolvedBoard.pieces, fenMap } } : resolvedBoard
+  }
+
+  function pieceSetGapsFor(setId) {
+    return pieceSetGaps(piecesAsDrawn(), setId, getGalleryIndex() || [], { vocabulary: game ? pluginFor()?.vocabulary : undefined })
+  }
+
+  // Whether the check can see this board at all. Where the variant's own set
+  // fails it, the board is drawn some way the check does not follow (a
+  // topology that draws its own pieces), and it says nothing about other sets.
+  let pieceCheckSees = null
+  function pieceCheckApplies() {
+    if (pieceCheckSees === null) {
+      const own = resolvedBoard?.pieces?.set
+      pieceCheckSees = !!own && pieceSetGapsFor(own).length === 0
+    }
+    return pieceCheckSees
+  }
+
+  // Whether a set draws every piece this variant puts on the board.
+  function drawsWith(setId) {
+    if (!setId || setId === 'auto') return true
+    if (!resolvedBoard) return false
+    if (!(getGalleryIndex() || []).some(s => s.id === setId)) return false
+    return !pieceCheckApplies() || pieceSetGapsFor(setId).length === 0
+  }
+
+  // A set asked for by name (the URL, an embed, the bridge) that cannot draw
+  // this variant gives way to the variant's own pieces rather than a board with
+  // blanks or one image repeated (engine#212).
+  function drawablePieceSet(setId) {
+    if (drawsWith(setId)) return setId || 'auto'
+    const gaps = pieceSetGapsFor(setId)
+    console.warn(`[game-play] Piece set '${setId}' cannot draw ${family}/${variant} (${gaps.slice(0, 3).join(', ')}${gaps.length > 3 ? ', ...' : ''}): using the variant's own pieces`)
+    return 'auto'
+  }
   let cells = null
   let moveHistory = []
   let boardSnapshot = null
@@ -249,6 +290,8 @@ export function createPlaySession(options = {}) {
       cells = createDirectAddressing()
     }
     await loadGalleryIndex()
+    pieceCheckSees = null
+    currentPieceSet = drawablePieceSet(currentPieceSet)
 
     ai = opponent === 'ai'
       ? createAI(family, variant, { difficulty, definition: frontmatterDef })
@@ -1412,8 +1455,10 @@ export function createPlaySession(options = {}) {
       if (BOARD_THEMES[next]) { currentTheme = next; draw() }
     },
     setPieceSet(next) {
-      currentPieceSet = next; draw()
+      currentPieceSet = drawablePieceSet(next); draw()
     },
+    // Whether a set draws every piece this variant puts on the board.
+    drawsWith,
     setPieceStyle(next) {
       if (PIECE_STYLES[next]) { currentPieceStyle = next; draw() }
     },
@@ -1932,20 +1977,17 @@ export async function initGamePlay(container, defaults = {}) {
     history.replaceState(null, '', '?' + params.toString())
   }
 
-  function populatePieceSetSelect(variantKey, setupFen) {
+  function populatePieceSetSelect() {
     const gallery = getGalleryIndex() || []
     if (gallery.length === 0) {
       console.error('[game-play] Piece gallery loaded 0 entries — fetch may have failed')
       return
     }
-    const needed = getVariantPieceKeys(config.family, variantKey, setupFen, session?.resolved)
-    const compatible = gallery.filter(s => {
-      if (!s.id || !s.pieces) return false
-      for (const key of needed) {
-        if (!s.pieces[key]) return false
-      }
-      return true
-    })
+    // The renderer says which sets draw this board: a key list guessed from
+    // the setup's letters let sets through that drew blanks (engine#212).
+    const compatible = session?.resolved
+      ? gallery.filter(s => s.id && s.pieces && session.drawsWith(s.id))
+      : []
     const current = config.pieceSet || pieceSetSelect.value
     pieceSetSelect.innerHTML = ''
     const autoOpt = document.createElement('option')
@@ -1984,7 +2026,7 @@ export async function initGamePlay(container, defaults = {}) {
       buildFlagToggles()
       buildSettingControls()
       updateRules()
-      populatePieceSetSelect(config.variant, session.setup)
+      populatePieceSetSelect()
       renderActions()
       updateDraftLink()
     }
@@ -2111,58 +2153,6 @@ function ownerPrefix(names, idx) {
   const name = names[idx]
   if (!name) return idx === 0 ? 'w' : 'b'
   return name[0].toLowerCase()
-}
-
-// Every piece image a variant will need, so the Pieces menu can offer only the
-// sets that can draw them.
-//
-// The pieces a variant PLACES are as necessary as the pieces it STARTS with,
-// and `placementPieces` used to be read only when there was no starting
-// position at all. Sittuyin has one: eight pawns a side and an empty back rank,
-// because its rooks, generals and elephants are placed by the players during
-// the opening. So the answer was "this variant needs pawns", every one of the
-// 47 sets in the gallery has pawns, and the menu offered all of them while
-// standard chess, which asks for six real piece types, was correctly cut to 18.
-// Choosing one of the other 29 for sittuyin gives a board with holes in it as
-// soon as the placement phase starts.
-function placementKeys(pluginBlock, resolved, keys) {
-  const placementPieces = pluginBlock.placementPieces
-  if (!placementPieces) return keys
-  const vocab = pluginBlock.vocabulary || resolved?.vocabulary || {}
-  for (const side of placementPieces) {
-    for (const type of side) {
-      const entry = vocab[type]
-      if (entry?.symbols) {
-        const syms = Object.values(entry.symbols)
-        if (syms[0]) keys.add('w' + String(syms[0]).toUpperCase())
-        if (syms[1]) keys.add('b' + String(syms[1]).toUpperCase())
-      } else {
-        const sym = type[0].toUpperCase()
-        keys.add('w' + sym)
-        keys.add('b' + sym)
-      }
-    }
-  }
-  return keys
-}
-
-function getVariantPieceKeys(family, variantKey, fallbackSetup, resolved) {
-  const pluginBlock = resolved?.plugins?.[family] || {}
-  const fen = pluginBlock.setup || resolved?.setup || fallbackSetup
-  if (typeof fen !== 'string' || fen.trim() === '') {
-    return placementKeys(pluginBlock, resolved, new Set(['wK', 'wP', 'bK', 'bP']))
-  }
-  const fenPieces = fen.split(' ')[0].replace(/[\d\/\[\]+,;:.\-]/g, '')
-  const chars = new Set(fenPieces.split(''))
-  const keys = new Set()
-  for (const ch of chars) {
-    if (ch === ch.toUpperCase() && ch !== ch.toLowerCase()) {
-      keys.add('w' + ch)
-    } else if (ch === ch.toLowerCase() && ch !== ch.toUpperCase()) {
-      keys.add('b' + ch.toUpperCase())
-    }
-  }
-  return placementKeys(pluginBlock, resolved, keys)
 }
 
 export { BOARD_THEMES, DIFFICULTIES, getVariantConfig }

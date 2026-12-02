@@ -175,6 +175,84 @@ export function validatePieceVocabulary(resolved, gallery, images) {
     return
   }
   if (!images) return
+  const missing = undrawableSymbols(resolved, images)
+  if (missing.length) {
+    console.warn(`[render] Piece set '${resolved.pieces.set}' cannot draw ${missing.length} symbol(s): ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? '...' : ''}`)
+  }
+}
+
+/**
+ * What a piece set would get wrong on this variant's board: symbols it has no
+ * image for (or only a stand-in), and images that show a different piece.
+ * Empty means the set draws the variant.
+ *
+ * The Pieces menu and a `pieces=` URL ask this rather than guessing the keys a
+ * variant needs from its setup letters, which let every chess, xiangqi or shogi
+ * set through for Congo, Jieqi, Chu and Wa (engine#212). It builds the images
+ * the board itself would build, so it cannot disagree with what is drawn.
+ */
+export function pieceSetGaps(resolved, setId, gallery, opts = {}) {
+  if (!setId || !gallery) return []
+  if (!gallery.some(s => s.id === setId)) return [`set '${setId}' is not in the gallery`]
+  const trial = { ...resolved, pieces: { ...(resolved.pieces || {}), set: setId } }
+  const topo = trial.topology || {}
+  const pluginVocabulary = trial.pieces.vocabulary || trial.vocabulary || trial.plugins?.[Object.keys(trial.plugins || {})[0]]?.vocabulary
+  const fenOverrides = trial.pieces.fenMap || buildFenMapFromVocabulary(pluginVocabulary)
+  const { images, surface, surfaceMap } = buildPieceImages(setId, gallery, fenOverrides, topo.type === 'pit')
+  if (trial.pieces.art) Object.assign(images, pieceArt(trial.pieces.art, gallery))
+
+  // The symbols on the board, read the way the board reads them, plus any the
+  // players place during the opening (Sittuyin starts with pawns only).
+  const symbols = new Set()
+  for (const raw of Object.values(parsePosition(trial, topo) || {})) {
+    if (typeof raw === 'string' || typeof raw === 'number') symbols.add(String(raw))
+  }
+  for (const block of Object.values(trial.plugins || {})) {
+    for (const side of block?.placementPieces || []) {
+      for (const type of side) {
+        for (const symbol of Object.values(pluginVocabulary?.[type]?.symbols || {})) symbols.add(String(symbol))
+      }
+    }
+  }
+
+  // A board that starts empty (Go, Hex) is drawn with what its vocabulary
+  // says will be played: the frontmatter's, or the plugin's (`opts.vocabulary`)
+  // where the frontmatter leaves it to the plugin.
+  if (!symbols.size) {
+    const declared = [trial.vocabulary, pluginVocabulary, opts.vocabulary].find(v => v && Object.keys(v).length) || {}
+    for (const [name, def] of Object.entries(declared)) {
+      // Either a type with its symbols per seat, or `pieces.vocabulary`'s
+      // plainer form, symbol to image key (`b: bS`).
+      if (typeof def === 'string') symbols.add(name)
+      for (const symbol of Object.values(def?.symbols || {})) symbols.add(String(symbol))
+    }
+  }
+
+  // Each symbol through the draw path's own steps: symbol to piece, piece to
+  // key, key to image. A symbol with no image is a blank square; two pieces
+  // with one image are a board nobody can read (Chu shogi drawn from a stone
+  // set, or a chess set's King standing in for Congo's Lion). A set that puts
+  // its images on coloured discs shares them between the sides on purpose, so
+  // there the question is asked per side.
+  const vocabulary = trial.vocabulary || {}
+  const gaps = []
+  const drawnAs = new Map()
+  for (const symbol of [...symbols].sort()) {
+    const piece = symbolToPiece(symbol, vocabulary)
+    const key = pieceImageKey(piece, images)
+    const image = images[key] || images[piece.type]
+    if (!image) { gaps.push(`'${symbol}' has no image`); continue }
+    if (drawsAsStandIn(piece, images)) { gaps.push(`'${symbol}' drawn with a stand-in (${key})`); continue }
+    const onDisc = surface || surfaceMap?.[key]
+    const slot = onDisc ? `${piece.owner ?? fallbackOwner(symbol)}|${image}` : image
+    const other = drawnAs.get(slot)
+    if (other !== undefined && other !== piece.type) gaps.push(`'${symbol}' drawn with the image of '${other}'`)
+    else drawnAs.set(slot, piece.type)
+  }
+  return [...gaps, ...depictionMismatches(trial, gallery, images)]
+}
+
+function undrawableSymbols(resolved, images) {
   const vocabulary = resolved.vocabulary || resolved.plugins?.[Object.keys(resolved.plugins || {})[0]]?.vocabulary || {}
   // A variant's vocabulary is merged over its family's, so it carries every type
   // the family knows and not only the ones this board uses. Xiang Fu declares a
@@ -184,6 +262,19 @@ export function validatePieceVocabulary(resolved, gallery, images) {
   const setup = typeof resolved.setup === 'string' ? resolved.setup
     : (typeof resolved.setup?.position === 'string' ? resolved.setup.position : null)
   const inPlay = setup ? new Set(setup.split(' ')[0].replace(/[^A-Za-z]/g, '').split('')) : null
+  // Pieces the players place during the opening are on the board as surely as
+  // the ones it starts with: Sittuyin starts with pawns only.
+  if (inPlay) {
+    for (const block of Object.values(resolved.plugins || {})) {
+      for (const side of block?.placementPieces || []) {
+        for (const type of side) {
+          for (const symbol of Object.values(vocabulary[type]?.symbols || {})) {
+            for (const ch of String(symbol)) inPlay.add(ch)
+          }
+        }
+      }
+    }
+  }
   const missing = []
   for (const [type, def] of Object.entries(vocabulary)) {
     for (const [owner, symbol] of Object.entries(def.symbols || {})) {
@@ -199,9 +290,7 @@ export function validatePieceVocabulary(resolved, gallery, images) {
       }
     }
   }
-  if (missing.length) {
-    console.warn(`[render] Piece set '${resolved.pieces.set}' cannot draw ${missing.length} symbol(s): ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? '...' : ''}`)
-  }
+  return missing
 }
 
 // Pieces drawn with artwork that shows a different piece.
