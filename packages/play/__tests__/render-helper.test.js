@@ -2,9 +2,9 @@ import '../test-helpers/setup-rules-reader.js'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { renderStateAsSvg, cardArtwork } from '../src/render-helper.js'
-import { createGameForFamily } from '../src/play.js'
+import { createGameForFamily, resolveFromDisk } from '../src/play.js'
 import { findFamilyPlugin } from '../src/find-plugin.js'
-import { createDeck } from '../../component-deck/index.js'
+import { createDeck, getDeckConfig } from '../../component-deck/index.js'
 
 const ROOT = join(process.cwd())
 const gallery = JSON.parse(readFileSync(join(ROOT, 'pieces', 'gallery-index.json'), 'utf8'))
@@ -84,5 +84,29 @@ describe('cardArtwork', () => {
   it('resolves the hanafuda back from the set the family declares', () => {
     const art = cardArtwork('flower-48', { variant: 'koi-koi', gallery, assetBase: 'https://engine.moddable.games' })
     expect(art.backUrl()).toBe('https://engine.moddable.games/pieces/sets/hanafuda-traditional/Hanafuda_card_back_Alt.svg')
+  })
+
+  // The German faces come without a back, so the back is our own set and the
+  // rulebook names it through pieces.art.
+  it('resolves the Bavarian back from the art the family names', () => {
+    const art = cardArtwork('bavarian-32', { variant: 'skat', gallery, assetBase: 'https://engine.moddable.games' })
+    expect(art.backUrl()).toBe('https://engine.moddable.games/pieces/sets/mce-card-backs/german.svg')
+  })
+
+  // By shape rather than by name: every playable family dealt from a deck of
+  // cards or tiles that can lie face down has a back to draw.
+  it('gives every face-down deck a back', () => {
+    const stats = JSON.parse(readFileSync(join(ROOT, 'api', 'stats.json'), 'utf8'))
+    const missing = []
+    let checked = 0
+    for (const family of Object.keys(stats.playableByFamily)) {
+      const deckType = resolveFromDisk(family)?.components?.deck?.type
+      const deck = deckType && getDeckConfig(deckType)
+      if (!deck || !deck.cardCount) continue
+      checked++
+      if (!cardArtwork(family, { gallery }).backUrl()) missing.push(family)
+    }
+    expect(checked).toBeGreaterThanOrEqual(5)
+    expect(missing).toEqual([])
   })
 })

@@ -27,6 +27,8 @@ registerDeck('bavarian-32', {
   cardHeight: 64,
   suits: SUITS,
   ranks: RANKS,
+  // The faces' set has no back; a variant names one through pieces.art.
+  backArt: 'card-back',
 
   create(opts = {}) {
     const cards = []
