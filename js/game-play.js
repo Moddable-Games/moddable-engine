@@ -1697,7 +1697,11 @@ export async function initGamePlay(container, defaults = {}) {
   actionsEl.className = 'game-play-actions'
   rightSidebar.appendChild(actionsEl)
 
-  rightSidebar.appendChild(handEl)
+  // An embed has no sidebars, and the hand lived in one, so no drop could be
+  // played in an embed (engine#211). There it sits with the board instead:
+  // beside it in a wide frame, below it in a tall one (css/game-play.css).
+  if (params.embed) container.appendChild(handEl)
+  else rightSidebar.appendChild(handEl)
 
   // What each player currently has, when the family can say. A game about money
   // showed none of it.

@@ -478,6 +478,111 @@ body.embed-mode .game-play-board {
   justify-content: center;
 }
 
+/* The hand of a drop game (shogi, crazyhouse) sits with the board in an
+   embed: below it in a tall frame, beside it in a wide one. Empty, it is hidden
+   (see .game-play-hand:empty) and the board has the whole frame. */
+body.embed-mode .game-play {
+  display: flex;
+  flex-direction: column;
+}
+
+body.embed-mode .game-play > .game-play-board {
+  order: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* After the board whatever the width: the narrow-screen layout orders the
+   board first, which put a hand with no order of its own above it. */
+body.embed-mode .game-play > .game-play-hand {
+  order: 2;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  max-height: 30vh;
+  padding: 6px 8px;
+  overflow: auto;
+}
+
+/* Matches the rule above, which outranks the plain `.game-play-hand:empty`. */
+body.embed-mode .game-play > .game-play-hand:empty {
+  display: none;
+}
+
+@media (min-aspect-ratio: 1/1) {
+  body.embed-mode .game-play {
+    flex-direction: row;
+    justify-content: center;
+  }
+
+  body.embed-mode .game-play > .game-play-hand {
+    max-width: 30vw;
+    max-height: 100vh;
+  }
+
+  /* With a hand beside it the board takes only its own width, so the two sit
+     together rather than the hand at the frame's far edge. The board's width
+     follows from its height through the viewBox. */
+  body.embed-mode .game-play:has(> .game-play-hand:not(:empty)) > .game-play-board {
+    flex: 0 1 auto;
+    width: auto;
+  }
+
+  body.embed-mode .game-play:has(> .game-play-hand:not(:empty)) > .game-play-board svg {
+    width: auto;
+    max-width: 70vw;
+  }
+}
+
+body.embed-mode .hand-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+body.embed-mode .hand-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-right: 2px;
+}
+
+body.embed-mode .hand-piece {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 2px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+body.embed-mode .hand-piece:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+body.embed-mode .hand-piece--active {
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 0 1px var(--accent-amber);
+}
+
+body.embed-mode .hand-count {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  font-size: 10px;
+  line-height: 1;
+}
+
 body.embed-mode .game-play-board svg {
   width: 100%;
   height: 100%;
