@@ -1054,7 +1054,7 @@ export async function renderChargenProvider(gameKey) {
   if (empty) empty.style.display = 'none'
 
   // Sidebar controls
-  sidebar.style.display = ''
+  sidebar.hidden = false
   sidebar.innerHTML = `
     <div class="control-group">
       <label class="control-label">Mode</label>

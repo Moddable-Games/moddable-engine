@@ -1127,3 +1127,8 @@
   overflow-y: auto;
 }
 .artwork-btn img { width: 32px; height: 32px; }
+
+/* The play page's "Play Interactive" link, below the controls. */
+.play-interactive-group {
+  margin-top: 12px;
+}

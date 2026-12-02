@@ -17,6 +17,8 @@ const PAGES = [
   ['play page, a family', '/play/?family=chess'],
   ['play page, a variant', '/play/?family=chess&variant=standard'],
   ['play page, a drop game', '/play/?family=shogi&variant=standard'],
+  ['hex map page (engine#209)', '/play/?game=twilight&layout=hyper'],
+  ['hex map embed', '/play/?embed=1&game=nukes'],
   ['board gallery', '/boards/'],
 ]
 

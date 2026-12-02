@@ -62,12 +62,12 @@
         <select id="game-select"></select>
       </div>
 
-      <div class="control-group">
+      <div class="control-group" id="variant-group">
         <label class="control-label">Variant <span id="coverage-info" class="coverage-badge"></span></label>
         <select id="variant-select"></select>
       </div>
 
-      <div class="control-group" id="handicap-group" style="display:none">
+      <div class="control-group" id="handicap-group" hidden>
         <label class="control-label">Handicap</label>
         <select id="handicap-select">
           <option value="0">None</option>
@@ -82,17 +82,27 @@
         </select>
       </div>
 
-      <div class="control-group" id="hex-style-group" style="display:none">
+      <div class="control-group" id="hex-style-group" hidden>
         <label class="control-label">Tile Style</label>
         <select id="hex-style-select"></select>
       </div>
 
-      <div class="control-group" id="hex-players-group" style="display:none">
+      <div class="control-group" id="hex-size-group" hidden>
+        <label class="control-label">Size</label>
+        <select id="hex-size-select"></select>
+      </div>
+
+      <div class="control-group" id="hex-layout-group" hidden>
+        <label class="control-label">Layout</label>
+        <select id="hex-layout-select"></select>
+      </div>
+
+      <div class="control-group" id="hex-players-group" hidden>
         <label class="control-label">Players</label>
         <select id="hex-players-select"></select>
       </div>
 
-      <div class="control-group" id="hex-seed-group" style="display:none">
+      <div class="control-group" id="hex-seed-group" hidden>
         <label class="control-label">Seed</label>
         <div class="control-row">
           <input type="text" id="hex-seed-input" placeholder="Random seed">
@@ -100,9 +110,9 @@
         </div>
       </div>
 
-      <div id="chargen-group" style="display:none"></div>
+      <div id="chargen-group" hidden></div>
 
-      <div id="play-interactive-group" style="display:none;margin-top:12px">
+      <div id="play-interactive-group" class="play-interactive-group" hidden>
         <a id="play-interactive-btn" class="btn btn-primary" href="#">&#9654; Play Interactive</a>
       </div>
 
@@ -161,38 +171,7 @@
     </div>
   </div>
 </footer>
-<script type="module">
-const _params = new URLSearchParams(location.search);
-const _game = _params.get('game');
-const _isEmbed = _params.has('embed');
-const _hexGames = ['nukes','twilight','colony','talisman','mongo','endless'];
-const _isHexEmbed = _isEmbed && _game && _hexGames.includes(_game);
-if (_isEmbed) {
-  document.body.classList.add('embed-mode');
-  const _bg = _params.get('bg');
-  if (_bg) {
-    const bgColor = _bg.startsWith('#') ? _bg : '#' + _bg;
-    document.body.style.background = bgColor;
-    document.documentElement.style.background = bgColor;
-  }
-}
-if (_isHexEmbed) {
-  import('../js/play.js?v=1.0.47');
-} else {
-  document.addEventListener('DOMContentLoaded', () => {
-    document.querySelector('.boards-hero').style.display = 'none';
-    document.querySelector('.boards-app').style.display = 'none';
-    const playContainer = document.createElement('div');
-    playContainer.id = 'game-play-root';
-    playContainer.className = 'game-play';
-    document.querySelector('.boards-app').before(playContainer);
-    import('../js/game-play.js?v=1.0.47').then(m => m.initGamePlay(playContainer)).catch(e => {
-      console.error('[game-play] load failed:', e);
-      playContainer.textContent = 'Failed to load: ' + e.message;
-    });
-  });
-}
-</script>
+<script type="module" src="../js/play-entry.js?v=1.0.47"></script>
 <script src="../js/site-nav.js?v=1.0.47"></script>
 </body>
 </html>

@@ -77,17 +77,33 @@ function readStateFromURL() {
     variant: params.get('variant') || 'standard',
     handicap: parseInt(params.get('handicap')) || 0,
     seed: params.get('seed') || String(Math.floor(Math.random() * 9999999999)),
-    style: params.get('style') || 'classic',
+    // Unset means the generator's own first style, as embeds do.
+    style: params.get('style') || '',
     players: parseInt(params.get('players')) || 0,
+    size: parseInt(params.get('size')) || 0,
+    layout: params.get('layout') || null,
   }
 }
 
+// A hex map game is drawn by a generator, not from a variant (engine#209).
+function isHexMap() {
+  return Boolean(getGameConfig(state.game))
+}
+
+// Show or hide a sidebar group. Groups start `hidden` in the markup.
+function showGroup(id, on) {
+  const el = document.getElementById(id)
+  if (el) el.hidden = !on
+}
+
 function pushState() {
-  const params = new URLSearchParams({ game: state.game, variant: state.variant })
+  const params = new URLSearchParams(isHexMap() ? { game: state.game } : { game: state.game, variant: state.variant })
   if (state.handicap) params.set('handicap', state.handicap)
   if (state.seed) params.set('seed', state.seed)
-  if (state.style && state.style !== 'classic') params.set('style', state.style)
+  if (state.style) params.set('style', state.style)
   if (state.players) params.set('players', state.players)
+  if (state.size) params.set('size', state.size)
+  if (state.layout) params.set('layout', state.layout)
   history.replaceState(null, '', '?' + params.toString())
 }
 
@@ -107,8 +123,15 @@ async function init() {
     gamesIndex[family].push(variant)
     manifestIndex[`${family}/${variant}`] = entry
   }
-  populateGames()
-  populateVariants()
+  if (isHexMap()) {
+    populateHexGames()
+    document.querySelector('.boards-hero .hero-title').textContent = 'Hex maps'
+    document.querySelector('.boards-hero .hero-lede').textContent =
+      'Generate a map for a hex map game. Choose the size, layout, players and tile style; a seed draws the same map again.'
+  } else {
+    populateGames()
+    populateVariants()
+  }
   bindControls()
   render()
 }
@@ -124,6 +147,19 @@ function populateGames() {
     select.appendChild(opt)
   }
   select.value = state.game
+}
+
+// The hex map page offers the hex map games, by the names their generators
+// give them; there is no variant to pick.
+function populateHexGames() {
+  const select = document.getElementById('game-select')
+  const games = getAllGames()
+  select.innerHTML = Object.keys(games)
+    .sort((a, b) => (games[a].label || a).localeCompare(games[b].label || b))
+    .map(key => `<option value="${key}">${games[key].label || key}</option>`)
+    .join('')
+  select.value = state.game
+  showGroup('variant-group', false)
 }
 
 function populateVariants() {
@@ -152,6 +188,13 @@ function bindControls() {
 
   document.getElementById('game-select').addEventListener('change', e => {
     state.game = e.target.value
+    if (isHexMap()) {
+      // A new map: what suited the last game's generator may not suit this one.
+      Object.assign(state, { size: 0, layout: null, players: 0, style: '' })
+      pushState()
+      render()
+      return
+    }
     const variants = gamesIndex[state.game]
     state.variant = variants ? variants[0] : ''
     populateVariants()
@@ -170,6 +213,18 @@ function bindControls() {
   })
   document.getElementById('hex-style-select').addEventListener('change', e => {
     state.style = e.target.value
+    pushState()
+    render()
+  })
+  document.getElementById('hex-size-select').addEventListener('change', e => {
+    state.size = parseInt(e.target.value) || 0
+    state.players = 0
+    pushState()
+    render()
+  })
+  document.getElementById('hex-layout-select').addEventListener('change', e => {
+    state.layout = e.target.value || null
+    state.players = 0
     pushState()
     render()
   })
@@ -245,11 +300,9 @@ function parsePlayerCounts(str) {
 }
 
 function resetSidebarControls() {
-  document.getElementById('handicap-group').style.display = 'none'
-  document.getElementById('hex-style-group').style.display = 'none'
-  document.getElementById('hex-players-group').style.display = 'none'
-  document.getElementById('hex-seed-group').style.display = 'none'
-  document.getElementById('chargen-group').style.display = 'none'
+  for (const id of ['handicap-group', 'hex-style-group', 'hex-size-group', 'hex-layout-group', 'hex-players-group', 'hex-seed-group', 'chargen-group']) {
+    showGroup(id, false)
+  }
 }
 
 const PLAYABLE_GAMES = new Set(['chess', 'go', 'draughts', 'xiangqi', 'shogi'])
@@ -260,7 +313,7 @@ function updatePlayButton() {
   const btn = document.getElementById('play-interactive-btn')
   if (!group || !btn) return
   if (PLAYABLE_GAMES.has(state.game)) {
-    group.style.display = ''
+    group.hidden = false
     if (FAMILY_PLAY_GAMES.has(state.game)) {
       const params = new URLSearchParams({ family: state.game, variant: state.variant })
       btn.href = '?' + params.toString()
@@ -269,11 +322,24 @@ function updatePlayButton() {
       btn.href = '?' + params.toString()
     }
   } else {
-    group.style.display = 'none'
+    group.hidden = true
   }
 }
 
+// The rules entry for a hex map game, whose family may be named differently
+// from its generator (talisman-worlds draws with `talisman`).
+function hexMapEntry() {
+  return Object.values(manifestIndex).find(e => e.generator === state.game) || { generator: state.game, reason: 'hex-generator' }
+}
+
 async function render() {
+  if (isHexMap()) {
+    resetSidebarControls()
+    updatePlayButton()
+    renderHexGenerator(hexMapEntry())
+    updateRulesLink()
+    return
+  }
   if (!state.game || !state.variant) return
   resetSidebarControls()
   updatePlayButton()
@@ -307,7 +373,7 @@ async function render() {
   if (entry && entry.handicaps) {
     const hGroup = document.getElementById('handicap-group')
     const hSelect = document.getElementById('handicap-select')
-    hGroup.style.display = ''
+    hGroup.hidden = false
     const range = entry.handicaps.range || []
     hSelect.innerHTML = '<option value="0">None</option>' + range.map(n => `<option value="${n}"${n === state.handicap ? ' selected' : ''}>${n} stones</option>`).join('')
   }
@@ -405,13 +471,16 @@ function renderHexGenerator(entry) {
     return
   }
 
-  const size = entry.generatorSize || gameConfig.defaultSize || 5
+  const sizes = gameConfig.sizes || []
+  const size = sizes.some(s => s.value === state.size) ? state.size : (entry.generatorSize || gameConfig.defaultSize || 5)
+  const layouts = gameConfig.layouts || []
+  const layout = layouts.some(l => l.value === state.layout) ? state.layout : (gameConfig.defaultLayout || null)
   const manifestCounts = parsePlayerCounts(entry.players)
   const defaultPlayers = gameConfig.defaultPlayers || (manifestCounts.length ? manifestCounts[0] : 2)
   const players = state.players || defaultPlayers
   const seed = state.seed
   // Fourth argument is the layout, not an RNG; generators seed themselves.
-  const result = gameConfig.generate(size, players, seed, state.layout || null)
+  const result = gameConfig.generate(size, players, seed, layout)
   const hexes = result.hexes || result
   const annotations = result.annotations || null
   const style = resolveHexStyle(gameConfig, state.style)
@@ -440,16 +509,29 @@ function renderHexGenerator(entry) {
   const playerSelect = document.getElementById('hex-players-select')
   const playerGroup = document.getElementById('hex-players-group')
   const pCounts = gameConfig.playerCounts
-    ? gameConfig.playerCounts(size)
+    ? gameConfig.playerCounts(size, layout)
     : parsePlayerCounts(entry.players)
   if (pCounts && pCounts.length > 1) {
     playerSelect.innerHTML = pCounts.map(n => `<option value="${n}"${n === players ? ' selected' : ''}>${n} players</option>`).join('')
-    playerGroup.style.display = ''
+    playerGroup.hidden = false
   } else {
-    playerGroup.style.display = 'none'
+    playerGroup.hidden = true
   }
+  populateOptionSelect('hex-size', sizes, size)
+  populateOptionSelect('hex-layout', layouts, layout)
   populateStyleSelect(gameConfig, style)
-  document.getElementById('hex-seed-group').style.display = ''
+  showGroup('hex-seed-group', true)
+  document.getElementById('hex-seed-input').value = seed
+}
+
+// A generator's own list of choices (`sizes`, `layouts`), shown only when
+// there is more than one to choose between.
+function populateOptionSelect(prefix, options, current) {
+  const select = document.getElementById(`${prefix}-select`)
+  select.innerHTML = options
+    .map(o => `<option value="${o.value}"${o.value === current ? ' selected' : ''}>${o.label}</option>`)
+    .join('')
+  showGroup(`${prefix}-group`, options.length > 1)
 }
 
 function populateStyleSelect(gameConfig, current) {
@@ -457,7 +539,7 @@ function populateStyleSelect(gameConfig, current) {
   const select = document.getElementById('hex-style-select')
   const styles = gameConfig.styles
   if (!styles || !styles.length) {
-    group.style.display = 'none'
+    group.hidden = true
     return
   }
   // Driven by the generator rather than fixed markup, which offered every game
@@ -466,7 +548,7 @@ function populateStyleSelect(gameConfig, current) {
   select.innerHTML = styles
     .map(st => `<option value="${st}"${st === current ? ' selected' : ''}>${labels[st] || st}</option>`)
     .join('')
-  group.style.display = ''
+  group.hidden = false
 }
 
 async function renderComponentGameFromFrontmatter(entry) {
@@ -474,7 +556,7 @@ async function renderComponentGameFromFrontmatter(entry) {
   const familyPath = state.game + '/content/rulebook.md'
   const variantPath = state.game + '/content/games/' + state.variant + '/standard.md'
 
-  document.getElementById('hex-seed-group').style.display = ''
+  showGroup('hex-seed-group', true)
 
   try {
     const { resolved, errors } = await loadVariant({ familyPath, variantPath, basePath })
@@ -511,10 +593,13 @@ async function renderComponentGameFromFrontmatter(entry) {
 function updateRulesLink() {
   const link = document.getElementById('rules-link-btn')
   if (!link) return
-  const entry = manifestIndex[`${state.game}/${state.variant}`]
+  const entry = isHexMap() ? hexMapEntry() : manifestIndex[`${state.game}/${state.variant}`]
   if (entry && entry.rulesUrl) {
     link.href = 'https://rules.moddable.games/' + entry.rulesUrl
     link.style.display = ''
+  } else if (isHexMap()) {
+    // Twilight and Colony have no rulebook of ours to link to.
+    link.style.display = 'none'
   } else {
     link.href = `https://rules.moddable.games/${state.game}/variants/${state.variant}/`
     link.style.display = ''
