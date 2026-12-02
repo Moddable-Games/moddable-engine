@@ -1,13 +1,51 @@
 export const BOARD_THEMES = {
-  classic: { label: 'Classic', light: '#f0d9b5', dark: '#b58863', highlight: 'rgba(255,255,0,0.4)', lastMove: 'rgba(100,180,255,0.3)', dot: 'rgba(0,0,0,0.25)', ring: 'rgba(0,0,0,0.25)' },
-  cosmic: { label: 'Cosmic Dark', light: '#2d3760', dark: '#141c37', highlight: 'rgba(111,181,255,0.35)', lastMove: 'rgba(111,181,255,0.2)', dot: 'rgba(255,255,255,0.25)', ring: 'rgba(255,255,255,0.3)' },
-  wood: { label: 'Classic Wood', light: '#deb887', dark: '#8b5e3c', highlight: 'rgba(255,215,0,0.4)', lastMove: 'rgba(139,90,43,0.3)', dot: 'rgba(0,0,0,0.2)', ring: 'rgba(0,0,0,0.25)' },
-  marble: { label: 'Marble', light: '#f2f0ec', dark: '#b8b5af', highlight: 'rgba(100,149,237,0.35)', lastMove: 'rgba(100,149,237,0.2)', dot: 'rgba(0,0,0,0.15)', ring: 'rgba(0,0,0,0.2)' },
-  neon: { label: 'Neon', light: '#1a1a2e', dark: '#0f0f1a', highlight: 'rgba(0,255,136,0.3)', lastMove: 'rgba(0,200,255,0.25)', dot: 'rgba(0,255,136,0.4)', ring: 'rgba(255,0,128,0.5)' },
-  minimal: { label: 'Minimal', light: '#fafafa', dark: '#e8e8e8', highlight: 'rgba(66,133,244,0.3)', lastMove: 'rgba(66,133,244,0.15)', dot: 'rgba(0,0,0,0.12)', ring: 'rgba(0,0,0,0.15)' },
-  transparent: { label: 'Transparent', light: 'rgba(128,128,128,0.12)', dark: 'rgba(128,128,128,0.3)', highlight: 'rgba(111,181,255,0.35)', lastMove: 'rgba(111,181,255,0.2)', dot: 'rgba(128,128,128,0.4)', ring: 'rgba(128,128,128,0.45)' },
+  classic: { label: 'Classic', light: '#f0d9b5', dark: '#b58863', highlight: 'rgba(255,255,0,0.4)', lastMove: 'rgba(100,180,255,0.3)', dot: 'rgba(0,0,0,0.25)', ring: 'rgba(0,0,0,0.25)' , line: '#6b4e1a' },
+  cosmic: { label: 'Cosmic Dark', light: '#2d3760', dark: '#141c37', highlight: 'rgba(111,181,255,0.35)', lastMove: 'rgba(111,181,255,0.2)', dot: 'rgba(255,255,255,0.25)', ring: 'rgba(255,255,255,0.3)' , line: 'rgba(168,212,255,0.6)' },
+  wood: { label: 'Classic Wood', light: '#deb887', dark: '#8b5e3c', highlight: 'rgba(255,215,0,0.4)', lastMove: 'rgba(139,90,43,0.3)', dot: 'rgba(0,0,0,0.2)', ring: 'rgba(0,0,0,0.25)' , line: '#5c3a1e' },
+  marble: { label: 'Marble', light: '#f2f0ec', dark: '#b8b5af', highlight: 'rgba(100,149,237,0.35)', lastMove: 'rgba(100,149,237,0.2)', dot: 'rgba(0,0,0,0.15)', ring: 'rgba(0,0,0,0.2)' , line: '#8a8680' },
+  neon: { label: 'Neon', light: '#1a1a2e', dark: '#0f0f1a', highlight: 'rgba(0,255,136,0.3)', lastMove: 'rgba(0,200,255,0.25)', dot: 'rgba(0,255,136,0.4)', ring: 'rgba(255,0,128,0.5)' , line: 'rgba(0,255,136,0.65)' },
+  minimal: { label: 'Minimal', light: '#fafafa', dark: '#e8e8e8', highlight: 'rgba(66,133,244,0.3)', lastMove: 'rgba(66,133,244,0.15)', dot: 'rgba(0,0,0,0.12)', ring: 'rgba(0,0,0,0.15)' , line: '#b0b0b0' },
+  transparent: { label: 'Transparent', light: 'rgba(128,128,128,0.12)', dark: 'rgba(128,128,128,0.3)', highlight: 'rgba(111,181,255,0.35)', lastMove: 'rgba(111,181,255,0.2)', dot: 'rgba(128,128,128,0.4)', ring: 'rgba(128,128,128,0.45)' , line: 'rgba(128,128,128,0.6)' },
 }
 
+
+// A theme colours every board on a grid, not only the checkered ones
+// (engine#210). A checkered board takes the two cell colours; a board of one
+// colour (shogi, xiangqi, go) takes `light` and `dark` for its surfaces and
+// `line` for its lines, star points and inscriptions. `classic` is each board's
+// own look and changes nothing.
+const LINE_OPS = new Set(['grid-lines', 'lines'])
+// Surface colours a lined board draws its lines, points and lettering with.
+// Left alone on a checkered board, whose `stroke` is the faint edge of a square.
+const LINE_COLOURS = ['stroke', 'line', 'edge', 'outline', 'hoshi', 'star-point']
+
+export function themeBoard(rendered, themeName) {
+  const theme = BOARD_THEMES[themeName]
+  if (!theme || themeName === 'classic') return rendered
+  const ops = rendered.render?.ops || null
+  const checkered = !ops || ops.some(op => op.op === 'cells' && op.pattern === 'checkered')
+  const colors = { ...(rendered.surface?.colors || {}), 'cell-light': theme.light, 'cell-dark': theme.dark }
+  if (!checkered) for (const key of LINE_COLOURS) if (key in colors) colors[key] = theme.line
+  const out = { ...rendered, surface: { ...(rendered.surface || {}), colors } }
+  if (!ops) return out
+  // Cells of one colour laid edge to edge show hairline seams wherever the
+  // page behind them differs from the board, which a dark theme makes plain;
+  // one surface underneath closes them.
+  const underlay = !checkered && ops.some(op => op.op === 'cells' && op.pattern === 'uniform')
+    ? [{ op: 'rect', fill: theme.light, scope: 'board' }]
+    : []
+  out.render = {
+    ...rendered.render,
+    ops: [...underlay, ...ops].map(op => {
+      if (op.op === 'cells' && op.pattern === 'checkered') return { ...op, light: theme.light, dark: theme.dark }
+      if (op.op === 'cells' && op.pattern === 'uniform') return { ...op, fill: theme.light }
+      if (LINE_OPS.has(op.op)) return { ...op, color: theme.line }
+      if (op.op === 'markers') return { ...op, fill: theme.line }
+      return op
+    }),
+  }
+  return out
+}
 
 export const ANIM_THEME = {
   speeds: { instant: 0, fast: 120, normal: 220, slow: 400 },

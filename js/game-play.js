@@ -11,7 +11,7 @@ import { renderFromEngine, attachPieceImages, pieceSetGaps } from '../packages/r
 
 import '../packages/play/src/bootstrap-plugins.js'
 
-import { BOARD_THEMES, ANIM_THEME, CAPTURE_BURST_THEME, PIECE_STYLES, loadGalleryIndex, getGalleryIndex, RULES_BASE, loadVariantManifest, getManifestVariants, loadPlayabilityManifest, getPlayableVariants, getAllManifestVariants, getPlayableFamilies, getFamilyLabel, loadRecolouredPieces } from './play-shared.js'
+import { BOARD_THEMES, themeBoard, ANIM_THEME, CAPTURE_BURST_THEME, PIECE_STYLES, loadGalleryIndex, getGalleryIndex, RULES_BASE, loadVariantManifest, getManifestVariants, loadPlayabilityManifest, getPlayableVariants, getAllManifestVariants, getPlayableFamilies, getFamilyLabel, loadRecolouredPieces } from './play-shared.js'
 import { createCellAddressing, createDirectAddressing } from './play-cells.js'
 import { paintHighlight, paintIndicator, paintFog, paintEffect, createOverlay } from './play-overlays.js'
 import { bindBoardInteraction } from './play-interaction.js'
@@ -678,13 +678,8 @@ export function createPlaySession(options = {}) {
         const cell = document.createElement('div')
         cell.className = 'legend-board'
         const synthetic = { ...slice, board: b.board }
-        const rendered = { ...resolvedBoard, setup: boardToSetup(synthetic, resolvedBoard.topology) }
+        const rendered = themeBoard({ ...resolvedBoard, setup: boardToSetup(synthetic, resolvedBoard.topology) }, currentTheme)
         if (currentPieceSet !== 'auto') rendered.pieces = { ...rendered.pieces, set: currentPieceSet }
-        const theme = BOARD_THEMES[currentTheme] || BOARD_THEMES.classic
-        rendered.surface = {
-          ...(rendered.surface || {}),
-          colors: { ...(rendered.surface?.colors || {}), 'cell-light': theme.light, 'cell-dark': theme.dark },
-        }
         const pieceResult = attachPieceImages(rendered, gallery)
         const svg = renderFromEngine(rendered, {
           pieceImages: pieceResult.images || {},
@@ -839,17 +834,7 @@ export function createPlaySession(options = {}) {
       }
     }
     const boardTheme = BOARD_THEMES[currentTheme] || BOARD_THEMES.classic
-    rendered.surface = {
-      ...(rendered.surface || {}),
-      colors: { ...(rendered.surface?.colors || {}), 'cell-light': boardTheme.light, 'cell-dark': boardTheme.dark },
-    }
-    if (rendered.render?.ops) {
-      rendered.render = { ...rendered.render, ops: rendered.render.ops.map(op =>
-        op.op === 'cells' && op.pattern === 'checkered'
-          ? { ...op, light: boardTheme.light, dark: boardTheme.dark }
-          : op
-      ) }
-    }
+    Object.assign(rendered, themeBoard(rendered, currentTheme))
     const gallery = getGalleryIndex() || []
     const pieceResult = attachPieceImages(rendered, gallery)
     const pieceImages = recolouredImages ? { ...pieceResult.images, ...recolouredImages } : (pieceResult.images || {})
