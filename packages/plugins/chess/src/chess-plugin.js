@@ -10,7 +10,7 @@ export const CONFIG_KEYS = new Set([
   'dropFirst', 'dropMayNotCheck', 'dropRegion', 'dropRegions', 'dropZone', 'drops', 'custodial', 'dropsCompulsory', 'dropsFor', 'enPassant', 'hexPawnConfig', 'initState', 'moveApply', 'moveFilter', 'noCheck',
   'onTurnEnd', 'pawnCaptureDirections', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
-  'castlingKingSteps', 'castlingRank', 'initialSteps', 'loseWithout', 'promotion', 'promotionChoices', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
+  'castlingKingSteps', 'castlingRank', 'initialSteps', 'loseWithout', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
   'faceoff', 'freeze', 'goal', 'matchEnds', 'promotionZone', 'randomSetup', 'rookType', 'rows', 'royalType', 'setup', 'transfer',
   'stalemateMeaning', 'teams', 'terrain', 'torpedo', 'turnEffects', 'turnLogic', 'visibility', 'winCondition',
 ])
@@ -110,12 +110,22 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // An empty choice list means it stays a pawn, which is not the same as being
   // unable to arrive - Breakthrough's pawns win by getting there.
   function pushArrival(moves, move, playerIdx) {
-    const choices = getPromotionChoices(playerIdx)
+    const choices = getPromotionChoices(playerIdx, move.to)
     if (!choices.length) { moves.push(move); return }
     for (const promo of choices) moves.push({ ...move, promotion: promo })
   }
 
-  function getPromotionChoices(playerIdx) {
+  // `promotionChoicesIn` narrows the choice where the pawn arrives, first
+  // matching region wins. Balbo's Chess: on c8 or i8 "Pawn may only promote to
+  // a minor piece (Knight or Bishop)".
+  //     promotionChoicesIn: [{ in: { cells: [...] }, choices: [bishop, knight] }]
+  function getPromotionChoices(playerIdx, to) {
+    if (to !== undefined && Array.isArray(config.promotionChoicesIn)) {
+      for (const rule of config.promotionChoicesIn) {
+        const inside = regionPredicate(rule.in, playerIdx)
+        if (inside && inside(to)) return rule.choices
+      }
+    }
     const pc = config.promotionChoices
     if (Array.isArray(pc)) return pc
     return pc[playerIdx] || ['queen', 'rook', 'bishop', 'knight']
@@ -1929,6 +1939,10 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       ? movesFiltered
       : filterLegalMoves(movesFiltered, slice, playerIdx)
 
+    if (config.noDoubleStepPastPawnInCheck && pawnConfig && isInCheck(slice.board, playerIdx)) {
+      legal = legal.filter(m => !doubleStepPastPawn(m, slice.board, playerIdx))
+    }
+
     // Stupidhouse: a received piece "must" be placed "instead of making a
     // normal move". Where no square will take it, the player moves as usual.
     if (config.dropsCompulsory) {
@@ -1982,6 +1996,29 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       }
     }
     return out
+  }
+
+  // `noDoubleStepPastPawnInCheck`, Archchess's and Carrera's rule for games
+  // with no en passant: a double step is not allowed when "the pawn could be
+  // captured en passant by the standard rules, and the double step would block
+  // a check". Only called while the mover is in check, where every legal move
+  // meets it; the crossed square attacked by an enemy pawn is the en passant
+  // condition.
+  function doubleStepPastPawn(move, board, playerIdx) {
+    const piece = getCell(board, move.from)
+    if (!piece || piece.type !== (config.pawnType || 'pawn') || move.captured || move.capture) return false
+    const seat = pawnSeatOf(piece, playerIdx)
+    const fwd = pawnConfig.forwardDir[seat]
+    if (!fwd) return false
+    const crossed = topology.step(move.from, fwd)
+    if (crossed === null || topology.step(crossed, fwd) !== move.to) return false
+    for (const pos of allPositions()) {
+      const enemy = getCell(board, pos)
+      if (!enemy || enemy.owner === playerIdx || enemy.type !== (config.pawnType || 'pawn')) continue
+      const dirs = pawnConfig.captureDirections[pawnSeatOf(enemy, enemy.owner)] || []
+      if (dirs.some(d => topology.step(pos, d) === crossed)) return true
+    }
+    return false
   }
 
   function filterLegalMoves(moves, slice, playerIdx) {

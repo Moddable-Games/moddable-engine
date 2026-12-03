@@ -211,6 +211,68 @@ describe('Shafran: the initial step depends on the file', () => {
   })
 })
 
+// Balbo's Chess: "Rank 10 (e10, f10, g10), d9, or h9 ...: Pawn promotes to
+// any piece"; "c8 or i8 ...: Pawn may only promote to a minor piece".
+// 11 columns, row 0 is rank 10.
+describe('Balbo: promotion depends on the square', () => {
+  function arrivals(row, col) {
+    const g = game('balbos-chess')
+    const s = g.getState().slice
+    const board = s.board.map(() => null)
+    board[9 * 11 + 4] = { type: 'king', owner: 0 }
+    board[2 * 11 + 5] = { type: 'king', owner: 1 }
+    const from = row * 11 + col
+    board[from] = { type: 'pawn', owner: 0 }
+    g.loadState({ slice: { ...s, board, castlingRights: { 0: { king: false, queen: false }, 1: { king: false, queen: false } } }, players: { currentIndex: 0 } })
+    return g.getLegalMoves().filter(m => m.from === from).map(m => m.promotion || null)
+  }
+
+  it.each([['c7-c8', 3, 2], ['i7-i8', 3, 8]])('%s: a minor piece only', (_, row, col) => {
+    expect(arrivals(row, col)).toEqual(['bishop', 'knight'])
+  })
+
+  it.each([['d8-d9', 2, 3], ['h8-h9', 2, 7], ['f9-f10', 1, 5]])('%s: any piece', (_, row, col) => {
+    expect(arrivals(row, col)).toEqual(['queen', 'rook', 'bishop', 'knight'])
+  })
+})
+
+// Carrera: "a double move is forbidden if it would simultaneously block a
+// check ... AND would land on a square where an enemy Pawn in an adjacent file
+// could capture it"; Archchess: "the pawn could be captured en passant by the
+// standard rules, and the double step would block a check". The Bishop on a5
+// checks e1; b2-b4 would block; the pawn on c4 attacks b3.
+describe('Carrera and Archchess: no double step past a pawn to block a check', () => {
+  const doubleSteps = (variant, position, from, to) =>
+    game(variant, position).getLegalMoves().filter(m => m.from === from && m.to === to).length
+
+  it('carrera: b2-b4 is not allowed', () => {
+    expect(doubleSteps('carrera', '9k/10/10/b9/2p7/10/1P8/4K5', 61, 41)).toBe(0)
+  })
+
+  it('carrera: without the check it is', () => {
+    expect(doubleSteps('carrera', '9k/10/10/10/2p7/10/1P8/4K5', 61, 41)).toBe(1)
+  })
+
+  it('carrera: with no pawn beside it, the block stands', () => {
+    expect(doubleSteps('carrera', '9k/10/10/b9/10/10/1P8/4K5', 61, 41)).toBe(1)
+  })
+
+  it('archchess: b2-b4 is not allowed', () => {
+    expect(doubleSteps('archchess', '9k/10/10/10/10/b9/2p7/10/1P8/4K5', 81, 61)).toBe(0)
+  })
+})
+
+// Archchess's starting position as its prose gives it.
+describe('Archchess: the starting position', () => {
+  it('"Rook a1 · Knight b1 · Bishop c1 · Centurion d1 · King e1 · Queen f1 · Decurion g1"', () => {
+    const board = game('archchess').getState().slice.board
+    const rank = (row, owner) => board.slice(row * 10, row * 10 + 10).map(p => p && p.owner === owner ? p.type : null)
+    const army = ['rook', 'knight', 'bishop', 'centurion', 'king', 'queen', 'decurion', 'bishop', 'knight', 'rook']
+    expect(rank(9, 0)).toEqual(army)
+    expect(rank(0, 1)).toEqual(army)
+  })
+})
+
 describe('Metamachy: "the double push is available from any rank"; promotion "to Queen, Lion, or Eagle only"', () => {
   it('a pawn far from its first rank may still advance two squares', () => {
     // The rest of the pawns on their starting rank, so that rank is where an
