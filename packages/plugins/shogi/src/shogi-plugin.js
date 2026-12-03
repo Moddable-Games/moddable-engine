@@ -4,7 +4,7 @@ import { fromConfig, betzaToSpec } from '../../../piece-behaviour/index.js'
 // authoring docs share one source of truth, and kept separate from `defaults`,
 // which only lists the keys that carry a default value.
 export const CONFIG_KEYS = new Set([
-  'advancement', 'afterMove', 'borrowFromBehind', 'captureImmunity', 'captureRule', 'cols', 'flipMap',
+  'advancement', 'afterMove', 'bareKing', 'borrowFromBehind', 'captureImmunity', 'captureRule', 'cols', 'flipMap',
   'dropCheckmateLimit', 'dropPawnFileLimit', 'drops', 'initialHands', 'moveFilter',
   'burn', 'demotionMap', 'nifuLimit', 'pieceRanks', 'nifuType', 'noDropLastRank', 'noDropSecondRank', 'pieceMoves',
   'noCheck', 'pieceRotations', 'playerCount', 'promoteOnCapture', 'promotionMap', 'promotionPieces', 'promotionZone',
@@ -842,6 +842,25 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
 
       const opponent = 1 - playerIndex
       if (findKing(slice.board, opponent) === -1) return playerIndex
+
+      // `bareKing: win`, Heian Shogi's rule as Shatranj's: capturing every
+      // piece but the King wins, but "a bare King may secure a draw by also
+      // baring the opponent's King on the immediately following move".
+      // `playerIndex` has just moved; pieces in hand do not count, being
+      // off the board.
+      if (config.bareKing === 'win') {
+        const army = seat => slice.board.flatMap((cell, pos) =>
+          cell && cell.owner === seat && cell.type !== royalType ? [pos] : [])
+        const moverArmy = army(playerIndex)
+        const nextBare = army(opponent).length === 0
+        if (!moverArmy.length) return nextBare ? 'draw' : opponent
+        if (nextBare) {
+          const last = moverArmy.length === 1 ? moverArmy[0] : null
+          const reply = last === null ? [] : this.getLegalMoves(slice, { __players: { currentIndex: opponent } })
+          if (!reply.some(m => m.to === last)) return playerIndex
+        }
+      }
+
       if (config.noCheck) return null
 
       if (isInCheck(slice.board, opponent)) {
