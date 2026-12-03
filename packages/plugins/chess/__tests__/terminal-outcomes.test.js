@@ -176,11 +176,32 @@ describe('terminal-outcome: fogOfWar', () => {
   })
 })
 
+// `bareKing: win`: "If the opponent can bare your Shah on the very next move
+// in response, the result is a draw." Each case names who has just moved.
 describe('terminal-outcome: shatranj', () => {
   it('fires: opponent bare king', () => {
     const game = setupGame('shatranj', '4k3/8/8/8/8/8/8/3RK3')
     const result = game.checkWin()
     expect(result).toBe(0)
+  })
+  it('near-miss: the bared King can take the last piece, so play goes on', () => {
+    expect(setupGame('shatranj', 'kR6/8/8/8/8/8/8/7K', 0).checkWin()).toBeNull()
+  })
+  it('fires: both Kings bare is a draw', () => {
+    expect(setupGame('shatranj', 'k7/8/8/8/8/8/8/7K', 1).checkWin()).toBe('draw')
+  })
+  it('fires: a side still bare after its own reply has lost', () => {
+    expect(setupGame('shatranj', 'k7/8/8/8/8/8/8/R6K', 1).checkWin()).toBe(0)
+  })
+})
+
+describe('terminal-outcome: bareKing across the variants that declare it', () => {
+  it.each([
+    ['byzantine-chess', 'k15/16/16/R14K'],
+    ['oblong-chess', '1k2/4/4/4/4/4/4/4/4/4/4/4/4/1R2/4/K3'],
+    ['grande-acedrex', 'k11/12/12/12/12/12/12/12/12/12/12/R10K'],
+  ])('%s: baring the King wins', (variant, fen) => {
+    expect(setupGame(variant, fen, 0).checkWin()).toBe(0)
   })
 })
 
@@ -401,7 +422,7 @@ describe('terminal-outcome: maharaja', () => {
 import { listVariants, getVariantConfig } from '../../../play/src/variant-registry.js'
 
 const OUTCOME_KEYS = new Set([
-  'winCondition', 'stalemateMeaning', 'checkThreshold', 'noCheck',
+  'bareKing', 'winCondition', 'stalemateMeaning', 'checkThreshold', 'noCheck',
 ])
 
 describe('terminal-outcome: hexapawn', () => {

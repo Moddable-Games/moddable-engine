@@ -5,7 +5,7 @@ import { randomBackRank } from './variants/chess960.js'
 // authoring docs share one source of truth, and kept separate from `defaults`,
 // which only lists the keys that carry a default value.
 export const CONFIG_KEYS = new Set([
-  'actions', 'advancement', 'afterMove', 'capturesTo', 'castling', 'checkThreshold', 'cols', 'demotionMap', 'doubleStep',
+  'actions', 'advancement', 'afterMove', 'bareKing', 'capturesTo', 'castling', 'checkThreshold', 'cols', 'demotionMap', 'doubleStep',
   'gating', 'initialHands', 'matedArmy',
   'dropFirst', 'dropMayNotCheck', 'dropRegion', 'dropRegions', 'dropZone', 'drops', 'custodial', 'dropsCompulsory', 'dropsFor', 'enPassant', 'hexPawnConfig', 'initState', 'moveApply', 'moveFilter', 'noCheck',
   'onTurnEnd', 'pawnCaptureDirections', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
@@ -2237,6 +2237,30 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return null
   }
 
+  // `bareKing: win`, the Shatranj rule its descendants keep: capturing every
+  // piece but the opponent's King wins, "unless the opponent can bare your
+  // King on their very next move, in which case it is a draw". `mover` has
+  // just moved, so the side to move gets that one reply. A side still bare
+  // after its own move did not bare back, and has lost.
+  function bareKingOutcome(slice, mover) {
+    if (config.bareKing !== 'win' || seatCount() !== 2) return null
+    const next = 1 - mover
+    const army = seat => allPositions().filter(pos => {
+      const cell = getCell(slice.board, pos)
+      return cell && cell.owner === seat && cell.type !== royalTypeFor(seat)
+    })
+    const moverArmy = army(mover)
+    const nextBare = army(next).length === 0
+    if (!moverArmy.length) return nextBare ? 'draw' : next
+    if (!nextBare) return null
+    if (moverArmy.length === 1) {
+      const last = moverArmy[0]
+      const reply = getLegalMoves(slice, { __players: { currentIndex: next } })
+      if (reply.some(m => m.capture && (m.captured ?? m.to) === last)) return null
+    }
+    return mover
+  }
+
   function checkWinConditionOnly(slice, playerIdx) {
     const faceoff = faceoffLoser(slice.board, playerIdx)
     if (faceoff !== null) return faceoff
@@ -2244,6 +2268,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (lost !== null) return lost
     const goal = goalReached(slice, playerIdx)
     if (goal !== null) return goal
+    const bare = bareKingOutcome(slice, playerIdx)
+    if (bare !== null) return bare
     if (!config.winCondition) return null
     const result = config.winCondition(slice, { currentPlayer: playerIdx, config })
     if (result !== null && result !== undefined) return result
@@ -2263,6 +2289,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (lost !== null) return lost
     const goal = goalReached(slice, playerIdx)
     if (goal !== null) return goal
+    const bare = bareKingOutcome(slice, playerIdx)
+    if (bare !== null) return bare
 
     if (config.winCondition) {
       const result = config.winCondition(slice, { currentPlayer: playerIdx, config })
