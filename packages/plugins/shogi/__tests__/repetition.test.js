@@ -1,5 +1,6 @@
 import '../../../play/test-helpers/setup-rules-reader.js'
-import { createGameForFamily } from '../../../play/src/play.js'
+import { createGameForFamily, resolveFromDisk } from '../../../play/src/play.js'
+import { definitionFromResolved } from '../../../play/src/variant-definition.js'
 
 // engine#218: repetition as each variant's rules state it.
 
@@ -70,5 +71,63 @@ describe('sennichite by perpetual check', () => {
       }
     }
     expect(result).toBe(1)
+  })
+})
+
+// Chu, Dai, Tenjiku and Maka-Dai-Dai: the Japanese Chu Shogi Association's
+// rule. "in case one side attacked pieces (no matter how futile) with any of
+// his moves since the previous occurrence, and the other doesn't, the attacker
+// must change his move or lose" (Chess Variant Pages); "the attacking side
+// must deviate ... If none of these are applicable, repetition is a draw"
+// (Wikipedia). Both attacking: the side that repeats loses (Chu's prose and the
+// Chess Variant Pages; Wikipedia disputes it). On a 12x12 board: Black's King
+// on 11, White's on 143.
+function chuCycle(pieces, cycle) {
+  const game = createGameForFamily('shogi', { variant: 'chu-shogi', rngSeed: 1 })
+  const base = game.getState().slice
+  const board = new Array(144).fill(null)
+  board[11] = { type: 'king', owner: 1 }
+  board[143] = { type: 'king', owner: 0 }
+  for (const [cell, type, owner] of pieces) board[cell] = { type, owner }
+  game.loadState({ slice: { ...base, board, hands: [[], []] }, players: { currentIndex: 0 } })
+  for (let ply = 0; ply < cycle.length * 6; ply++) {
+    const [from, to] = cycle[ply % cycle.length]
+    const move = game.getLegalMoves().find(m => m.from === from && m.to === to && !m.promote)
+    if (!move) throw new Error(`no move ${from}-${to}`)
+    game.applyMove(move)
+    const r = game.checkWin()
+    if (r !== null && r !== undefined) return r
+  }
+  return null
+}
+
+// White's Rook moves onto the Gold's row each time, attacking it; Black's Gold
+// steps off it, to the row the Rook left.
+const chase = [[60, 72], [77, 65], [72, 60], [65, 77]]
+
+describe('Chu shogi: the attacker must deviate', () => {
+  it('a Rook chasing a Gold: the chaser loses the repetition', () => {
+    expect(chuCycle([[60, 'rook', 0], [77, 'gold', 1]], chase)).toBe(1)
+  })
+
+  it('neither side attacking: a draw', () => {
+    expect(chuCycle([[96, 'rook', 0], [29, 'gold', 1]], [[96, 108], [29, 30], [108, 96], [30, 29]])).toBe('draw')
+  })
+
+  it('both attacking: the side that repeats loses', () => {
+    // The Gold, back on 65, attacks a White Pawn on 53 behind it.
+    expect(chuCycle([[60, 'rook', 0], [77, 'gold', 1], [53, 'pawn', 0]], chase)).toBe(1)
+  })
+})
+
+// Wikipedia gives Dai and Tenjiku shogi the same rule ("presumably tenjiku
+// shogi should be similar"), and Maka-Dai-Dai's prose names the same
+// convention: each declares what Chu does.
+describe('the Chu rule is declared across the large variants', () => {
+  it.each(['dai-shogi', 'tenjiku-shogi', 'maka-dai-dai-shogi'])('%s', (variant) => {
+    const def = definitionFromResolved('shogi', variant, resolveFromDisk('shogi', variant), {})
+    const chu = definitionFromResolved('shogi', 'chu-shogi', resolveFromDisk('shogi', 'chu-shogi'), {})
+    expect(def.engine.plugins.shogi.repetition).toEqual(chu.engine.plugins.shogi.repetition)
+    expect(def.engine.plugins.shogi.repetition.attacker).toBe('loss')
   })
 })

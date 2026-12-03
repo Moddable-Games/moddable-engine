@@ -971,16 +971,43 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
     const last = seen[seen.length - 1]
     const at = []
     seen.forEach((p, i) => { if (p.key === last.key) at.push(i) })
-    const { count = 4, result = 'draw', perpetualCheck = null } = config.repetition
+    const { count = 4, result = 'draw', perpetualCheck = null, attacker = null, bothAttacked = null } = config.repetition
     if (at.length < count) return null
+    const since = seen.slice(at[at.length - count] + 1)
     if (perpetualCheck === 'loss') {
-      const since = seen.slice(at[at.length - count] + 1)
       for (const side of [0, 1]) {
         const own = since.filter(p => p.mover === side)
         if (own.length && own.every(p => p.check)) return 1 - side
       }
     }
+    // `attacker: loss`, the Japanese Chu Shogi Association's rule: "in case
+    // one side attacked pieces (no matter how futile) with any of his moves
+    // since the previous occurrence, and the other doesn't, the attacker must
+    // change his move or lose" (Chess Variant Pages); "the attacking side must
+    // deviate" (Wikipedia, Chu, Dai and Tenjiku shogi). A move attacks when the
+    // piece it moved then attacks an enemy piece.
+    if (attacker === 'loss') {
+      const attacked = [0, 1].filter(side => since.some(p => p.mover === side && p.attack))
+      if (attacked.length === 1) return 1 - attacked[0]
+      // Both sides attacked: "Otherwise, the side whose move caused the
+      // repetition loses" (Chu's prose); "In all other cases ... the side
+      // playing the move that brought it on the board will lose" (Chess
+      // Variant Pages). Wikipedia has it a draw; recorded as disputed.
+      if (attacked.length === 2 && bothAttacked === 'loss') return 1 - last.mover
+    }
     return result === 'loss' ? 1 - last.mover : 'draw'
+  }
+
+  // Whether the piece a move put down attacks an enemy piece where it stands.
+  function movedPieceAttacks(board, move, mover) {
+    const at = move && move.to
+    const piece = at === undefined || at === null ? null : board[at]
+    if (!piece || piece.owner !== mover) return false
+    for (const i of playableCells(board)) {
+      if (!board[i] || board[i].owner === mover) continue
+      if (canAttack(board, at, i, piece, mover)) return true
+    }
+    return false
   }
 
   if (config.repetition) {
@@ -990,6 +1017,7 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
       const mover = full.__players.currentIndex
       const toMove = 1 - mover
       const entry = { key: positionKey(next.board, next.hands, toMove), mover, check: isInCheck(next.board, toMove) }
+      if (config.repetition.attacker) entry.attack = movedPieceAttacks(next.board, move, mover)
       return { ...next, _positions: [...(slice._positions || []), entry] }
     }
   }

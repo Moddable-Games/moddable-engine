@@ -69,3 +69,31 @@ describe('the Crown Prince is royal', () => {
     expect(result('dai-shogi', 225, [[0, 'king', 1], [112, 'prince', 0]], 1)).toBeNull()
   })
 })
+
+// Taikyoku: "The objective of the game is to capture the opponent's king(s)
+// and crown prince(s). When the last of these is captured, the game ends"
+// (Wikipedia). The Crown Prince is royal from the start. White has just moved.
+describe('Taikyoku: the Crown Prince is royal', () => {
+  function outcome(black) {
+    const game = createGameForFamily('shogi', { variant: 'taikyoku-shogi', rngSeed: 1 })
+    const base = game.getState().slice
+    const board = new Array(36 * 36).fill(null)
+    board[36 * 36 - 1] = { type: 'king', owner: 0 }
+    board[36 * 36 - 2] = { type: 'crown_prince', owner: 0 }
+    for (const [cell, type] of black) board[cell] = { type, owner: 1 }
+    game.loadState({ slice: { ...base, board, hands: [[], []] }, players: { currentIndex: 0 } })
+    return game.checkWin()
+  }
+
+  it('the King taken, the Crown Prince left: play goes on', () => {
+    expect(outcome([[5, 'crown_prince'], [200, 'gold_general']])).toBeNull()
+  })
+
+  it('the Crown Prince taken, the King left: play goes on', () => {
+    expect(outcome([[0, 'king'], [200, 'gold_general']])).toBeNull()
+  })
+
+  it('both taken: White wins', () => {
+    expect(outcome([[200, 'gold_general']])).toBe(0)
+  })
+})
