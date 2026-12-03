@@ -208,6 +208,24 @@ describe('terminal-outcome: byzantine-chess stalemate', () => {
   })
 })
 
+// Stalemate, read the way each rulebook states it. White has just moved; Black
+// keeps a blocked pawn, so this is stalemate and not a bare King.
+describe('terminal-outcome: stalemate as the prose words it', () => {
+  it.each([
+    // "the player who delivered the stalemate wins"
+    ['shatranj', 'k7/p7/P7/8/8/8/8/1R4K1', 0],
+    // "A player who stalemates the opponent wins"
+    ['grande-acedrex', 'k11/p11/P11/12/12/12/12/12/12/12/12/1R8K1', 0],
+    // "the stalemated player wins"
+    ['chaturanga', 'k7/p7/P7/8/8/8/8/1R4K1', 1],
+  ])('%s', (variant, fen, winner) => {
+    const game = setupGame(variant, fen, 0)
+    const plugin = game.raw.registry.getPlugins().find(p => p.sliceName === 'chess')
+    expect(plugin.isInCheck(game.getState().slice.board, 1)).toBe(false)
+    expect(game.checkWin()).toBe(winner)
+  })
+})
+
 describe('terminal-outcome: bareKing across the variants that declare it', () => {
   it.each([
     ['byzantine-chess', 'k15/16/16/R14K'],
