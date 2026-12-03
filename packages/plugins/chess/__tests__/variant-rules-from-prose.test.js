@@ -165,3 +165,17 @@ describe('castling as each variant describes it', () => {
       expect(castlingFromOpening(variant)).toEqual([])
     })
 })
+
+describe('Metamachy: "the double push is available from any rank"; promotion "to Queen, Lion, or Eagle only"', () => {
+  it('a pawn far from its first rank may still advance two squares', () => {
+    // The rest of the pawns on their starting rank, so that rank is where an
+    // ordinary pawn's double step would be allowed from.
+    const g = game('metamachy', '5k6/12/12/12/12/12/12/P11/12/1PPPPPPPPPPP/12/6K5')
+    expect(g.getLegalMoves().filter(m => m.from === 84).map(m => m.to).sort()).toEqual([60, 72])
+  })
+
+  it('promotes to Queen, Lion or Eagle', () => {
+    const g = game('metamachy', '5k6/P11/12/12/12/12/12/12/12/12/12/6K5')
+    expect(g.getLegalMoves().filter(m => m.from === 12).map(m => m.promotion).sort()).toEqual(['eagle', 'lion', 'queen'])
+  })
+})
