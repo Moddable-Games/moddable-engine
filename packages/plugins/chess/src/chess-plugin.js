@@ -106,6 +106,15 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     }
   }
 
+  // A pawn arriving where it would promote: one move per piece it may become.
+  // An empty choice list means it stays a pawn, which is not the same as being
+  // unable to arrive - Breakthrough's pawns win by getting there.
+  function pushArrival(moves, move, playerIdx) {
+    const choices = getPromotionChoices(playerIdx)
+    if (!choices.length) { moves.push(move); return }
+    for (const promo of choices) moves.push({ ...move, promotion: promo })
+  }
+
   function getPromotionChoices(playerIdx) {
     const pc = config.promotionChoices
     if (Array.isArray(pc)) return pc
@@ -1042,9 +1051,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         if (target === null) continue
         if (getCell(slice.board, target) !== null) continue
         if (promotionCells[seat].has(target)) {
-          for (const promo of getPromotionChoices(playerIdx)) {
-            moves.push({ from, to: target, promotion: promo })
-          }
+          pushArrival(moves, { from, to: target }, playerIdx)
         } else {
           moves.push({ from, to: target })
         }
@@ -1068,9 +1075,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       const forward = topology.step(from, fwd)
       if (forward !== null && getCell(slice.board, forward) === null) {
         if (promotionCells[seat].has(forward)) {
-          for (const promo of getPromotionChoices(playerIdx)) {
-            moves.push({ from, to: forward, promotion: promo })
-          }
+          pushArrival(moves, { from, to: forward }, playerIdx)
         } else {
           moves.push({ from, to: forward })
         }
@@ -1083,9 +1088,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
           const doubleForward = topology.step(forward, fwd)
           if (doubleForward !== null && getCell(slice.board, doubleForward) === null) {
             if (promotionCells[seat].has(doubleForward)) {
-              for (const promo of getPromotionChoices(playerIdx)) {
-                moves.push({ from, to: doubleForward, promotion: promo })
-              }
+              pushArrival(moves, { from, to: doubleForward }, playerIdx)
             } else {
               moves.push({ from, to: doubleForward })
             }
@@ -1102,9 +1105,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       const targetPiece = getCell(slice.board, target)
       if (targetPiece !== null && targetPiece.owner !== playerIdx) {
         if (promotionCells[seat].has(target)) {
-          for (const promo of getPromotionChoices(playerIdx)) {
-            moves.push({ from, to: target, capture: true, promotion: promo })
-          }
+          pushArrival(moves, { from, to: target, capture: true }, playerIdx)
         } else {
           moves.push({ from, to: target, capture: true })
         }

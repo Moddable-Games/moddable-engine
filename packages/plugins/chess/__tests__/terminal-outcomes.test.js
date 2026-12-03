@@ -483,7 +483,32 @@ describe('terminal-outcome: khans-chess', () => {
   })
 })
 
+describe('terminal-outcome: avalanche', () => {
+  it('fires: a push that left the pusher in check loses', () => {
+    const game = setupGame('avalanche', 'k7/8/8/8/8/8/3p4/2K5')
+    const slice = { ...game.getState().slice, _pushLost: 0 }
+    game.loadState({ slice, players: { currentIndex: 0 } })
+    expect(game.checkWin()).toBe(1)
+  })
+  it('near-miss: the same position with no push loss recorded', () => {
+    const game = setupGame('avalanche', 'k7/8/8/8/8/8/3p4/1K6')
+    expect(game.checkWin()).toBeNull()
+  })
+})
+
+describe('terminal-outcome: pawns-only', () => {
+  it('fires: a pawn on the far rank wins', () => {
+    const game = setupGame('pawns-only', 'P3k3/8/8/8/8/8/8/4K3')
+    expect(game.checkWin()).toBe(0)
+  })
+  it('near-miss: a pawn one rank short', () => {
+    const game = setupGame('pawns-only', '4k3/P7/8/8/8/8/8/4K3')
+    expect(game.checkWin()).toBeNull()
+  })
+})
+
 const COVERED_VARIANTS = new Set([
+  'avalanche', 'pawns-only',
   'antichess', 'giveaway', 'suicideChess', 'stalemate-wins',
   'extinction', 'singleCheck', 'codrus', 'omnicide', 'shatar',
   'breakthrough', 'kingOfTheHill', 'racingKings',
