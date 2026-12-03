@@ -8,9 +8,9 @@
       "engine-generated": 0
     },
     "license": "Per record: each record carries its own `license`, and `licenses` gives the basis for each source",
-    "count": 1842,
+    "count": 1839,
     "standard": 1116,
-    "variants": 726,
+    "variants": 723,
     "deduped": "2026-08-09",
     "removedDuplicates": 193,
     "polgarAdded": 200,
@@ -21,7 +21,7 @@
     },
     "schemaVersion": 2,
     "normalised": "2026-09-28",
-    "rejected": 375,
+    "rejected": 378,
     "quarantined": "2026-08-18",
     "lastGeneratedMerge": "2026-09-24",
     "licenses": {
@@ -70850,264 +70850,6 @@
       "difficulty": "unsolved"
     },
     {
-      "id": "mancala_toguzKorgool_best_1",
-      "family": "mancala",
-      "variant": "toguzKorgool",
-      "variantSlug": "toguz-korgool",
-      "state": {
-        "slice": {
-          "board": [
-            1,
-            2,
-            11,
-            11,
-            11,
-            11,
-            0,
-            11,
-            2,
-            2,
-            0,
-            13,
-            1,
-            13,
-            13,
-            13,
-            13,
-            2,
-            22,
-            10
-          ],
-          "held": [
-            0,
-            0
-          ],
-          "_pitsPerSide": 9,
-          "_hasStores": true,
-          "lastLanded": 11,
-          "lastCaptured": 0
-        },
-        "players": {
-          "currentIndex": 0,
-          "passCount": 0,
-          "turnActions": 0,
-          "eliminated": [],
-          "controlledBy": {},
-          "interleavedIndex": null,
-          "lastNormalIndex": 1,
-          "orderStep": 0
-        }
-      },
-      "position": "1,2,11,11,11,11,0,11,2;22;2,0,13,1,13,13,13,13,2;10",
-      "turn": "white",
-      "moverIndex": 0,
-      "moverName": "south",
-      "shape": "best",
-      "solution": [
-        "{\"action\":\"sow\",\"to\":\"pit-2\"}"
-      ],
-      "depth": 1,
-      "distractors": 7,
-      "rating": 975,
-      "themes": [
-        "harvest"
-      ],
-      "puzzleType": "Toguz Korgool: win the most seeds",
-      "source": "engine-generated",
-      "generator": "scripts/generate-puzzles.mjs",
-      "notation": "move",
-      "value": 9,
-      "license": "proprietary",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "hard",
-            "expert"
-          ],
-          "nodes": 20860
-        },
-        "mcts": {
-          "solves": [],
-          "nodes": null
-        },
-        "disagree": true
-      },
-      "difficulty": "hard"
-    },
-    {
-      "id": "mancala_toguzKorgool_best_2",
-      "family": "mancala",
-      "variant": "toguzKorgool",
-      "variantSlug": "toguz-korgool",
-      "state": {
-        "slice": {
-          "board": [
-            11,
-            2,
-            12,
-            0,
-            14,
-            12,
-            12,
-            11,
-            11,
-            11,
-            0,
-            11,
-            0,
-            11,
-            1,
-            1,
-            11,
-            11,
-            20,
-            0
-          ],
-          "held": [
-            0,
-            0
-          ],
-          "_pitsPerSide": 9,
-          "_hasStores": true,
-          "lastLanded": 11,
-          "lastCaptured": 0
-        },
-        "players": {
-          "currentIndex": 0,
-          "passCount": 0,
-          "turnActions": 0,
-          "eliminated": [],
-          "controlledBy": {},
-          "interleavedIndex": null,
-          "lastNormalIndex": 1,
-          "orderStep": 0
-        }
-      },
-      "position": "11,2,12,0,14,12,12,11,11;20;11,0,11,0,11,1,1,11,11;0",
-      "turn": "white",
-      "moverIndex": 0,
-      "moverName": "south",
-      "shape": "best",
-      "solution": [
-        "{\"action\":\"sow\",\"to\":\"pit-0\"}"
-      ],
-      "depth": 1,
-      "distractors": 7,
-      "rating": 975,
-      "themes": [
-        "harvest"
-      ],
-      "puzzleType": "Toguz Korgool: win the most seeds",
-      "source": "engine-generated",
-      "generator": "scripts/generate-puzzles.mjs",
-      "notation": "move",
-      "value": 9,
-      "license": "proprietary",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 300000
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "expert"
-    },
-    {
-      "id": "mancala_toguzKorgool_best_3",
-      "family": "mancala",
-      "variant": "toguzKorgool",
-      "variantSlug": "toguz-korgool",
-      "state": {
-        "slice": {
-          "board": [
-            1,
-            14,
-            0,
-            13,
-            0,
-            11,
-            0,
-            11,
-            1,
-            2,
-            1,
-            12,
-            2,
-            13,
-            13,
-            4,
-            14,
-            0,
-            24,
-            26
-          ],
-          "held": [
-            0,
-            0
-          ],
-          "_pitsPerSide": 9,
-          "_hasStores": true,
-          "lastLanded": 17,
-          "lastCaptured": 14
-        },
-        "players": {
-          "currentIndex": 1,
-          "passCount": 0,
-          "turnActions": 0,
-          "eliminated": [],
-          "controlledBy": {},
-          "interleavedIndex": null,
-          "lastNormalIndex": 0,
-          "orderStep": 0
-        }
-      },
-      "position": "1,14,0,13,0,11,0,11,1;24;2,1,12,2,13,13,4,14,0;26",
-      "turn": "black",
-      "moverIndex": 1,
-      "moverName": "north",
-      "shape": "best",
-      "solution": [
-        "{\"action\":\"sow\",\"to\":\"pit-11\"}"
-      ],
-      "depth": 1,
-      "distractors": 7,
-      "rating": 975,
-      "themes": [
-        "harvest"
-      ],
-      "puzzleType": "Toguz Korgool: win the most seeds",
-      "source": "engine-generated",
-      "generator": "scripts/generate-puzzles.mjs",
-      "notation": "move",
-      "value": 6,
-      "license": "proprietary",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "hard",
-            "expert"
-          ],
-          "nodes": 29293
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "hard"
-    },
-    {
       "id": "reversi_antiReversi_best_1",
       "family": "reversi",
       "variant": "antiReversi",
@@ -88285,6 +88027,270 @@
       },
       "difficulty": "beginner",
       "rejectedReason": "solution does not win: engine reports winner=null, mover=0",
+      "rejectedOn": "2026-12-03"
+    },
+    {
+      "id": "mancala_toguzKorgool_best_1",
+      "family": "mancala",
+      "variant": "toguzKorgool",
+      "variantSlug": "toguz-korgool",
+      "state": {
+        "slice": {
+          "board": [
+            1,
+            2,
+            11,
+            11,
+            11,
+            11,
+            0,
+            11,
+            2,
+            2,
+            0,
+            13,
+            1,
+            13,
+            13,
+            13,
+            13,
+            2,
+            22,
+            10
+          ],
+          "held": [
+            0,
+            0
+          ],
+          "_pitsPerSide": 9,
+          "_hasStores": true,
+          "lastLanded": 11,
+          "lastCaptured": 0
+        },
+        "players": {
+          "currentIndex": 0,
+          "passCount": 0,
+          "turnActions": 0,
+          "eliminated": [],
+          "controlledBy": {},
+          "interleavedIndex": null,
+          "lastNormalIndex": 1,
+          "orderStep": 0
+        }
+      },
+      "position": "1,2,11,11,11,11,0,11,2;22;2,0,13,1,13,13,13,13,2;10",
+      "turn": "white",
+      "moverIndex": 0,
+      "moverName": "south",
+      "shape": "best",
+      "solution": [
+        "{\"action\":\"sow\",\"to\":\"pit-2\"}"
+      ],
+      "depth": 1,
+      "distractors": 7,
+      "rating": 975,
+      "themes": [
+        "harvest"
+      ],
+      "puzzleType": "Toguz Korgool: win the most seeds",
+      "source": "engine-generated",
+      "generator": "scripts/generate-puzzles.mjs",
+      "notation": "move",
+      "value": 9,
+      "license": "proprietary",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "hard",
+            "expert"
+          ],
+          "nodes": 20860
+        },
+        "mcts": {
+          "solves": [],
+          "nodes": null
+        },
+        "disagree": true
+      },
+      "difficulty": "hard",
+      "rejectedReason": "re-enumeration found a different answer: {\"action\":\"sow\",\"to\":\"pit-3\"}",
+      "rejectedOn": "2026-12-03"
+    },
+    {
+      "id": "mancala_toguzKorgool_best_2",
+      "family": "mancala",
+      "variant": "toguzKorgool",
+      "variantSlug": "toguz-korgool",
+      "state": {
+        "slice": {
+          "board": [
+            11,
+            2,
+            12,
+            0,
+            14,
+            12,
+            12,
+            11,
+            11,
+            11,
+            0,
+            11,
+            0,
+            11,
+            1,
+            1,
+            11,
+            11,
+            20,
+            0
+          ],
+          "held": [
+            0,
+            0
+          ],
+          "_pitsPerSide": 9,
+          "_hasStores": true,
+          "lastLanded": 11,
+          "lastCaptured": 0
+        },
+        "players": {
+          "currentIndex": 0,
+          "passCount": 0,
+          "turnActions": 0,
+          "eliminated": [],
+          "controlledBy": {},
+          "interleavedIndex": null,
+          "lastNormalIndex": 1,
+          "orderStep": 0
+        }
+      },
+      "position": "11,2,12,0,14,12,12,11,11;20;11,0,11,0,11,1,1,11,11;0",
+      "turn": "white",
+      "moverIndex": 0,
+      "moverName": "south",
+      "shape": "best",
+      "solution": [
+        "{\"action\":\"sow\",\"to\":\"pit-0\"}"
+      ],
+      "depth": 1,
+      "distractors": 7,
+      "rating": 975,
+      "themes": [
+        "harvest"
+      ],
+      "puzzleType": "Toguz Korgool: win the most seeds",
+      "source": "engine-generated",
+      "generator": "scripts/generate-puzzles.mjs",
+      "notation": "move",
+      "value": 9,
+      "license": "proprietary",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 300000
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "expert",
+      "rejectedReason": "re-enumeration found a different answer: {\"action\":\"sow\",\"to\":\"pit-2\"}",
+      "rejectedOn": "2026-12-03"
+    },
+    {
+      "id": "mancala_toguzKorgool_best_3",
+      "family": "mancala",
+      "variant": "toguzKorgool",
+      "variantSlug": "toguz-korgool",
+      "state": {
+        "slice": {
+          "board": [
+            1,
+            14,
+            0,
+            13,
+            0,
+            11,
+            0,
+            11,
+            1,
+            2,
+            1,
+            12,
+            2,
+            13,
+            13,
+            4,
+            14,
+            0,
+            24,
+            26
+          ],
+          "held": [
+            0,
+            0
+          ],
+          "_pitsPerSide": 9,
+          "_hasStores": true,
+          "lastLanded": 17,
+          "lastCaptured": 14
+        },
+        "players": {
+          "currentIndex": 1,
+          "passCount": 0,
+          "turnActions": 0,
+          "eliminated": [],
+          "controlledBy": {},
+          "interleavedIndex": null,
+          "lastNormalIndex": 0,
+          "orderStep": 0
+        }
+      },
+      "position": "1,14,0,13,0,11,0,11,1;24;2,1,12,2,13,13,4,14,0;26",
+      "turn": "black",
+      "moverIndex": 1,
+      "moverName": "north",
+      "shape": "best",
+      "solution": [
+        "{\"action\":\"sow\",\"to\":\"pit-11\"}"
+      ],
+      "depth": 1,
+      "distractors": 7,
+      "rating": 975,
+      "themes": [
+        "harvest"
+      ],
+      "puzzleType": "Toguz Korgool: win the most seeds",
+      "source": "engine-generated",
+      "generator": "scripts/generate-puzzles.mjs",
+      "notation": "move",
+      "value": 6,
+      "license": "proprietary",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "hard",
+            "expert"
+          ],
+          "nodes": 29293
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "hard",
+      "rejectedReason": "re-enumeration found a different answer: {\"action\":\"sow\",\"to\":\"pit-13\"}",
       "rejectedOn": "2026-12-03"
     }
   ]

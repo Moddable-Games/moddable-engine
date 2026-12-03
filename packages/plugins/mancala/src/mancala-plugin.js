@@ -5,7 +5,7 @@ import { warnUnknownConfigKeys } from '../../../core/index.js'
 export const CONFIG_KEYS = new Set([
   'bonusTurnOnStore', 'captureChainBackwards', 'captureCounts', 'captureRule',
   'chooseDirection', 'cols', 'feedingObligation', 'grandSlamProhibited', 'hasStores',
-  'namuaReserve', 'pitsPerSide',
+  'namuaReserve', 'pitsPerSide', 'sowFromOrigin', 'tuzduk',
   'playerCount', 'relay', 'rowsPerSide', 'setup', 'skipOpponentStore', 'skipOriginOnWrap',
   'sowIntoOwnStore', 'stores', 'winBy',
 ])
@@ -165,6 +165,13 @@ export function createMancalaPlugin(variantConfig = {}, context = {}) {
       let seeds = out[origin]
       out[origin] = 0
       let pos = circuit.indexOf(origin)
+      // Toguz Korgool: "The first stone must be dropped into the hole which was
+      // just emptied", unless it held only one, which goes on to the next.
+      if (config.sowFromOrigin && seeds > 1) {
+        out[origin]++
+        seeds--
+        landed = origin
+      }
       while (seeds > 0) {
         pos = (pos + 1) % circuit.length
         const target = circuit[pos]
@@ -287,6 +294,13 @@ export function createMancalaPlugin(variantConfig = {}, context = {}) {
       let seeds = out[origin]
       out[origin] = 0
       let pos = circuit.indexOf(origin)
+      // Toguz Korgool: "The first stone must be dropped into the hole which was
+      // just emptied", unless it held only one, which goes on to the next.
+      if (config.sowFromOrigin && seeds > 1) {
+        out[origin]++
+        seeds--
+        landed = origin
+      }
       while (seeds > 0) {
         pos = (pos + 1) % circuit.length
         landed = circuit[pos]
@@ -312,14 +326,50 @@ export function createMancalaPlugin(variantConfig = {}, context = {}) {
     return { cells: out, landed, captured }
   }
 
-  function resolveMove(cells, from, player, direction) {
+  function resolveMove(cells, from, player, direction, tuzduks = null) {
     if (config.captureRule === 'oppositeInnerRow') {
       const result = sowBao(cells, from, player, direction)
       return { cells: result.cells, landed: result.landed, captured: result.captured, endedInOwnStore: false }
     }
     const sown = sow(cells, from, player)
+    if (config.tuzduk) return withTuzduk(sown, player, tuzduks || [null, null])
     const after = applyCapture(sown.cells, sown.landed, player)
     return { cells: after.cells, landed: sown.landed, captured: after.captured, endedInOwnStore: sown.endedInOwnStore }
+  }
+
+  // Toguz Korgool's tuzduk. "If the last seed lands in an opponent's pit that
+  // now contains exactly 3 seeds, and the pit is not the rightmost pit (pit 9
+  // of their row), ... that pit becomes your tuzduk. All seeds that
+  // subsequently land in your tuzduk go directly into your kazan for the rest
+  // of the game." Wikipedia adds that a tuz may not mirror the opponent's
+  // (the same-numbered hole) and that each player makes only one in a game,
+  // which holds here because a tuzduk is never given up.
+  // `tuzduks[p]` is the pit player p owns, or null.
+  function withTuzduk(sown, player, tuzduks) {
+    const out = [...sown.cells]
+    const marked = [...tuzduks]
+    let captured = 0
+    const landed = sown.landed
+    const lastPitOfRow = (owner) => (owner + 1) * pitsPerSide - 1
+    if (marked[player] === null && !isStore(landed) && !ownsPit(landed, player) &&
+        out[landed] === 3 && landed !== lastPitOfRow(1 - player) &&
+        // "A tuz cannot be made if it is symmetrical to the opponent's one."
+        (marked[1 - player] === null || marked[1 - player] - player * pitsPerSide !== landed - (1 - player) * pitsPerSide)) {
+      marked[player] = landed
+    }
+    // A tuzduk is emptied into its owner's kazan whenever seeds fall in it.
+    for (const owner of [0, 1]) {
+      const pit = marked[owner]
+      if (pit === null || !out[pit]) continue
+      if (owner === player) captured += out[pit]
+      out[storeIndex(owner)] += out[pit]
+      out[pit] = 0
+    }
+    if (marked[player] !== landed) {
+      const after = applyCapture(out, landed, player)
+      return { cells: after.cells, landed, captured: captured + after.captured, endedInOwnStore: false, tuzduks: marked }
+    }
+    return { cells: out, landed, captured, endedInOwnStore: false, tuzduks: marked }
   }
 
   function rawMoves(cells, player) {
@@ -429,6 +479,7 @@ export function createMancalaPlugin(variantConfig = {}, context = {}) {
       // The reserve each player introduces during namua. Declared rather than
       // derived: it is a property of the ruleset, not of the board.
       if (config.namuaReserve) state.reserve = [config.namuaReserve, config.namuaReserve]
+      if (config.tuzduk) state.tuzduks = [null, null]
       return state
     },
 
@@ -454,7 +505,7 @@ export function createMancalaPlugin(variantConfig = {}, context = {}) {
         reserve = (slice.reserve || [0, 0]).slice()
         reserve[player]--
       }
-      const result = resolveMove(board, move.pit, player, move.direction)
+      const result = resolveMove(board, move.pit, player, move.direction, slice.tuzduks)
       const held = [...(slice.held || [0, 0])]
       // Bao's captures are not taken off the board: they go into the kichwa and
       // are sown on from there, which is why it can go on for hundreds of plies.
@@ -462,6 +513,7 @@ export function createMancalaPlugin(variantConfig = {}, context = {}) {
       if (!hasStores && config.captureRule !== 'oppositeInnerRow') held[player] += result.captured
       const next = { ...slice, board: result.cells, held, lastLanded: result.landed, lastCaptured: result.captured }
       if (reserve) next.reserve = reserve
+      if (result.tuzduks) next.tuzduks = result.tuzduks
       return next
     },
 
