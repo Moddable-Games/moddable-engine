@@ -8,9 +8,9 @@
       "engine-generated": 0
     },
     "license": "Per record: each record carries its own `license`, and `licenses` gives the basis for each source",
-    "count": 1843,
+    "count": 1842,
     "standard": 1116,
-    "variants": 727,
+    "variants": 726,
     "deduped": "2026-08-09",
     "removedDuplicates": 193,
     "polgarAdded": 200,
@@ -21,7 +21,7 @@
     },
     "schemaVersion": 2,
     "normalised": "2026-09-28",
-    "rejected": 374,
+    "rejected": 375,
     "quarantined": "2026-08-18",
     "lastGeneratedMerge": "2026-09-24",
     "licenses": {
@@ -65568,8 +65568,8 @@
         "f4d4"
       ],
       "depth": 1,
-      "distractors": 20,
-      "rating": 1300,
+      "distractors": 22,
+      "rating": 1350,
       "themes": [
         "winIn1",
         "mate",
@@ -65616,8 +65616,8 @@
         "b1b7"
       ],
       "depth": 1,
-      "distractors": 25,
-      "rating": 1425,
+      "distractors": 28,
+      "rating": 1500,
       "themes": [
         "winIn1",
         "mate",
@@ -65639,54 +65639,6 @@
             "expert"
           ],
           "nodes": 74
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
-      "id": "xiangqi_minixiangqi_gen_3",
-      "family": "xiangqi",
-      "variant": "minixiangqi",
-      "variantSlug": "minixiangqi",
-      "fen": "3khcr/r1pppC1/3P2p/p6/1hC4/P1PKP1P/R1H1c1R w - - 0 1",
-      "position": "3khcr/r1pppC1/3P2p/p6/1hC4/P1PKP1P/R1H1c1R w - - 0 1",
-      "turn": "white",
-      "moverIndex": 0,
-      "moverName": "red",
-      "solution": [
-        "d5d6"
-      ],
-      "depth": 1,
-      "distractors": 17,
-      "rating": 1225,
-      "themes": [
-        "winIn1",
-        "mate",
-        "mateIn1"
-      ],
-      "puzzleType": "Minixiangqi win in 1",
-      "source": "engine-generated",
-      "generator": "scripts/generate-puzzles.mjs",
-      "notation": "uci",
-      "license": "proprietary",
-      "shape": "win",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 102
         },
         "mcts": {
           "solves": [
@@ -65856,8 +65808,8 @@
         "e5e3"
       ],
       "depth": 1,
-      "distractors": 34,
-      "rating": 1650,
+      "distractors": 36,
+      "rating": 1700,
       "themes": [
         "winIn1",
         "mate",
@@ -88283,6 +88235,56 @@
       },
       "difficulty": "beginner",
       "rejectedReason": "promotion to \"q\" but pawns-only promotes only to (nothing)",
+      "rejectedOn": "2026-12-03"
+    },
+    {
+      "id": "xiangqi_minixiangqi_gen_3",
+      "family": "xiangqi",
+      "variant": "minixiangqi",
+      "variantSlug": "minixiangqi",
+      "fen": "3khcr/r1pppC1/3P2p/p6/1hC4/P1PKP1P/R1H1c1R w - - 0 1",
+      "position": "3khcr/r1pppC1/3P2p/p6/1hC4/P1PKP1P/R1H1c1R w - - 0 1",
+      "turn": "white",
+      "moverIndex": 0,
+      "moverName": "red",
+      "solution": [
+        "d5d6"
+      ],
+      "depth": 1,
+      "distractors": 17,
+      "rating": 1225,
+      "themes": [
+        "winIn1",
+        "mate",
+        "mateIn1"
+      ],
+      "puzzleType": "Minixiangqi win in 1",
+      "source": "engine-generated",
+      "generator": "scripts/generate-puzzles.mjs",
+      "notation": "uci",
+      "license": "proprietary",
+      "shape": "win",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 102
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "solution does not win: engine reports winner=null, mover=0",
       "rejectedOn": "2026-12-03"
     }
   ]

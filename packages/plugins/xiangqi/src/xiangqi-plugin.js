@@ -339,7 +339,10 @@ export function createXiangqiPlugin(variantConfig = {}, context = {}) {
       const idx = cellIndex(nr, c)
       if (board[idx] === null || board[idx].owner !== playerIndex) moves.push({ from: pos, to: idx })
     }
-    if (acrossRiver(r, playerIndex)) {
+    // With no river a soldier has nothing to cross: Minixiangqi's and
+    // Xiangqi-42's "may move sideways from the start". The elephant's
+    // own-side limit already reads `hasRiver`; the soldier did not.
+    if (!config.hasRiver || acrossRiver(r, playerIndex)) {
       for (const dc of [-1, 1]) {
         if (!inBounds(r, c + dc)) continue
         const idx = cellIndex(r, c + dc)
