@@ -3,7 +3,7 @@ import { warnUnknownConfigKeys } from '../../../core/index.js'
 // authoring docs share one source of truth, and kept separate from `defaults`,
 // which only lists the keys that carry a default value.
 export const CONFIG_KEYS = new Set([
-  'captureBackward', 'captureDirections', 'captureMethods', 'chain', 'cols', 'directions', 'flyingKings', 'forcedCapture',
+  'captureBackward', 'captureDirections', 'captureMethods', 'captureTiebreaks', 'chain', 'cols', 'directions', 'flyingKings', 'forcedCapture',
   'columns', 'kingMoveLimit', 'phalanx',
   'kingCapturePriority', 'kingLandsBehindCapture', 'loseOnSinglePiece', 'majorityPrefersKing',
   'manCapture', 'manMove',
@@ -529,6 +529,22 @@ export function createDraughtsPlugin(variantConfig = {}, context = {}) {
     return { ...rest, _chainActive: false, _chainFrom: null }
   }
 
+  // Further ways a rulebook narrows captures that tie on count, applied in
+  // the order declared. Italian: "the one capturing the most kings must be
+  // chosen. If still tied, the one that captures a king first."
+  //   mostKings     - the sequences taking the most kings
+  //   earliestKing  - the sequences whose first king taken comes soonest
+  function breakTie(captures, rule, board) {
+    const kingsAt = (c) => (c.captures || []).map(pos => board[pos]?.type === 'king')
+    const score = {
+      mostKings: c => kingsAt(c).filter(Boolean).length,
+      earliestKing: c => { const i = kingsAt(c).indexOf(true); return i < 0 ? -Infinity : -i },
+    }[rule]
+    if (!score) throw new Error(`draughts: unknown captureTiebreaks rule "${rule}"`)
+    const best = Math.max(...captures.map(score))
+    return captures.filter(c => score(c) === best)
+  }
+
   function capturesAKing(move, board) {
     const captured = move.captures || move.captured || []
     return captured.some(pos => {
@@ -682,8 +698,11 @@ export function createDraughtsPlugin(variantConfig = {}, context = {}) {
 
       let captures = capturesFor(slice.board, playerIndex)
 
+      // "Men cannot capture kings (only kings can capture kings)." The filter
+      // once dropped every capture of a king, a king's included, so an Italian
+      // king could never take one.
       if (config.menCannotCaptureKings) {
-        captures = captures.filter(c => !capturesAKing(c, slice.board))
+        captures = captures.filter(c => slice.board[c.from]?.type === 'king' || !capturesAKing(c, slice.board))
       }
 
       if (config.kingCapturePriority && captures.length > 0) {
@@ -707,6 +726,7 @@ export function createDraughtsPlugin(variantConfig = {}, context = {}) {
             })
             if (withKing.length > 0) captures = withKing
           }
+          for (const rule of config.captureTiebreaks || []) captures = breakTie(captures, rule, slice.board)
         }
         return hooks.moveFilter(captures, slice, full)
       }
