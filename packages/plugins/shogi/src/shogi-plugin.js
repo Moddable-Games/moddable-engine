@@ -4,10 +4,11 @@ import { fromConfig, betzaToSpec } from '../../../piece-behaviour/index.js'
 // authoring docs share one source of truth, and kept separate from `defaults`,
 // which only lists the keys that carry a default value.
 export const CONFIG_KEYS = new Set([
+  'alsoRoyal',
   'advancement', 'afterMove', 'bareKing', 'borrowFromBehind', 'captureImmunity', 'captureRule', 'cols', 'flipMap',
   'dropCheckmateLimit', 'dropPawnFileLimit', 'drops', 'initialHands', 'moveFilter',
   'burn', 'demotionMap', 'nifuLimit', 'pieceRanks', 'nifuType', 'noDropLastRank', 'noDropSecondRank', 'pieceMoves',
-  'noCheck', 'pieceRotations', 'playerCount', 'promoteOnCapture', 'promotionMap', 'promotionPieces', 'promotionZone',
+  'campmate', 'noCheck', 'repetition', 'pieceRotations', 'playerCount', 'promoteOnCapture', 'promotionMap', 'promotionPieces', 'promotionZone',
   'rows', 'royalType', 'setup', 'turnLogic', 'winCondition',
 ])
 
@@ -77,6 +78,16 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
 
   function inBounds(r, c) {
     return r >= 0 && r < config.rows && c >= 0 && c < config.cols
+  }
+
+  // The rank farthest along a seat's advancement.
+  function isOnLastRank(row, col, playerIndex) {
+    const advVec = advancementFor(playerIndex)
+    if (advVec[0] === -1) return row === 0
+    if (advVec[0] === 1) return row === config.rows - 1
+    if (advVec[1] === 1) return col === config.cols - 1
+    if (advVec[1] === -1) return col === 0
+    return false
   }
 
   function isInPromotionZone(row, col, playerIndex) {
@@ -533,11 +544,25 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
     return removed.length
   }
 
-  function findKing(board, playerIndex) {
+  // `alsoRoyal` names pieces that are royal beside the `royalType`: the large
+  // shogi variants' Crown Prince, the promoted Drunk Elephant. "A side ...
+  // requires both the King and Crown Prince to be neutralised before that side
+  // loses", and "while a player holds more than one royal there is no check
+  // obligation; royals are simply capturable" (Tai Shogi).
+  const royals = new Set([royalType, ...(config.alsoRoyal || [])])
+
+  function royalCells(board, playerIndex) {
+    const out = []
     for (const i of playableCells(board)) {
-      if (board[i] && board[i].owner === playerIndex && board[i].type === royalType) return i
+      if (board[i] && board[i].owner === playerIndex && royals.has(board[i].type)) out.push(i)
     }
-    return -1
+    return out
+  }
+
+  // A side's royal, or -1 once it has none left.
+  function findKing(board, playerIndex) {
+    const cells = royalCells(board, playerIndex)
+    return cells.length ? cells[0] : -1
   }
 
   function canAttack(board, from, target, piece, playerIndex) {
@@ -549,8 +574,10 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
   }
 
   function isInCheck(board, playerIndex) {
-    const kingPos = findKing(board, playerIndex)
-    if (kingPos === -1) return true
+    const cells = royalCells(board, playerIndex)
+    if (cells.length === 0) return true
+    if (cells.length > 1) return false
+    const kingPos = cells[0]
     for (const i of playableCells(board)) {
       if (!board[i] || board[i].owner === playerIndex) continue
       if (canAttack(board, i, kingPos, board[i], board[i].owner)) return true
@@ -599,11 +626,12 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
       const hands = Array.from({ length: config.playerCount }, (_, i) =>
         config.initialHands?.[i]?.slice() || []
       )
-      return {
-        board,
-        hands,
-        _cols: config.cols,
+      const opening = { board, hands, _cols: config.cols }
+      if (config.repetition) {
+        const first = (request('core.players')?.startIndex) || 0
+        opening._positions = [{ key: positionKey(board, hands, first), mover: null, check: false }]
       }
+      return opening
     },
 
     validateMove(move, slice, full) {
@@ -843,6 +871,17 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
       const opponent = 1 - playerIndex
       if (findKing(slice.board, opponent) === -1) return playerIndex
 
+      // `campmate: true`, Dobutsu Shogi's try: "Move your own Lion to the
+      // opponent's last rank without it being on a square the opponent can
+      // immediately capture it on. This wins the game."
+      if (config.campmate) {
+        const royal = findKing(slice.board, playerIndex)
+        if (royal !== -1) {
+          const [r, c] = rowCol(royal)
+          if (isOnLastRank(r, c, playerIndex) && !isInCheck(slice.board, playerIndex)) return playerIndex
+        }
+      }
+
       // `bareKing: win`, Heian Shogi's rule as Shatranj's: capturing every
       // piece but the King wins, but "a bare King may secure a draw by also
       // baring the opponent's King on the immediately following move".
@@ -861,7 +900,8 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
         }
       }
 
-      if (config.noCheck) return null
+      const repeated = config.repetition ? repetitionOutcome(slice) : null
+      if (config.noCheck) return repeated
 
       if (isInCheck(slice.board, opponent)) {
         const oppFull = { __players: { currentIndex: opponent } }
@@ -869,7 +909,7 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
         if (oppMoves.length === 0) return playerIndex
       }
 
-      return null
+      return repeated
     },
   }
 
@@ -908,6 +948,50 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
       if (promotedType) board[i] = { ...board[i], type: promotedType }
     }
     return board
+  }
+
+  // `repetition`, the rule a variant states for a position seen again:
+  //
+  //     repetition: { count: 4, result: draw, perpetualCheck: loss }  # sennichite
+  //     repetition: { count: 3, result: loss }                         # Tori Shogi
+  //
+  // A position is the board, both hands and the side to move. `result: loss`
+  // is a loss for the side whose move made the repetition. `perpetualCheck:
+  // loss` makes it a loss for a side that gave check with every move since
+  // the first of the counted occurrences.
+  function positionKey(board, hands, toMove) {
+    const cells = board.map(c => (c ? `${c.owner}${c.type}` : '')).join(',')
+    const inHand = hands.map(h => [...h].sort().join('.')).join('/')
+    return `${cells}|${inHand}|${toMove}`
+  }
+
+  function repetitionOutcome(slice) {
+    const seen = slice._positions || []
+    if (seen.length < 2) return null
+    const last = seen[seen.length - 1]
+    const at = []
+    seen.forEach((p, i) => { if (p.key === last.key) at.push(i) })
+    const { count = 4, result = 'draw', perpetualCheck = null } = config.repetition
+    if (at.length < count) return null
+    if (perpetualCheck === 'loss') {
+      const since = seen.slice(at[at.length - count] + 1)
+      for (const side of [0, 1]) {
+        const own = since.filter(p => p.mover === side)
+        if (own.length && own.every(p => p.check)) return 1 - side
+      }
+    }
+    return result === 'loss' ? 1 - last.mover : 'draw'
+  }
+
+  if (config.repetition) {
+    const play = plugin.applyMove
+    plugin.applyMove = function applyMoveRecordingPosition(move, slice, full) {
+      const next = play.call(this, move, slice, full)
+      const mover = full.__players.currentIndex
+      const toMove = 1 - mover
+      const entry = { key: positionKey(next.board, next.hands, toMove), mover, check: isInCheck(next.board, toMove) }
+      return { ...next, _positions: [...(slice._positions || []), entry] }
+    }
   }
 
   return plugin
