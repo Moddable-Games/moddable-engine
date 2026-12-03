@@ -30,6 +30,10 @@ export function createGame(definition, opts = {}) {
     turnOrder: definition.players.turnOrder || null,
   })
   const store = createStore({})
+  // Who opens, for a plugin that keeps its own turn (a frontmatter
+  // `firstPlayer`). The player system starts there; a plugin that tracks
+  // `toMove` itself has to as well.
+  registry.provide('core.players', { names: definition.players.names, startIndex: definition.players.startIndex || 0 })
 
   const pluginConfigs = {}
   for (const plugin of plugins) {

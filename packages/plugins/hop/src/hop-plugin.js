@@ -47,6 +47,7 @@ export function createHopPlugin(variantConfig = {}, context = {}) {
   const vocabulary = config.vocabulary || { piece: { symbols: { 0: 'w', 1: 'b' } } }
 
   let topology = null
+  let openingSeat = 0
   let goals = []
   let distanceToGoal = []
 
@@ -130,7 +131,7 @@ export function createHopPlugin(variantConfig = {}, context = {}) {
     ;(placed() || starts()).forEach((cells, seat) => {
       for (const ref of cells || []) board[cellOf(ref)] = { type: 'piece', owner: seat }
     })
-    return { board, toMove: 0, winner: null }
+    return { board, toMove: openingSeat, winner: null }
   }
 
   // --- moves --------------------------------------------------------------------
@@ -403,6 +404,7 @@ export function createHopPlugin(variantConfig = {}, context = {}) {
 
     init(pluginConfig, { request } = {}) {
       topology = request ? request('core.topology') : null
+      openingSeat = (request && request('core.players')?.startIndex) || 0
       const sample = starts().flat()[0]
       numericCells = !(typeof sample === 'string')
       prepare()
