@@ -43,7 +43,13 @@ export function getVariantConfig(family, key) {
 }
 
 export function getKeyForSlug(family, slug) {
-  if (registryFor(family).has(slug)) return slug
+  const registry = registryFor(family)
+  if (registry.has(slug)) return slug
+  // A variant's hooks declare the slug its file is named by. Asked here
+  // first, because the browser has no rule files to read: without it a slug
+  // that differs from its key (fog-of-war / fogOfWar) found no hooks, and the
+  // play page dropped Fog of War's fog, King of the Hill's hill and 27 more.
+  for (const [key, entry] of registry) if (entry.slug === slug) return key
   const meta = readMeta(family, slug)
   return meta?.key || slug
 }
