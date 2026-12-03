@@ -8,9 +8,9 @@
       "engine-generated": 0
     },
     "license": "Per record: each record carries its own `license`, and `licenses` gives the basis for each source",
-    "count": 1849,
+    "count": 1843,
     "standard": 1116,
-    "variants": 733,
+    "variants": 727,
     "deduped": "2026-08-09",
     "removedDuplicates": 193,
     "polgarAdded": 200,
@@ -21,7 +21,7 @@
     },
     "schemaVersion": 2,
     "normalised": "2026-09-28",
-    "rejected": 368,
+    "rejected": 374,
     "quarantined": "2026-08-18",
     "lastGeneratedMerge": "2026-09-24",
     "licenses": {
@@ -42,7 +42,7 @@
         "basis": "taken from Laszlo Polgar, Chess: 5334 Problems, Combinations and Games (1994). No licence for this use is recorded; treat as not cleared"
       }
     },
-    "reverified": "2026-09-24",
+    "reverified": "2026-12-03",
     "aiRated": {
       "levels": [
         "beginner",
@@ -45477,88 +45477,6 @@
       "difficulty": "beginner"
     },
     {
-      "id": "dianaChess_12",
-      "variant": "dianaChess",
-      "fen": "5b/1Pk1PB/1R4/3Kpp/B5/6 w - - 1 1137",
-      "solution": [
-        "b5b6q"
-      ],
-      "depth": 1,
-      "distractors": 30,
-      "rating": 1550,
-      "puzzleType": "Diana Chess (6×6) mate in 1",
-      "source": "engine-generated",
-      "position": "5b/1Pk1PB/1R4/3Kpp/B5/6 w - - 1 1137",
-      "turn": "white",
-      "variantSlug": "diana",
-      "family": "chess",
-      "license": "proprietary",
-      "shape": "win",
-      "moverIndex": 0,
-      "moverName": "white",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 62
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
-      "id": "dianaChess_14",
-      "variant": "dianaChess",
-      "fen": "4B1/1Pk1pr/3bP1/1R1RPp/B5/3K2 w - - 11 971",
-      "solution": [
-        "b5b6q"
-      ],
-      "depth": 1,
-      "distractors": 21,
-      "rating": 1325,
-      "puzzleType": "Diana Chess (6×6) mate in 1",
-      "source": "engine-generated",
-      "position": "4B1/1Pk1pr/3bP1/1R1RPp/B5/3K2 w - - 11 971",
-      "turn": "white",
-      "variantSlug": "diana",
-      "family": "chess",
-      "license": "proprietary",
-      "shape": "win",
-      "moverIndex": 0,
-      "moverName": "white",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 48
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
       "id": "endgameChess_1",
       "variant": "endgameChess",
       "fen": "7k/8/P2P2P1/8/p6p/3P1Q2/8/2K5 w - - 2 1364",
@@ -48922,8 +48840,8 @@
         "d2d1q"
       ],
       "depth": 1,
-      "distractors": 23,
-      "rating": 1375,
+      "distractors": 22,
+      "rating": 1350,
       "puzzleType": "Los Alamos (6×6) mate in 1",
       "source": "engine-generated",
       "position": "6/1P4/6/5k/2Kp2/q5 b - - 1 1979",
@@ -57695,150 +57613,6 @@
       "difficulty": "beginner"
     },
     {
-      "id": "avalanche_gen_1",
-      "family": "chess",
-      "variant": "avalanche",
-      "variantSlug": "avalanche",
-      "fen": "r1b5/1p2b3/1P2p1Bp/pNp3P1/2P2k2/1P6/R2PPP1P/2B1K1R1 w - - 1 25",
-      "position": "r1b5/1p2b3/1P2p1Bp/pNp3P1/2P2k2/1P6/R2PPP1P/2B1K1R1 w - - 1 25",
-      "turn": "white",
-      "moverIndex": 0,
-      "moverName": "white",
-      "solution": [
-        "d2d4"
-      ],
-      "depth": 1,
-      "distractors": 38,
-      "rating": 1750,
-      "themes": [
-        "winIn1",
-        "mate",
-        "mateIn1"
-      ],
-      "puzzleType": "Avalanche Chess win in 1",
-      "source": "engine-generated",
-      "generator": "scripts/generate-puzzles.mjs",
-      "notation": "uci",
-      "license": "proprietary",
-      "shape": "win",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 265
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
-      "id": "avalanche_gen_2",
-      "family": "chess",
-      "variant": "avalanche",
-      "variantSlug": "avalanche",
-      "fen": "5r2/3k2pp/pP6/P7/2p5/2P3P1/2K4P/6qR b - - 1 42",
-      "position": "5r2/3k2pp/pP6/P7/2p5/2P3P1/2K4P/6qR b - - 1 42",
-      "turn": "black",
-      "moverIndex": 1,
-      "moverName": "black",
-      "solution": [
-        "f8f2"
-      ],
-      "depth": 1,
-      "distractors": 39,
-      "rating": 1775,
-      "themes": [
-        "winIn1",
-        "mate",
-        "mateIn1"
-      ],
-      "puzzleType": "Avalanche Chess win in 1",
-      "source": "engine-generated",
-      "generator": "scripts/generate-puzzles.mjs",
-      "notation": "uci",
-      "license": "proprietary",
-      "shape": "win",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 93
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
-      "id": "avalanche_gen_3",
-      "family": "chess",
-      "variant": "avalanche",
-      "variantSlug": "avalanche",
-      "fen": "rnb2kn1/p1pQ1p2/2p1p1pr/Pp6/8/1N4Pp/1BP1P2P/b3KB1R w - - 4 16",
-      "position": "rnb2kn1/p1pQ1p2/2p1p1pr/Pp6/8/1N4Pp/1BP1P2P/b3KB1R w - - 4 16",
-      "turn": "white",
-      "moverIndex": 0,
-      "moverName": "white",
-      "solution": [
-        "d7d8"
-      ],
-      "depth": 1,
-      "distractors": 39,
-      "rating": 1775,
-      "themes": [
-        "winIn1",
-        "mate",
-        "mateIn1"
-      ],
-      "puzzleType": "Avalanche Chess win in 1",
-      "source": "engine-generated",
-      "generator": "scripts/generate-puzzles.mjs",
-      "notation": "uci",
-      "license": "proprietary",
-      "shape": "win",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 80
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
       "id": "berolinaChess_gen_1",
       "family": "chess",
       "variant": "berolinaChess",
@@ -57900,8 +57674,8 @@
         "-5,1>-5,2"
       ],
       "depth": 1,
-      "distractors": 63,
-      "rating": 2375,
+      "distractors": 65,
+      "rating": 2425,
       "themes": [
         "winIn1",
         "mate",
@@ -58758,8 +58532,8 @@
         "5,3>3,3"
       ],
       "depth": 1,
-      "distractors": 37,
-      "rating": 1725,
+      "distractors": 39,
+      "rating": 1775,
       "themes": [
         "winIn1",
         "mate",
@@ -62619,55 +62393,6 @@
       "difficulty": "beginner"
     },
     {
-      "id": "pawnsOnly_gen_1",
-      "family": "chess",
-      "variant": "pawnsOnly",
-      "variantSlug": "pawns-only",
-      "fen": "4k3/6P1/2PP3p/p4p1P/4p3/2p1Pp2/2K5/8 w - - 0 32",
-      "position": "4k3/6P1/2PP3p/p4p1P/4p3/2p1Pp2/2K5/8 w - - 0 32",
-      "turn": "white",
-      "moverIndex": 0,
-      "moverName": "white",
-      "solution": [
-        "g7g8q"
-      ],
-      "depth": 1,
-      "distractors": 10,
-      "rating": 1050,
-      "themes": [
-        "winIn1",
-        "mate",
-        "mateIn1",
-        "promotion"
-      ],
-      "puzzleType": "Pawns Only win in 1",
-      "source": "engine-generated",
-      "generator": "scripts/generate-puzzles.mjs",
-      "notation": "uci",
-      "license": "proprietary",
-      "shape": "win",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 22
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
       "id": "peasantsRevolt_gen_1",
       "family": "chess",
       "variant": "peasantsRevolt",
@@ -63881,8 +63606,8 @@
         "h1h5"
       ],
       "depth": 1,
-      "distractors": 28,
-      "rating": 1500,
+      "distractors": 27,
+      "rating": 1475,
       "themes": [
         "winIn1",
         "mate",
@@ -88272,6 +87997,293 @@
       "license": "proprietary",
       "rejectedReason": "solution does not win: engine reports winner=null, mover=1",
       "rejectedOn": "2026-09-24"
+    },
+    {
+      "id": "dianaChess_12",
+      "variant": "dianaChess",
+      "fen": "5b/1Pk1PB/1R4/3Kpp/B5/6 w - - 1 1137",
+      "solution": [
+        "b5b6q"
+      ],
+      "depth": 1,
+      "distractors": 30,
+      "rating": 1550,
+      "puzzleType": "Diana Chess (6×6) mate in 1",
+      "source": "engine-generated",
+      "position": "5b/1Pk1PB/1R4/3Kpp/B5/6 w - - 1 1137",
+      "turn": "white",
+      "variantSlug": "diana",
+      "family": "chess",
+      "license": "proprietary",
+      "shape": "win",
+      "moverIndex": 0,
+      "moverName": "white",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 62
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "promotion to \"q\" but diana promotes only to r/b",
+      "rejectedOn": "2026-12-03"
+    },
+    {
+      "id": "dianaChess_14",
+      "variant": "dianaChess",
+      "fen": "4B1/1Pk1pr/3bP1/1R1RPp/B5/3K2 w - - 11 971",
+      "solution": [
+        "b5b6q"
+      ],
+      "depth": 1,
+      "distractors": 21,
+      "rating": 1325,
+      "puzzleType": "Diana Chess (6×6) mate in 1",
+      "source": "engine-generated",
+      "position": "4B1/1Pk1pr/3bP1/1R1RPp/B5/3K2 w - - 11 971",
+      "turn": "white",
+      "variantSlug": "diana",
+      "family": "chess",
+      "license": "proprietary",
+      "shape": "win",
+      "moverIndex": 0,
+      "moverName": "white",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 48
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "promotion to \"q\" but diana promotes only to r/b",
+      "rejectedOn": "2026-12-03"
+    },
+    {
+      "id": "avalanche_gen_1",
+      "family": "chess",
+      "variant": "avalanche",
+      "variantSlug": "avalanche",
+      "fen": "r1b5/1p2b3/1P2p1Bp/pNp3P1/2P2k2/1P6/R2PPP1P/2B1K1R1 w - - 1 25",
+      "position": "r1b5/1p2b3/1P2p1Bp/pNp3P1/2P2k2/1P6/R2PPP1P/2B1K1R1 w - - 1 25",
+      "turn": "white",
+      "moverIndex": 0,
+      "moverName": "white",
+      "solution": [
+        "d2d4"
+      ],
+      "depth": 1,
+      "distractors": 38,
+      "rating": 1750,
+      "themes": [
+        "winIn1",
+        "mate",
+        "mateIn1"
+      ],
+      "puzzleType": "Avalanche Chess win in 1",
+      "source": "engine-generated",
+      "generator": "scripts/generate-puzzles.mjs",
+      "notation": "uci",
+      "license": "proprietary",
+      "shape": "win",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 265
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "solution does not win: engine reports winner=null, mover=0",
+      "rejectedOn": "2026-12-03"
+    },
+    {
+      "id": "avalanche_gen_2",
+      "family": "chess",
+      "variant": "avalanche",
+      "variantSlug": "avalanche",
+      "fen": "5r2/3k2pp/pP6/P7/2p5/2P3P1/2K4P/6qR b - - 1 42",
+      "position": "5r2/3k2pp/pP6/P7/2p5/2P3P1/2K4P/6qR b - - 1 42",
+      "turn": "black",
+      "moverIndex": 1,
+      "moverName": "black",
+      "solution": [
+        "f8f2"
+      ],
+      "depth": 1,
+      "distractors": 39,
+      "rating": 1775,
+      "themes": [
+        "winIn1",
+        "mate",
+        "mateIn1"
+      ],
+      "puzzleType": "Avalanche Chess win in 1",
+      "source": "engine-generated",
+      "generator": "scripts/generate-puzzles.mjs",
+      "notation": "uci",
+      "license": "proprietary",
+      "shape": "win",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 93
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "solution does not win: engine reports winner=null, mover=1",
+      "rejectedOn": "2026-12-03"
+    },
+    {
+      "id": "avalanche_gen_3",
+      "family": "chess",
+      "variant": "avalanche",
+      "variantSlug": "avalanche",
+      "fen": "rnb2kn1/p1pQ1p2/2p1p1pr/Pp6/8/1N4Pp/1BP1P2P/b3KB1R w - - 4 16",
+      "position": "rnb2kn1/p1pQ1p2/2p1p1pr/Pp6/8/1N4Pp/1BP1P2P/b3KB1R w - - 4 16",
+      "turn": "white",
+      "moverIndex": 0,
+      "moverName": "white",
+      "solution": [
+        "d7d8"
+      ],
+      "depth": 1,
+      "distractors": 39,
+      "rating": 1775,
+      "themes": [
+        "winIn1",
+        "mate",
+        "mateIn1"
+      ],
+      "puzzleType": "Avalanche Chess win in 1",
+      "source": "engine-generated",
+      "generator": "scripts/generate-puzzles.mjs",
+      "notation": "uci",
+      "license": "proprietary",
+      "shape": "win",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 80
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "solution does not win: engine reports winner=null, mover=0",
+      "rejectedOn": "2026-12-03"
+    },
+    {
+      "id": "pawnsOnly_gen_1",
+      "family": "chess",
+      "variant": "pawnsOnly",
+      "variantSlug": "pawns-only",
+      "fen": "4k3/6P1/2PP3p/p4p1P/4p3/2p1Pp2/2K5/8 w - - 0 32",
+      "position": "4k3/6P1/2PP3p/p4p1P/4p3/2p1Pp2/2K5/8 w - - 0 32",
+      "turn": "white",
+      "moverIndex": 0,
+      "moverName": "white",
+      "solution": [
+        "g7g8q"
+      ],
+      "depth": 1,
+      "distractors": 10,
+      "rating": 1050,
+      "themes": [
+        "winIn1",
+        "mate",
+        "mateIn1",
+        "promotion"
+      ],
+      "puzzleType": "Pawns Only win in 1",
+      "source": "engine-generated",
+      "generator": "scripts/generate-puzzles.mjs",
+      "notation": "uci",
+      "license": "proprietary",
+      "shape": "win",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 22
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "promotion to \"q\" but pawns-only promotes only to (nothing)",
+      "rejectedOn": "2026-12-03"
     }
   ]
 }

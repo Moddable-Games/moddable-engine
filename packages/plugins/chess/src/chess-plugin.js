@@ -382,7 +382,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (config.pawnConfig) return normalizePawnConfig(config.pawnConfig)
     if (topo && typeof topo.pawnGeometry === 'function') return deriveTopologyPawnConfig(topo)
     if (config.hexPawnConfig && topo && topo.getAllCells) {
-      return deriveHexPawnConfig(topo, config.hexPawnConfig)
+      return deriveHexPawnConfig(topo, config.hexPawnConfig, board)
     }
     if (topo && topo.rows !== undefined && topo.cols !== undefined) {
       return deriveGridPawnConfig(topo, board)
@@ -409,7 +409,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return { forwardDir, startCells, promotionCells, captureDirections, doubleStep }
   }
 
-  function deriveHexPawnConfig(topo, hexConfig) {
+  function deriveHexPawnConfig(topo, hexConfig, board) {
     const forwardDir = {}
     const startCells = { 0: new Set(), 1: new Set() }
     const promotionCells = { 0: new Set(), 1: new Set() }
@@ -439,7 +439,24 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       }
     }
 
-    const doubleStep = hexConfig.doubleStep || { 0: false, 1: false }
+    // Where a pawn may double-step from, when the variant does not list it:
+    // every cell one of that side's pawns starts on. Gliński: "a pawn on its
+    // starting cell, or on the starting cell of any other pawn of its colour".
+    // A variant with an exception (McCooey's f-file pawn) lists its cells.
+    if (board) {
+      const pawnType = config.pawnType || 'pawn'
+      for (const player of [0, 1]) {
+        if (hexConfig.startCells && hexConfig.startCells[player]) continue
+        for (const cell of topo.getAllCells()) {
+          const piece = getCell(board, cell)
+          if (piece && piece.type === pawnType && piece.owner === player) startCells[player].add(cell)
+        }
+      }
+    }
+    // The board-wide `doubleStep` key decides, as it does on a grid, unless
+    // the hex block says otherwise.
+    const wants = config.doubleStep !== false
+    const doubleStep = hexConfig.doubleStep || { 0: wants, 1: wants }
     return { forwardDir, startCells, promotionCells, captureDirections, doubleStep }
   }
 
@@ -787,11 +804,14 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
 
     state.enPassantTarget = null
     state.enPassantPawn = null
-    if (piece && piece.type === (config.pawnType || 'pawn') && config.enPassant) {
-      const diff = Math.abs(move.to - move.from)
-      const cols = topology ? topology.cols : 8
-      if (diff === cols * 2) {
-        state.enPassantTarget = (move.from + move.to) / 2
+    // The square a double step passed over, asked of the board as the game's
+    // own move does. Index arithmetic (`cols * 2`) found it on a grid only, so
+    // search never saw en passant on a hex board.
+    if (piece && piece.type === (config.pawnType || 'pawn') && config.enPassant && pawnConfig) {
+      const fwd = pawnConfig.forwardDir[pawnSeatOf(piece, playerIdx)]
+      const oneStep = topology.step(move.from, fwd)
+      if (oneStep !== null && topology.step(oneStep, fwd) === move.to) {
+        state.enPassantTarget = oneStep
         state.enPassantPawn = move.to
       }
     }

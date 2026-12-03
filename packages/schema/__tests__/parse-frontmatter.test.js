@@ -132,4 +132,15 @@ openingBook:
     expect(keys[0]).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -')
     expect(meta.openingBook[keys[0]]).toEqual(['e2e4', 'd2d4'])
   })
+
+  it('a comma inside quotes in a flow list belongs to the item (hex cells)', () => {
+    const meta = parseFrontmatter(`---
+startCells:
+  0: ["-3,4", "1,1"]
+mixed: ["x, y", plain, [1, 2]]
+---
+`).meta
+    expect(meta.startCells).toEqual({ 0: ['-3,4', '1,1'] })
+    expect(meta.mixed).toEqual(['x, y', 'plain', [1, 2]])
+  })
 })

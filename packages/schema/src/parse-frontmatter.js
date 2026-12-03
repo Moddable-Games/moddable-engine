@@ -255,12 +255,16 @@ function isQuoted(raw) {
   return raw.length >= 2 && ((raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'")))
 }
 
+// A comma inside quotes is part of the item: a hex cell is written "-3,4".
 function splitRespectingBrackets(str) {
   const results = []
   let depth = 0
+  let quote = null
   let current = ''
   for (const ch of str) {
-    if (ch === '[' || ch === '{') { depth++; current += ch }
+    if (quote) { current += ch; if (ch === quote && !current.endsWith('\\' + quote)) quote = null }
+    else if (ch === '"' || ch === "'") { quote = ch; current += ch }
+    else if (ch === '[' || ch === '{') { depth++; current += ch }
     else if (ch === ']' || ch === '}') { depth--; current += ch }
     else if (ch === ',' && depth === 0) { results.push(current); current = '' }
     else { current += ch }
