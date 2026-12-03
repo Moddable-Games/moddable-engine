@@ -1484,7 +1484,9 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
 
     if (move.action && actions[move.action]) {
       const actionDef = actions[move.action]
-      const ctx = { board, slice, playerIdx, hands, topology, getCell, setCell, allPositions }
+      // `isInCheck` and `pawnConfig` let an action ask what a move does: an
+      // Avalanche push that uncovers the pusher's own king loses on the spot.
+      const ctx = { board, slice, playerIdx, hands, topology, getCell, setCell, allPositions, pawnConfig, isInCheck }
       const result = actionDef.apply(move, ctx)
       const newSlice = { board: result.board || board, halfmoveClock: result.halfmoveClock ?? 0, fullmoveNumber: result.fullmoveNumber ?? slice.fullmoveNumber }
       if (result.hands !== undefined) newSlice.hands = result.hands
@@ -1680,7 +1682,9 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       const twoPlayer = (config.playerCount || 2) <= 2
       const inCheck = twoPlayer ? isInCheck(board, 1 - playerIdx) : undefined
       const movesThisTurn = (slice.movesThisTurn || 0) + 1
-      const ctx = { movesThisTurn, inCheck, playerIdx, fullmoveNumber, config, slice: newSlice }
+      // The board's geometry as well, so a variant can ask whether the second
+      // part of a turn has anything to do before holding the turn open for it.
+      const ctx = { movesThisTurn, inCheck, playerIdx, fullmoveNumber, config, slice: newSlice, topology, getCell, allPositions, pawnConfig }
       const shouldContinue = config.turnLogic(ctx)
       if (shouldContinue) {
         newSlice.movesThisTurn = movesThisTurn
