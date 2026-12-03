@@ -310,9 +310,11 @@ export function toFen(game) {
     castlingPart = rights || '-'
   }
 
+  // A pawn advance of three or more cells leaves a list of crossed cells;
+  // FEN's field holds one square, so it names the first.
   const epPart = slice.enPassantTarget === null || slice.enPassantTarget === undefined
     ? '-'
-    : indexToSquare(slice.enPassantTarget, rows, cols)
+    : indexToSquare([].concat(slice.enPassantTarget)[0], rows, cols)
 
   return [
     boardPart,

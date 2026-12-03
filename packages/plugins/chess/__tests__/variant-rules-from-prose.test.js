@@ -106,18 +106,22 @@ describe('McCooey: "The f-file pawn may not make an initial double step. All oth
 })
 
 describe('De Vasa and Brusky: an initial double step; Brusky: "En passant applies"', () => {
-  it.each([['de-vasa', 9], ['brusky', 10]])('%s: every pawn may advance one or two cells', (variant, pawns) => {
+  // De Vasa's pawns have one forward cell; Brusky's two, forward left and
+  // forward right, each with its own double step.
+  it.each([['de-vasa', 9, 2], ['brusky', 10, 4]])('%s: every pawn may advance one or two cells', (variant, pawns, each) => {
     const g = game(variant)
     const pawnMoves = g.getLegalMoves().filter(m => g.getState().slice.board[m.from]?.type === 'pawn')
-    expect(pawnMoves.length).toBe(pawns * 2)
+    expect(pawnMoves.length).toBe(pawns * each)
   })
 
   it('brusky: a double step past a pawn is taken en passant', () => {
-    const g = game('brusky', '-1,3:P,0,1:p,-3,7:K,4,0:k')
+    // Black's pawn double-steps from 0,1 over 0,2; White's on 1,3 captures
+    // there along a Bishop line.
+    const g = game('brusky', '1,3:P,0,1:p,-3,7:K,4,0:k')
     g.applyMove(g.getLegalMoves().find(m => m.from === '-3,7'))
     g.applyMove(g.getLegalMoves().find(m => m.from === '0,1' && m.to === '0,3'))
     expect(g.getLegalMoves().filter(m => m.enPassant)).toEqual([
-      { from: '-1,3', to: '0,2', capture: true, enPassant: true, captured: '0,3' },
+      { from: '1,3', to: '0,2', capture: true, enPassant: true, captured: '0,3' },
     ])
   })
 })
@@ -194,6 +198,90 @@ describe('hex castling: two cells short, three long', () => {
     g.applyMove(g.getLegalMoves().find(m => m.from === '7,8' && m.to === '8,8'))
     g.applyMove(g.getLegalMoves().find(m => m.from === '4,3'))
     expect(g.getLegalMoves().filter(m => m.castle).map(m => m.to)).toEqual(['2,8'])
+  })
+})
+
+// Shafran castles short or long with either Rook. Greenchess: "When castling
+// short the king moves two fields and the rook moves three, when castling long
+// it is the other way around"; Wikipedia: long, "the king moves next to the
+// rook and the rook jumps over it". The King stands where the two back edges
+// meet, three cells from each Rook.
+describe('Shafran castling: short and long, either Rook', () => {
+  it('offers all four from a clear back rank', () => {
+    const g = game('shafran', '0,5:K,-4,5:R,4,1:R,0,-4:k,0,-3:p')
+    const castles = g.getLegalMoves().filter(m => m.castle)
+      .map(m => `${m.from}>${m.to} ${m.rookFrom}>${m.rookTo}`).sort()
+    expect(castles).toEqual([
+      '0,5>-2,5 -4,5>-1,5',
+      '0,5>-3,5 -4,5>-2,5',
+      '0,5>2,3 4,1>1,4',
+      '0,5>3,2 4,1>2,3',
+    ])
+  })
+
+  it('long castling puts the King beside the Rook and the Rook over it', () => {
+    const g = game('shafran', '0,5:K,-4,5:R,4,1:R,0,-4:k,0,-3:p')
+    g.applyMove(g.getLegalMoves().find(m => m.castle && m.to === '3,2'))
+    const board = g.getState().slice.board
+    expect([board['3,2']?.type, board['2,3']?.type, board['4,1']]).toEqual(['king', 'rook', null])
+  })
+})
+
+// Wikipedia (Hexagonal chess), Shafran: "When a pawn makes a multi-step move,
+// it is subject to being captured en passant"; its worked example: after
+// 1...d5 (three cells from d8) "it can be captured en passant by either pawn",
+// one of which can only reach d7 and the other d6. Jocly: "'En passant'
+// captures apply for 2 or 3 steps first moves". So either cell crossed.
+describe('Shafran: a three-cell advance is taken en passant on either cell crossed', () => {
+  it('two White pawns, one on each crossed cell', () => {
+    const g = game('shafran', '0,5:K,0,-4:k,-1,-2:p,0,-1:P,-2,1:P')
+    g.applyMove(g.getLegalMoves().find(m => m.from === '0,5'))
+    g.applyMove(g.getLegalMoves().find(m => m.from === '-1,-2' && m.to === '-1,1'))
+    const ep = g.getLegalMoves().filter(m => m.enPassant).map(m => `${m.from}>${m.to}x${m.captured}`).sort()
+    expect(ep).toEqual(['-2,1>-1,0x-1,1', '0,-1>-1,-1x-1,1'])
+    g.applyMove(g.getLegalMoves().find(m => m.enPassant && m.from === '0,-1'))
+    expect(g.getState().slice.board['-1,1']).toBeNull()
+  })
+})
+
+// Brusky's board points up, so a pawn has two forward cells. Wikipedia: "A
+// pawn moves forward to an adjacent cell, or (as its first-move option), two
+// cells forward in the same direction"; "A pawn captures diagonally forward, to
+// a cell of the same colour ... only a pawn on its initial cell may capture
+// straight forward"; "If an enemy man blocks a pawn from moving in one of its
+// two forward move directions, that pawn is automatically blocked from moving
+// in the other direction as well." White pawns start on row 6.
+describe("Brusky's pawn", () => {
+  const kings = '-3,7:K,0,0:k'
+  const from = (g, cell) => g.getLegalMoves().filter(m => m.from === cell).map(m => m.to).sort()
+
+  it('an unmoved pawn steps or double-steps forward left or right', () => {
+    expect(from(game('brusky', `${kings},-3,6:P`), '-3,6')).toEqual(['-1,4', '-2,5', '-3,4', '-3,5'])
+  })
+
+  it('captures to the sides, and straight forward only from its initial cell', () => {
+    const targets = '-1,5:p,-4,5:p,-2,4:p'
+    expect(from(game('brusky', `${kings},-3,6:P,${targets}`), '-3,6')).toEqual(['-1,4', '-1,5', '-2,4', '-2,5', '-3,4', '-3,5', '-4,5'])
+    // The same pawn one row up, off its initial cell: sides only.
+    expect(from(game('brusky', `${kings},-3,5:P,-1,4:p,-4,4:p,-2,3:p`), '-3,5')).toEqual(['-1,4', '-2,4', '-3,4', '-4,4'])
+  })
+
+  it('an enemy in one forward cell blocks both; a friend blocks only its own', () => {
+    expect(from(game('brusky', `${kings},-3,6:P,-3,5:p`), '-3,6')).toEqual([])
+    expect(from(game('brusky', `${kings},-3,6:P,-3,5:N`), '-3,6')).toEqual(['-1,4', '-2,5'])
+  })
+})
+
+// Berolina: "En passant applies to Berolina pawn double-moves." The pawn
+// double-steps diagonally, so it is taken on the diagonal cell it crossed.
+describe('Berolina: en passant on the diagonal cell crossed', () => {
+  it('a straight capture onto the crossed cell takes the pawn', () => {
+    // Black's c7 pawn goes to a5 over b6; White's b5 pawn captures straight on b6.
+    const g = game('berolina-chess', '4k3/2p5/8/1P6/8/8/8/4K3')
+    g.applyMove(g.getLegalMoves().find(m => m.from === 60 && m.to === 59))
+    g.applyMove(g.getLegalMoves().find(m => m.from === 10 && m.to === 24))
+    const ep = g.getLegalMoves().filter(m => m.enPassant)
+    expect(ep.map(m => [m.from, m.to, m.captured])).toEqual([[25, 17, 24]])
   })
 })
 

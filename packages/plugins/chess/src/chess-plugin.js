@@ -467,7 +467,14 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // the hex block says otherwise.
     const wants = config.doubleStep !== false
     const doubleStep = hexConfig.doubleStep || { 0: wants, 1: wants }
-    return { forwardDir, startCells, promotionCells, captureDirections, doubleStep }
+    const result = { forwardDir, startCells, promotionCells, captureDirections, doubleStep }
+    // A pawn with more than one forward step (Brusky's: "forward left or
+    // forward right"), captures it may make only from its start cell, and
+    // whether an enemy in one forward cell blocks them all.
+    if (hexConfig.moveDirections) result.moveDirections = hexConfig.moveDirections
+    if (hexConfig.initialCaptureDirections) result.initialCaptureDirections = hexConfig.initialCaptureDirections
+    if (hexConfig.enemyBlocksAllForward) result.enemyBlocksAllForward = true
+    return result
   }
 
   function findPawnStartRows(board, cols) {
@@ -811,10 +818,9 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // own move does. Index arithmetic (`cols * 2`) found it on a grid only, so
     // search never saw en passant on a hex board.
     if (piece && piece.type === (config.pawnType || 'pawn') && config.enPassant && pawnConfig) {
-      const fwd = pawnConfig.forwardDir[pawnSeatOf(piece, playerIdx)]
-      const oneStep = topology.step(move.from, fwd)
-      if (oneStep !== null && topology.step(oneStep, fwd) === move.to) {
-        state.enPassantTarget = oneStep
+      const crossed = crossedByPawn(move.from, move.to, pawnSeatOf(piece, playerIdx))
+      if (crossed) {
+        state.enPassantTarget = crossed
         state.enPassantPawn = move.to
       }
     }
@@ -1068,7 +1074,17 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // direction, so a captured army's pawns do not turn round and walk home.
     const seat = pawnSeatOf(getCell(slice.board, from), playerIdx)
 
-    if (moveDirections) {
+    // Brusky: "If an enemy man blocks a pawn from moving in one of its two
+    // forward move directions, that pawn is automatically blocked from moving
+    // in the other direction as well" (Wikipedia); a friendly one does not.
+    const blockedByEnemy = moveDirections && pawnConfig.enemyBlocksAllForward && moveDirections[seat].some(dir => {
+      const ahead = topology.step(from, dir)
+      const piece = ahead === null ? null : getCell(slice.board, ahead)
+      return piece && piece.owner !== playerIdx
+    })
+    if (blockedByEnemy) {
+      // No forward move at all; captures below are unaffected.
+    } else if (moveDirections) {
       for (const dir of moveDirections[seat]) {
         const target = topology.step(from, dir)
         if (target === null) continue
@@ -1127,7 +1143,12 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       }
     }
 
-    const capDirs = captureDirections[seat]
+    // Brusky: "only a pawn on its initial cell may capture straight forward"
+    // (Wikipedia); "plus one same-color cell forward if first move" (Jocly).
+    const initialCaps = pawnConfig.initialCaptureDirections && startCells[seat].has(from)
+      ? pawnConfig.initialCaptureDirections[seat] || []
+      : []
+    const capDirs = [...captureDirections[seat], ...initialCaps]
     for (const capDir of capDirs) {
       const target = topology.step(from, capDir)
       if (target === null) continue
@@ -1142,7 +1163,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       }
 
       const ep = config.enPassant ? enPassantAt(slice, from) : null
-      if (ep && ep.target !== null && ep.target !== undefined && target === ep.target) {
+      if (ep && ep.target !== null && ep.target !== undefined && [].concat(ep.target).includes(target)) {
         // The victim is the pawn that made the double step. It is recorded when
         // the opportunity is created; deriving it from an opponent index only
         // works for two players and crashes for seats 2 and 3.
@@ -1212,7 +1233,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // `castlingRank: [[...seat 0's cells], [...seat 1's]]`, each listed so the
   // kingside Rook is last. `castlingKingSteps` sets the King's distance here
   // too: De Vasa's and Brusky's King "slides two cells when castling short;
-  // three cells when castling long".
+  // three cells when castling long". A side given a list of distances, as
+  // `{ king: [2, 3], queen: [2, 3] }`, castles each of them.
   function castlingRankFor(seat) {
     if (Array.isArray(config.castlingRank)) return config.castlingRank[seat] || null
     if (topology && typeof topology.backRank === 'function') return topology.backRank(seat)
@@ -1228,26 +1250,33 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     const moves = []
     for (const [side, step] of [['king', 1], ['queen', -1]]) {
       if (!rights[side]) continue
-      const steps = typeof declared === 'object' && declared !== null ? declared[side] : (declared ?? 2)
-      const kd = k + steps * step
-      if (kd < 0 || kd >= rank.length) continue
-      let r = -1
-      for (let i = k + step; i >= 0 && i < rank.length; i += step) {
-        const piece = getCell(slice.board, rank[i])
-        if (piece && piece.type === rookType && piece.owner === playerIdx) r = i
+      const sideSteps = declared !== null && typeof declared === 'object' && !Array.isArray(declared) ? declared[side] : (declared ?? 2)
+      // A list offers each distance as its own castling. Shafran castles short
+      // or long on either side: "When castling short the king moves two
+      // fields and the rook moves three, when castling long it is the other
+      // way around" (greenchess); long, "the king moves next to the rook and
+      // the rook jumps over it" (Wikipedia).
+      for (const steps of [].concat(sideSteps)) {
+        const kd = k + steps * step
+        if (kd < 0 || kd >= rank.length) continue
+        let r = -1
+        for (let i = k + step; i >= 0 && i < rank.length; i += step) {
+          const piece = getCell(slice.board, rank[i])
+          if (piece && piece.type === rookType && piece.owner === playerIdx) r = i
+        }
+        if (r < 0) continue
+        const rd = kd - step
+        const lo = Math.min(k, kd, r, rd), hi = Math.max(k, kd, r, rd)
+        let clear = true
+        for (let i = lo; i <= hi && clear; i++) {
+          if (i === k || i === r) continue
+          if (getCell(slice.board, rank[i]) !== null) clear = false
+        }
+        for (let i = k; clear && i !== kd + step; i += step) {
+          if (isSquareAttacked(slice.board, rank[i], playerIdx)) clear = false
+        }
+        if (clear) moves.push({ from: kingFrom, to: rank[kd], castle: true, rookFrom: rank[r], rookTo: rank[rd] })
       }
-      if (r < 0) continue
-      const rd = kd - step
-      const lo = Math.min(k, kd, r, rd), hi = Math.max(k, kd, r, rd)
-      let clear = true
-      for (let i = lo; i <= hi && clear; i++) {
-        if (i === k || i === r) continue
-        if (getCell(slice.board, rank[i]) !== null) clear = false
-      }
-      for (let i = k; clear && i !== kd + step; i += step) {
-        if (isSquareAttacked(slice.board, rank[i], playerIdx)) clear = false
-      }
-      if (clear) moves.push({ from: kingFrom, to: rank[kd], castle: true, rookFrom: rank[r], rookTo: rank[rd] })
     }
     return moves
   }
@@ -1674,11 +1703,9 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     }
 
     if (config.enPassant && piece.type === (config.pawnType || 'pawn') && pawnConfig) {
-      const fwd = pawnConfig.forwardDir[playerIdx]
-      const oneStep = topology.step(move.from, fwd)
-      const twoStep = oneStep !== null ? topology.step(oneStep, fwd) : null
-      if (twoStep === move.to) {
-        enPassantTarget = oneStep
+      const crossed = crossedByPawn(move.from, move.to, playerIdx)
+      if (crossed) {
+        enPassantTarget = crossed
         enPassantPawn = move.to
       }
     }
@@ -2499,6 +2526,34 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   }
 
   // The en passant chance open to a pawn standing at `pos`.
+  // The cells a pawn's straight advance of two or more steps passed over, where
+  // it may be taken en passant: one cell for a double step, as a single value,
+  // and every cell crossed for a longer one, as a list. Shafran's pawns may
+  // advance three cells, and Wikipedia's worked example has a three-cell
+  // advance (1...d5 from d8) taken en passant "by either pawn": one capturing
+  // on d7, the other on d6. Null for a single step or a move off the line.
+  function cellsCrossed(from, to, fwd) {
+    if (!fwd) return null
+    const crossed = []
+    let cell = topology.step(from, fwd)
+    while (cell !== null && cell !== undefined && cell !== to && crossed.length < 8) {
+      crossed.push(cell)
+      cell = topology.step(cell, fwd)
+    }
+    if (cell !== to || crossed.length === 0) return null
+    return crossed.length === 1 ? crossed[0] : crossed
+  }
+
+  // Along whichever of the pawn's forward directions the move took.
+  function crossedByPawn(from, to, seat) {
+    const dirs = pawnConfig.moveDirections ? pawnConfig.moveDirections[seat] : [pawnConfig.forwardDir[seat]]
+    for (const dir of dirs || []) {
+      const crossed = cellsCrossed(from, to, dir)
+      if (crossed !== null) return crossed
+    }
+    return null
+  }
+
   function enPassantAt(slice, pos) {
     if (slice.enPassantBoards) return slice.enPassantBoards[planeOf(pos)] || { target: null, pawn: null }
     return { target: slice.enPassantTarget, pawn: slice.enPassantPawn }
