@@ -10,7 +10,7 @@ export const CONFIG_KEYS = new Set([
   'dropFirst', 'dropMayNotCheck', 'dropRegion', 'dropRegions', 'dropZone', 'drops', 'custodial', 'dropsCompulsory', 'dropsFor', 'enPassant', 'hexPawnConfig', 'initState', 'moveApply', 'moveFilter', 'noCheck',
   'onTurnEnd', 'pawnCaptureDirections', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
-  'castlingKingSteps', 'castlingRank', 'initialSteps', 'loseWithout', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
+  'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'initialSteps', 'loseWithout', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
   'faceoff', 'freeze', 'goal', 'matchEnds', 'promotionZone', 'randomSetup', 'rookType', 'rows', 'royalType', 'setup', 'transfer',
   'stalemateMeaning', 'teams', 'terrain', 'torpedo', 'turnEffects', 'turnLogic', 'visibility', 'winCondition',
 ])
@@ -1648,6 +1648,28 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         if (hands && config.drops && config.capturesTo !== 'none') {
           hands[config.capturesTo === 'owner' ? victim.owner : handReceiving(playerIdx)].push(handTypeFor(victim))
         }
+      }
+    }
+
+    // `facingPairsRemoved`, Byzantine chess on its ring: "two pawns of a
+    // player going in different directions may meet on opposing squares, thus
+    // blocking each other ... the player would immediately loose both pawns,
+    // without counting a move" (Khalfine and Troyan). Each listed type names
+    // its forward step; two pieces of one owner, each on the other's forward
+    // square, are removed.
+    //     facingPairsRemoved: { pawn: [0, 1], pawn_down: [0, -1] }
+    if (config.facingPairsRemoved) {
+      const forward = config.facingPairsRemoved
+      for (const pos of allPositions()) {
+        const a = getCell(board, pos)
+        if (!a || !forward[a.type]) continue
+        const facing = topology.step(pos, forward[a.type])
+        if (facing === null || facing === undefined) continue
+        const b = getCell(board, facing)
+        if (!b || b.owner !== a.owner || b.type === a.type || !forward[b.type]) continue
+        if (topology.step(facing, forward[b.type]) !== pos) continue
+        setCell(board, pos, null)
+        setCell(board, facing, null)
       }
     }
 

@@ -8,9 +8,9 @@
       "engine-generated": 0
     },
     "license": "Per record: each record carries its own `license`, and `licenses` gives the basis for each source",
-    "count": 1839,
+    "count": 1835,
     "standard": 1116,
-    "variants": 723,
+    "variants": 719,
     "deduped": "2026-08-09",
     "removedDuplicates": 193,
     "polgarAdded": 200,
@@ -21,7 +21,7 @@
     },
     "schemaVersion": 2,
     "normalised": "2026-09-28",
-    "rejected": 378,
+    "rejected": 382,
     "quarantined": "2026-08-18",
     "lastGeneratedMerge": "2026-09-24",
     "licenses": {
@@ -57703,54 +57703,6 @@
       "difficulty": "unsolved"
     },
     {
-      "id": "byzantineChess_gen_1",
-      "family": "chess",
-      "variant": "byzantineChess",
-      "variantSlug": "byzantine-chess",
-      "fen": "1P4p2q4PQ/KP4pb1pk3PB/1P4p2p4r1/1P4p1r7 b - - 1 80",
-      "position": "1P4p2q4PQ/KP4pb1pk3PB/1P4p2p4r1/1P4p1r7 b - - 1 80",
-      "turn": "black",
-      "moverIndex": 1,
-      "moverName": "black",
-      "solution": [
-        "i1a1"
-      ],
-      "depth": 1,
-      "distractors": 33,
-      "rating": 1625,
-      "themes": [
-        "winIn1",
-        "mate",
-        "mateIn1"
-      ],
-      "puzzleType": "Byzantine Chess win in 1",
-      "source": "engine-generated",
-      "generator": "scripts/generate-puzzles.mjs",
-      "notation": "uci",
-      "license": "proprietary",
-      "shape": "win",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 231
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
       "id": "capablanca_gen_1",
       "family": "chess",
       "variant": "capablanca",
@@ -58315,54 +58267,6 @@
             "expert"
           ],
           "nodes": 131
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
-      "id": "circularChess_gen_1",
-      "family": "chess",
-      "variant": "circularChess",
-      "variantSlug": "circular-chess",
-      "fen": "rp4P1RP4p1/rp1N2PR4Q1p1/1p3PP2P5b/qp4BK1P1k2pb w - - 8 33",
-      "position": "rp4P1RP4p1/rp1N2PR4Q1p1/1p3PP2P5b/qp4BK1P1k2pb w - - 8 33",
-      "turn": "white",
-      "moverIndex": 0,
-      "moverName": "white",
-      "solution": [
-        "h3l3"
-      ],
-      "depth": 1,
-      "distractors": 36,
-      "rating": 1700,
-      "themes": [
-        "winIn1",
-        "mate",
-        "mateIn1"
-      ],
-      "puzzleType": "Circular Chess win in 1",
-      "source": "engine-generated",
-      "generator": "scripts/generate-puzzles.mjs",
-      "notation": "uci",
-      "license": "proprietary",
-      "shape": "win",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 393
         },
         "mcts": {
           "solves": [
@@ -64754,8 +64658,8 @@
         "f3k3"
       ],
       "depth": 1,
-      "distractors": 34,
-      "rating": 1650,
+      "distractors": 38,
+      "rating": 1750,
       "themes": [
         "winIn1",
         "mate",
@@ -64777,102 +64681,6 @@
             "expert"
           ],
           "nodes": 487
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
-      "id": "toroidalByzantine_gen_2",
-      "family": "chess",
-      "variant": "toroidalByzantine",
-      "variantSlug": "toroidal-byzantine",
-      "fen": "2P1R11/2PK8k3/5r4p5/2b7p5 b - - 0 49",
-      "position": "2P1R11/2PK8k3/5r4p5/2b7p5 b - - 0 49",
-      "turn": "black",
-      "moverIndex": 1,
-      "moverName": "black",
-      "solution": [
-        "f2d2"
-      ],
-      "depth": 1,
-      "distractors": 44,
-      "rating": 1900,
-      "themes": [
-        "winIn1",
-        "mate",
-        "mateIn1"
-      ],
-      "puzzleType": "Toroidal Byzantine Chess win in 1",
-      "source": "engine-generated",
-      "generator": "scripts/generate-puzzles.mjs",
-      "notation": "uci",
-      "license": "proprietary",
-      "shape": "win",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 346
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
-      "id": "toroidalByzantine_gen_3",
-      "family": "chess",
-      "variant": "toroidalByzantine",
-      "variantSlug": "toroidal-byzantine",
-      "fen": "1K3P4pk1p2/2P2P4pbb3/1PPBNP3r3p2/3R1R4pr1p1q b - - 4 23",
-      "position": "1K3P4pk1p2/2P2P4pbb3/1PPBNP3r3p2/3R1R4pr1p1q b - - 4 23",
-      "turn": "black",
-      "moverIndex": 1,
-      "moverName": "black",
-      "solution": [
-        "n4n3"
-      ],
-      "depth": 1,
-      "distractors": 51,
-      "rating": 2075,
-      "themes": [
-        "winIn1",
-        "mate",
-        "mateIn1"
-      ],
-      "puzzleType": "Toroidal Byzantine Chess win in 1",
-      "source": "engine-generated",
-      "generator": "scripts/generate-puzzles.mjs",
-      "notation": "uci",
-      "license": "proprietary",
-      "shape": "win",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 111
         },
         "mcts": {
           "solves": [
@@ -88291,6 +88099,206 @@
       },
       "difficulty": "hard",
       "rejectedReason": "re-enumeration found a different answer: {\"action\":\"sow\",\"to\":\"pit-13\"}",
+      "rejectedOn": "2026-12-03"
+    },
+    {
+      "id": "byzantineChess_gen_1",
+      "family": "chess",
+      "variant": "byzantineChess",
+      "variantSlug": "byzantine-chess",
+      "fen": "1P4p2q4PQ/KP4pb1pk3PB/1P4p2p4r1/1P4p1r7 b - - 1 80",
+      "position": "1P4p2q4PQ/KP4pb1pk3PB/1P4p2p4r1/1P4p1r7 b - - 1 80",
+      "turn": "black",
+      "moverIndex": 1,
+      "moverName": "black",
+      "solution": [
+        "i1a1"
+      ],
+      "depth": 1,
+      "distractors": 33,
+      "rating": 1625,
+      "themes": [
+        "winIn1",
+        "mate",
+        "mateIn1"
+      ],
+      "puzzleType": "Byzantine Chess win in 1",
+      "source": "engine-generated",
+      "generator": "scripts/generate-puzzles.mjs",
+      "notation": "uci",
+      "license": "proprietary",
+      "shape": "win",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 231
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "solution does not win: engine reports winner=null, mover=1",
+      "rejectedOn": "2026-12-03"
+    },
+    {
+      "id": "circularChess_gen_1",
+      "family": "chess",
+      "variant": "circularChess",
+      "variantSlug": "circular-chess",
+      "fen": "rp4P1RP4p1/rp1N2PR4Q1p1/1p3PP2P5b/qp4BK1P1k2pb w - - 8 33",
+      "position": "rp4P1RP4p1/rp1N2PR4Q1p1/1p3PP2P5b/qp4BK1P1k2pb w - - 8 33",
+      "turn": "white",
+      "moverIndex": 0,
+      "moverName": "white",
+      "solution": [
+        "h3l3"
+      ],
+      "depth": 1,
+      "distractors": 36,
+      "rating": 1700,
+      "themes": [
+        "winIn1",
+        "mate",
+        "mateIn1"
+      ],
+      "puzzleType": "Circular Chess win in 1",
+      "source": "engine-generated",
+      "generator": "scripts/generate-puzzles.mjs",
+      "notation": "uci",
+      "license": "proprietary",
+      "shape": "win",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 393
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "re-enumeration does not find a win puzzle here",
+      "rejectedOn": "2026-12-03"
+    },
+    {
+      "id": "toroidalByzantine_gen_2",
+      "family": "chess",
+      "variant": "toroidalByzantine",
+      "variantSlug": "toroidal-byzantine",
+      "fen": "2P1R11/2PK8k3/5r4p5/2b7p5 b - - 0 49",
+      "position": "2P1R11/2PK8k3/5r4p5/2b7p5 b - - 0 49",
+      "turn": "black",
+      "moverIndex": 1,
+      "moverName": "black",
+      "solution": [
+        "f2d2"
+      ],
+      "depth": 1,
+      "distractors": 44,
+      "rating": 1900,
+      "themes": [
+        "winIn1",
+        "mate",
+        "mateIn1"
+      ],
+      "puzzleType": "Toroidal Byzantine Chess win in 1",
+      "source": "engine-generated",
+      "generator": "scripts/generate-puzzles.mjs",
+      "notation": "uci",
+      "license": "proprietary",
+      "shape": "win",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 346
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "solution does not win: engine reports winner=null, mover=1",
+      "rejectedOn": "2026-12-03"
+    },
+    {
+      "id": "toroidalByzantine_gen_3",
+      "family": "chess",
+      "variant": "toroidalByzantine",
+      "variantSlug": "toroidal-byzantine",
+      "fen": "1K3P4pk1p2/2P2P4pbb3/1PPBNP3r3p2/3R1R4pr1p1q b - - 4 23",
+      "position": "1K3P4pk1p2/2P2P4pbb3/1PPBNP3r3p2/3R1R4pr1p1q b - - 4 23",
+      "turn": "black",
+      "moverIndex": 1,
+      "moverName": "black",
+      "solution": [
+        "n4n3"
+      ],
+      "depth": 1,
+      "distractors": 51,
+      "rating": 2075,
+      "themes": [
+        "winIn1",
+        "mate",
+        "mateIn1"
+      ],
+      "puzzleType": "Toroidal Byzantine Chess win in 1",
+      "source": "engine-generated",
+      "generator": "scripts/generate-puzzles.mjs",
+      "notation": "uci",
+      "license": "proprietary",
+      "shape": "win",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 111
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "\"n4n3\" is not legal in position",
       "rejectedOn": "2026-12-03"
     }
   ]

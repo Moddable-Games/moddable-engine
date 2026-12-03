@@ -197,11 +197,12 @@ describe('terminal-outcome: shatranj', () => {
 
 // Byzantine: "a player who stalemates the opponent wins the game". White has
 // just moved. Black's King on the inner ring is not in check: one Rook holds
-// the next ring out, the other file p, and Black's pawn cannot move. Black
-// keeps the pawn, so this is stalemate and not a bare King.
+// the next ring out, the other file p, and Black's pawn, which advances
+// towards later files, is blocked by a White pawn with nothing to capture.
+// Black keeps the pawn, so this is stalemate and not a bare King.
 describe('terminal-outcome: byzantine-chess stalemate', () => {
   it('fires: the stalemating side wins', () => {
-    const game = setupGame('byzantine-chess', '4K10R/16/8R7/kp14', 0)
+    const game = setupGame('byzantine-chess', '4K10R/16/8R7/kpP13', 0)
     const plugin = game.raw.registry.getPlugins().find(p => p.sliceName === 'chess')
     expect(plugin.isInCheck(game.getState().slice.board, 1)).toBe(false)
     expect(game.checkWin()).toBe(0)
