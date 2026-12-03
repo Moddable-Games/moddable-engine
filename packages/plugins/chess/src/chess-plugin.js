@@ -10,7 +10,7 @@ export const CONFIG_KEYS = new Set([
   'dropFirst', 'dropMayNotCheck', 'dropRegion', 'dropRegions', 'dropZone', 'drops', 'custodial', 'dropsCompulsory', 'dropsFor', 'enPassant', 'hexPawnConfig', 'initState', 'moveApply', 'moveFilter', 'noCheck',
   'onTurnEnd', 'pawnCaptureDirections', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
-  'castlingKingSteps', 'loseWithout', 'promotion', 'promotionChoices', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
+  'castlingKingSteps', 'castlingRank', 'initialSteps', 'loseWithout', 'promotion', 'promotionChoices', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
   'faceoff', 'freeze', 'goal', 'matchEnds', 'promotionZone', 'randomSetup', 'rookType', 'rows', 'royalType', 'setup', 'transfer',
   'stalemateMeaning', 'teams', 'terrain', 'torpedo', 'turnEffects', 'turnLogic', 'visibility', 'winCondition',
 ])
@@ -781,24 +781,17 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
           changed = true
         }
       }
+      // The same reading of which Rook is which as applyMove's, so a board
+      // that declares its castling rank (hex) is searched as it is played.
       if (!changed && piece.type === rookType && topology) {
-        const cols = topology.cols
-        const backRank = backRankStart(playerIdx)
-        if (move.from === backRank + cols - 1 && cr[playerIdx]?.king) {
-          state.castlingRights = { ...cr, [playerIdx]: { ...cr[playerIdx], king: false } }
-        } else if (move.from === backRank && cr[playerIdx]?.queen) {
-          state.castlingRights = { ...cr, [playerIdx]: { ...cr[playerIdx], queen: false } }
-        }
+        const next = deepCopyCastling(cr)
+        updateRookCastling(move.from, playerIdx, next)
+        state.castlingRights = next
       }
       if (undo.toPiece && undo.toPiece.type === rookType && topology) {
-        const rookOwner = undo.toPiece.owner
-        const cols = topology.cols
-        const backRank = backRankStart(rookOwner)
-        if (move.to === backRank + cols - 1 && cr[rookOwner]?.king) {
-          state.castlingRights = { ...(state.castlingRights || cr), [rookOwner]: { ...(state.castlingRights || cr)[rookOwner], king: false } }
-        } else if (move.to === backRank && cr[rookOwner]?.queen) {
-          state.castlingRights = { ...(state.castlingRights || cr), [rookOwner]: { ...(state.castlingRights || cr)[rookOwner], queen: false } }
-        }
+        const next = deepCopyCastling(state.castlingRights || cr)
+        updateRookCastling(move.to, undo.toPiece.owner, next)
+        state.castlingRights = next
       }
     }
 
@@ -1104,14 +1097,21 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         const canDoubleStep = config.torpedo
           ? playerDoubleStep2
           : playerDoubleStep2 && startCells[seat].has(from)
-        if (canDoubleStep) {
-          const doubleForward = topology.step(forward, fwd)
-          if (doubleForward !== null && getCell(slice.board, doubleForward) === null) {
-            if (promotionCells[seat].has(doubleForward)) {
-              pushArrival(moves, { from, to: doubleForward }, playerIdx)
-            } else {
-              moves.push({ from, to: doubleForward })
-            }
+        // `initialSteps` names, per start cell, how far a pawn there may go on
+        // its first move. Shafran's: "the d-, e-, and f-pawns can make a
+        // three-step initial move; the b-, c-, g-, and h-pawns can make a
+        // double-step initially; and the a- and i-pawns can advance only one
+        // step." Without it, a double step where one is allowed.
+        const declared = config.initialSteps && startCells[seat].has(from) ? config.initialSteps[from] : undefined
+        const most = declared !== undefined ? Number(declared) : (canDoubleStep ? 2 : 1)
+        let cell = forward
+        for (let k = 2; k <= most; k++) {
+          cell = topology.step(cell, fwd)
+          if (cell === null || getCell(slice.board, cell) !== null) break
+          if (promotionCells[seat].has(cell)) {
+            pushArrival(moves, { from, to: cell }, playerIdx)
+          } else {
+            moves.push({ from, to: cell })
           }
         }
       }
@@ -1161,7 +1161,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (!config.castling || !isCastlingEnabled(playerIdx) || !slice.castlingRights) return []
     const rights = slice.castlingRights[playerIdx]
     if (!rights || (!rights.king && !rights.queen)) return []
-    if (topology && typeof topology.backRank === 'function') return castlingAlongRank(kingFrom, slice, playerIdx, rights)
+    if (castlingRankFor(playerIdx)) return castlingAlongRank(kingFrom, slice, playerIdx, rights)
     if (!topology || topology.cols === undefined) return []
 
     const cols = topology.cols
@@ -1197,15 +1197,29 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // King goes two files toward the Rook, the Rook lands on the square it
   // crossed, everything between is empty and the King crosses nothing
   // attacked. Yalta's three back ranks are three such lists (engine#26).
+  //
+  // A board whose topology names no back rank (hex) declares it:
+  // `castlingRank: [[...seat 0's cells], [...seat 1's]]`, each listed so the
+  // kingside Rook is last. `castlingKingSteps` sets the King's distance here
+  // too: De Vasa's and Brusky's King "slides two cells when castling short;
+  // three cells when castling long".
+  function castlingRankFor(seat) {
+    if (Array.isArray(config.castlingRank)) return config.castlingRank[seat] || null
+    if (topology && typeof topology.backRank === 'function') return topology.backRank(seat)
+    return null
+  }
+
   function castlingAlongRank(kingFrom, slice, playerIdx, rights) {
-    const rank = topology.backRank(playerIdx)
+    const rank = castlingRankFor(playerIdx)
     const k = rank.indexOf(kingFrom)
     if (k < 0) return []
     const rookType = config.rookType || 'rook'
+    const declared = config.castlingKingSteps
     const moves = []
     for (const [side, step] of [['king', 1], ['queen', -1]]) {
       if (!rights[side]) continue
-      const kd = k + 2 * step
+      const steps = typeof declared === 'object' && declared !== null ? declared[side] : (declared ?? 2)
+      const kd = k + steps * step
       if (kd < 0 || kd >= rank.length) continue
       let r = -1
       for (let i = k + step; i >= 0 && i < rank.length; i += step) {
@@ -1213,7 +1227,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         if (piece && piece.type === rookType && piece.owner === playerIdx) r = i
       }
       if (r < 0) continue
-      const rd = k + step
+      const rd = kd - step
       const lo = Math.min(k, kd, r, rd), hi = Math.max(k, kd, r, rd)
       let clear = true
       for (let i = lo; i <= hi && clear; i++) {
@@ -1737,8 +1751,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
 
   function updateRookCastling(rookPos, owner, rights) {
     if (!rights[owner]) return
-    if (topology && typeof topology.backRank === 'function') {
-      const rank = topology.backRank(owner)
+    const rank = castlingRankFor(owner)
+    if (rank) {
       if (rookPos === rank[rank.length - 1]) rights[owner].king = false
       else if (rookPos === rank[0]) rights[owner].queen = false
       return

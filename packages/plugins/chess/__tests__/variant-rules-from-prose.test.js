@@ -166,6 +166,51 @@ describe('castling as each variant describes it', () => {
     })
 })
 
+// Wikipedia (Hexagonal chess), De Vasa and Brusky: "the king slides two cells
+// when castling short; three cells when castling long". White's King and
+// Rooks alone on its back rank; a Black King and pawn so the game stands.
+describe('hex castling: two cells short, three long', () => {
+  it.each([
+    ['de-vasa', '5,8:K,0,8:R,8,8:R,3,0:k,4,2:p', [
+      { from: '5,8', to: '7,8', castle: true, rookFrom: '8,8', rookTo: '6,8' },
+      { from: '5,8', to: '2,8', castle: true, rookFrom: '0,8', rookTo: '3,8' },
+    ]],
+    ['brusky', '-3,7:K,-7,7:R,1,7:R,0,0:k,0,1:p', [
+      { from: '-3,7', to: '-1,7', castle: true, rookFrom: '1,7', rookTo: '-2,7' },
+      { from: '-3,7', to: '-6,7', castle: true, rookFrom: '-7,7', rookTo: '-5,7' },
+    ]],
+  ])('%s', (variant, position, expected) => {
+    const g = game(variant, position)
+    expect(g.getLegalMoves().filter(m => m.castle)).toEqual(expected)
+    g.applyMove(expected[0])
+    const board = g.getState().slice.board
+    expect([board[expected[0].to]?.type, board[expected[0].rookTo]?.type]).toEqual(['king', 'rook'])
+  })
+
+  it('a Rook that has moved may not castle', () => {
+    const g = game('de-vasa', '5,8:K,0,8:R,8,8:R,3,0:k,4,2:p')
+    g.applyMove(g.getLegalMoves().find(m => m.from === '8,8' && m.to === '7,8'))
+    g.applyMove(g.getLegalMoves().find(m => m.from === '4,2'))
+    g.applyMove(g.getLegalMoves().find(m => m.from === '7,8' && m.to === '8,8'))
+    g.applyMove(g.getLegalMoves().find(m => m.from === '4,3'))
+    expect(g.getLegalMoves().filter(m => m.castle).map(m => m.to)).toEqual(['2,8'])
+  })
+})
+
+// Wikipedia (Hexagonal chess), Shafran: "the d-, e-, and f-pawns can make a
+// three-step initial move; the b-, c-, g-, and h-pawns can make a double-step
+// initially; and the a- and i-pawns can advance only one step."
+describe('Shafran: the initial step depends on the file', () => {
+  it('from the opening, files a to i', () => {
+    const g = game('shafran')
+    const board = g.getState().slice.board
+    const reach = {}
+    for (const m of g.getLegalMoves()) if (board[m.from]?.type === 'pawn') reach[m.from] = (reach[m.from] || 0) + 1
+    const files = ['-4,4', '-3,4', '-2,4', '-1,4', '0,4', '1,3', '2,2', '3,1', '4,0']
+    expect(files.map(c => reach[c])).toEqual([1, 2, 2, 3, 3, 3, 2, 2, 1])
+  })
+})
+
 describe('Metamachy: "the double push is available from any rank"; promotion "to Queen, Lion, or Eagle only"', () => {
   it('a pawn far from its first rank may still advance two squares', () => {
     // The rest of the pawns on their starting rank, so that rank is where an
