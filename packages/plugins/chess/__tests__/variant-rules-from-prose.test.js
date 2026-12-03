@@ -406,3 +406,34 @@ describe('Shatar: mates', () => {
     expect(g.getLegalMoves().some(m => m.from === sq('e2') && m.to === sq('e4'))).toBe(false)
   })
 })
+
+// Oblong chess, setup #1 on the Chess Variant Pages (historic.dir/oblong.html):
+// "Knight (b2,c2; b15,c15) Elephant (a1,d1; a16,d16) Rook (a3,d3; a14,d14)
+// General (b1; b16) King (c1; c16)"; "the elephant on a1 may jump to c3";
+// "The player that mates the opponent wins". Four files, sixteen ranks.
+describe('Oblong chess', () => {
+  const sq = (n) => (16 - Number(n.slice(1))) * 4 + (n.charCodeAt(0) - 97)
+  const at = (g, n) => { const p = g.getState().slice.board[sq(n)]; return p ? `${p.owner}${p.type}` : null }
+
+  it('setup #1, square by square', () => {
+    const g = game('oblong-chess')
+    expect(['a1', 'b1', 'c1', 'd1', 'b2', 'c2', 'a3', 'd3'].map(n => at(g, n)))
+      .toEqual(['0alfil', '0ferz', '0king', '0alfil', '0knight', '0knight', '0rook', '0rook'])
+    expect(['a16', 'b16', 'c16', 'b15', 'a14'].map(n => at(g, n)))
+      .toEqual(['1alfil', '1ferz', '1king', '1knight', '1rook'])
+    for (const rank of [5, 7]) expect(['a', 'b', 'c', 'd'].map(f => at(g, f + rank))).toEqual(Array(4).fill('0pawn'))
+    for (const rank of [10, 12]) expect(['a', 'b', 'c', 'd'].map(f => at(g, f + rank))).toEqual(Array(4).fill('1pawn'))
+  })
+
+  it('"the elephant on a1 may jump to c3"', () => {
+    const g = game('oblong-chess')
+    expect(g.getLegalMoves().some(m => m.from === sq('a1') && m.to === sq('c3'))).toBe(true)
+  })
+
+  it('a mate wins: check is played', () => {
+    // Black's King on a16, its own pawns on a15 and b15; a White Rook mates on the 16th rank.
+    const g = game('oblong-chess', 'k3/pp2/4/4/4/4/4/4/4/4/4/4/4/4/3R/2K1')
+    g.applyMove(g.getLegalMoves().find(m => m.from === sq('d2') && m.to === sq('d16')))
+    expect(g.checkWin()).toBe(0)
+  })
+})
