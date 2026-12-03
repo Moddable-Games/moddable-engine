@@ -121,3 +121,47 @@ describe('De Vasa and Brusky: an initial double step; Brusky: "En passant applie
     ])
   })
 })
+
+// White's back rank emptied of everything but King and Rooks, then the
+// castling moves as files: "K f-i R j-h". Files count from the board's own
+// left edge, so Omega's wizard file is "a" here.
+function castlingFromOpening(variant) {
+  const g = game(variant)
+  const cols = g.topology.cols
+  const slice = structuredClone(g.getState().slice)
+  const kingAt = slice.board.findIndex(p => p && p.type === 'king' && p.owner === 0)
+  const row = Math.floor(kingAt / cols)
+  for (let c = 0; c < cols; c++) {
+    const p = slice.board[row * cols + c]
+    if (p && p.owner === 0 && p.type !== 'king' && p.type !== 'rook') slice.board[row * cols + c] = null
+  }
+  g.loadState({ slice, players: { currentIndex: 0 } })
+  const file = i => String.fromCharCode(97 + (i % cols))
+  return g.getLegalMoves().filter(m => m.castle)
+    .map(m => `K ${file(m.from)}-${file(m.to)} R ${file(m.rookFrom)}-${file(m.rookTo)}`).sort()
+}
+
+describe('castling as each variant describes it', () => {
+  it.each([
+    // "Castling moves the King three squares toward the Rook."
+    ['capablanca', ['K f-c R a-d', 'K f-i R j-h']],
+    // "King moves f1→c1; Rook moves a1→d1" and "f1→i1; Rook moves j1→h1".
+    ['birds-chess', ['K f-c R a-d', 'K f-i R j-h']],
+    // "King moves from e1 to b1. Rook moves from a1 to c1" and "e1 to i1. Rook j1 to h1".
+    ['janus', ['K e-b R a-c', 'K e-i R j-h']],
+    // "King f0→h0, Rook i0→g0" and "King f0→d0, Rook b0→e0", one file in.
+    ['omega-chess', ['K g-e R c-f', 'K g-i R j-h']],
+    // "Kingside castling: King moves from f1 to h1".
+    ['shako', ['K f-d R a-e', 'K f-h R j-g']],
+    // "the King moves two squares toward the Rook, and the Rook moves three".
+    ['chancellor-chess', ['K e-c R a-d', 'K e-g R i-f']],
+    ['standard', ['K e-c R a-d', 'K e-g R h-f']],
+  ])('%s', (variant, expected) => {
+    expect(castlingFromOpening(variant)).toEqual(expected)
+  })
+
+  it.each(['los-alamos-vierschach', 'mansindam', 'turkish-great-chess-ii', 'wildebeest'])(
+    '%s: "No castling"', (variant) => {
+      expect(castlingFromOpening(variant)).toEqual([])
+    })
+})

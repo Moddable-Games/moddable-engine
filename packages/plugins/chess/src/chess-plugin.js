@@ -10,7 +10,7 @@ export const CONFIG_KEYS = new Set([
   'dropFirst', 'dropMayNotCheck', 'dropRegion', 'dropRegions', 'dropZone', 'drops', 'custodial', 'dropsCompulsory', 'dropsFor', 'enPassant', 'hexPawnConfig', 'initState', 'moveApply', 'moveFilter', 'noCheck',
   'onTurnEnd', 'pawnCaptureDirections', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
-  'loseWithout', 'promotion', 'promotionChoices', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
+  'castlingKingSteps', 'loseWithout', 'promotion', 'promotionChoices', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
   'faceoff', 'freeze', 'goal', 'matchEnds', 'promotionZone', 'randomSetup', 'rookType', 'rows', 'royalType', 'setup', 'transfer',
   'stalemateMeaning', 'teams', 'terrain', 'torpedo', 'turnEffects', 'turnLogic', 'visibility', 'winCondition',
 ])
@@ -1171,9 +1171,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (rights.king) {
       const rookPos = findRookForSide(slice.board, playerIdx, 'king', kingFrom, cols)
       if (rookPos !== -1) {
-        const kingDest = kingRow * cols + 6
-        const rookDest = kingRow * cols + 5
-        if (canCastle(slice, playerIdx, kingFrom, kingDest, rookPos, rookDest)) {
+        const [kingDest, rookDest] = castlingLanding('king', kingFrom, kingRow, cols, 1)
+        if (kingDest >= 0 && canCastle(slice, playerIdx, kingFrom, kingDest, rookPos, rookDest)) {
           moves.push({ from: kingFrom, to: kingDest, castle: true, rookFrom: rookPos, rookTo: rookDest })
         }
       }
@@ -1182,9 +1181,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (rights.queen) {
       const rookPos = findRookForSide(slice.board, playerIdx, 'queen', kingFrom, cols)
       if (rookPos !== -1) {
-        const kingDest = kingRow * cols + 2
-        const rookDest = kingRow * cols + 3
-        if (canCastle(slice, playerIdx, kingFrom, kingDest, rookPos, rookDest)) {
+        const [kingDest, rookDest] = castlingLanding('queen', kingFrom, kingRow, cols, -1)
+        if (kingDest >= 0 && canCastle(slice, playerIdx, kingFrom, kingDest, rookPos, rookDest)) {
           moves.push({ from: kingFrom, to: kingDest, castle: true, rookFrom: rookPos, rookTo: rookDest })
         }
       }
@@ -1228,6 +1226,25 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       if (clear) moves.push({ from: kingFrom, to: rank[kd], castle: true, rookFrom: rank[r], rookTo: rank[rd] })
     }
     return moves
+  }
+
+  // Where King and Rook land. By default on the g- and c-files with the Rook
+  // beside them, wherever the King started (which is what Chess960 needs).
+  // A variant whose King travels a set distance declares it:
+  // `castlingKingSteps: 3` or `{ king: 4, queen: 3 }`. The Rook then lands on
+  // the square the King crossed last, beside it. Capablanca's King moves three
+  // squares, and on a ten-file board the g-file is one square from the f-file
+  // King, so its kingside castling moved the King a single square.
+  function castlingLanding(side, kingFrom, kingRow, cols, dir) {
+    const declared = config.castlingKingSteps
+    const steps = typeof declared === 'object' && declared !== null ? declared[side] : declared
+    if (steps === undefined) {
+      const kingFile = side === 'king' ? 6 : 2
+      return [kingRow * cols + kingFile, kingRow * cols + kingFile - dir]
+    }
+    const kingDest = kingFrom + steps * dir
+    if (Math.floor(kingDest / cols) !== kingRow) return [-1, -1]
+    return [kingDest, kingDest - dir]
   }
 
   function findRookForSide(board, owner, side, kingPos, cols) {
