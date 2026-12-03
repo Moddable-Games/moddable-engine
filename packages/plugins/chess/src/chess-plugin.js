@@ -10,7 +10,7 @@ export const CONFIG_KEYS = new Set([
   'dropFirst', 'dropMayNotCheck', 'dropRegion', 'dropRegions', 'dropZone', 'drops', 'custodial', 'dropsCompulsory', 'dropsFor', 'enPassant', 'hexPawnConfig', 'initState', 'moveApply', 'moveFilter', 'noCheck',
   'onTurnEnd', 'pawnCaptureDirections', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
-  'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'initialSteps', 'loseWithout', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
+  'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'mateRequires', 'initialSteps', 'loseWithout', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
   'faceoff', 'freeze', 'goal', 'matchEnds', 'promotionZone', 'randomSetup', 'rookType', 'rows', 'royalType', 'setup', 'transfer',
   'stalemateMeaning', 'teams', 'terrain', 'torpedo', 'turnEffects', 'turnLogic', 'visibility', 'winCondition',
 ])
@@ -358,16 +358,34 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       promotionZoneCache.set(key, regionPredicate(rule.in, playerIdx))
     }
     const inZone = promotionZoneCache.get(key)
-    return inZone ? { inZone, to: rule.to || [] } : null
+    return inZone ? { inZone, to: rule.to || [], limit: rule.limit || null } : null
   }
 
-  function withPromotions(moves, type, playerIdx) {
+  // `limit` caps how many of a type a side may hold after promoting. Spartan
+  // Chess: a hoplite may promote to "any Spartan piece ... this also includes
+  // the king, but only if there is only one remaining king in play" (PyChess);
+  // Fairy-Stockfish declares `promotionLimit[COMMONER] = 2`.
+  //     promotion:
+  //       - piece: hoplite
+  //         in: hopliteEnd
+  //         to: [general, warlord, lieutenant, captain, king]
+  //         limit: { king: 2 }
+  function withPromotions(moves, type, playerIdx, board) {
     const rule = promotionRuleFor(type, playerIdx)
     if (!rule || !rule.to.length) return moves
+    let choices = rule.to
+    if (rule.limit && board) {
+      const held = {}
+      for (const pos of allPositions()) {
+        const cell = getCell(board, pos)
+        if (cell && cell.owner === playerIdx) held[cell.type] = (held[cell.type] || 0) + 1
+      }
+      choices = choices.filter(t => rule.limit[t] === undefined || (held[t] || 0) < rule.limit[t])
+    }
     const out = []
     for (const m of moves) {
       if (!rule.inZone(m.to)) { out.push(m); continue }
-      for (const promo of rule.to) out.push({ ...m, promotion: promo })
+      for (const promo of choices) out.push({ ...m, promotion: promo })
     }
     return out
   }
@@ -925,7 +943,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         moves[i] = { ...rest, captured: via }
       }
     }
-    return withPromotions(withCaptureRules(moves, slice.board), piece.type, playerIdx)
+    return withPromotions(withCaptureRules(moves, slice.board), piece.type, playerIdx, slice.board)
   }
 
   // Who a dropped piece belongs to. Normally the player dropping it; in
@@ -2342,7 +2360,17 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // King on their very next move, in which case it is a draw". `mover` has
   // just moved, so the side to move gets that one reply. A side still bare
   // after its own move did not bare back, and has lost.
+  // `bareKing: draw`: a side left with its King alone draws (Shatar's
+  // "robado"; Fairy-Stockfish ends it as a draw when either side is down to
+  // one piece).
   function bareKingOutcome(slice, mover) {
+    if (config.bareKing === 'draw' && seatCount() === 2) {
+      const bare = seat => !allPositions().some(pos => {
+        const cell = getCell(slice.board, pos)
+        return cell && cell.owner === seat && cell.type !== royalTypeFor(seat)
+      })
+      return bare(0) || bare(1) ? 'draw' : null
+    }
     if (config.bareKing !== 'win' || seatCount() !== 2) return null
     const next = 1 - mover
     const army = seat => allPositions().filter(pos => {
@@ -2439,7 +2467,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         return 'draw'
       }
       if (isInCheck(slice.board, opponent)) {
-        return playerIdx
+        return settleMate(slice, playerIdx)
       }
       if (config.stalemateMeaning === 'win') return opponent
       if (config.stalemateMeaning === 'loss') return playerIdx
@@ -2799,6 +2827,58 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return result && result.state ? { ...result, state: counted } : counted
   }
 
+  // `mateRequires`, Shatar's mate rules. A mate counts only if the mater's
+  // unbroken run of checks that ends in it included a check by one of `by`
+  // (a shak); otherwise it is settled as `otherwise`. A mate given by Knights
+  // alone is settled as `byOnly` says. Fairy-Stockfish's shatarMateRule:
+  // "Return mate score if there is at least one shak in series of checks",
+  // else "Niol", a draw; the shak is a check by Knight, Rook or Bers.
+  //     mateRequires: { by: [queen, rook, knight], otherwise: draw, byOnly: { knight: draw } }
+  // The run is kept per side on the slice: the checking types of each move
+  // that gave check, cleared by a move that did not.
+  function checkersOf(board, defender) {
+    const royal = royalTypeFor(defender)
+    const types = []
+    for (const target of allPositions()) {
+      const cell = getCell(board, target)
+      if (!cell || cell.owner !== defender || cell.type !== royal) continue
+      for (const pos of allPositions()) {
+        const piece = getCell(board, pos)
+        if (piece && piece.owner !== defender && pieceAttacks(pos, target, piece, board)) types.push(piece.type)
+      }
+    }
+    return types
+  }
+
+  function applyMoveTrackingCheckRuns(inner, move, slice, full) {
+    const result = inner(move, slice, full)
+    const state = result && result.state ? result.state : result
+    if (!state) return result
+    const mover = full.__players.currentIndex
+    const checkers = checkersOf(state.board, 1 - mover)
+    const runs = { ...(slice._checkRuns || {}) }
+    if (checkers.length === 0) {
+      delete runs[mover]
+    } else {
+      const shak = config.mateRequires.by.some(t => checkers.includes(t))
+      runs[mover] = { shak: !!(runs[mover] && runs[mover].shak) || shak, last: checkers }
+    }
+    const next = { ...state, _checkRuns: runs }
+    return result && result.state ? { ...result, state: next } : next
+  }
+
+  function settleMate(slice, mater) {
+    const rule = config.mateRequires
+    if (!rule) return mater
+    const run = (slice._checkRuns || {})[mater]
+    const last = run ? run.last : checkersOf(slice.board, 1 - mater)
+    for (const [type, outcome] of Object.entries(rule.byOnly || {})) {
+      if (last.length && last.every(t => t === type)) return outcome === 'loss' ? 1 - mater : outcome === 'win' ? mater : 'draw'
+    }
+    if (run && run.shak) return mater
+    return rule.otherwise === 'loss' ? 1 - mater : 'draw'
+  }
+
   // Checkmate at a table of more than two (engine#26).
   //
   // Between two players a mate ends the game, and `checkWin` asks the one
@@ -2932,6 +3012,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // neither has to know the other exists.
     applyMove: [
       config.checkThreshold ? applyMoveCountingChecks : null,
+      config.mateRequires ? applyMoveTrackingCheckRuns : null,
       drownSpec ? applyMoveDrowning : null,
       transferSpec ? applyMoveTransferring : null,
       goalRule && goalRule.rotation ? applyMoveTrackingRotation : null,

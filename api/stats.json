@@ -4,10 +4,10 @@
   "boards": 335,
   "boardFamilies": 34,
   "tiles": 11,
-  "puzzles": 1834,
+  "puzzles": 1832,
   "puzzlesByType": {
     "standard": 1116,
-    "variants": 718
+    "variants": 716
   },
   "playableVariants": 313,
   "playableFamilies": 30,
@@ -60,7 +60,7 @@
     "backgammon": 0,
     "bavarian-32": 0,
     "chaupar": 0,
-    "chess": 53,
+    "chess": 52,
     "dou-shou-qi": 0,
     "double-six-dominoes": 0,
     "draughts": 0,
@@ -92,7 +92,7 @@
     "backgammon": 8,
     "bavarian-32": 2,
     "chaupar": 1,
-    "chess": 96,
+    "chess": 97,
     "dou-shou-qi": 1,
     "double-six-dominoes": 4,
     "draughts": 20,

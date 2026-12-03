@@ -374,3 +374,35 @@ describe('Metamachy: "the double push is available from any rank"; promotion "to
     expect(g.getLegalMoves().filter(m => m.from === 12).map(m => m.promotion).sort()).toEqual(['eagle', 'lion', 'queen'])
   })
 })
+
+// Shatar: a mate counts only if the run of checks that ends in it included a
+// shak, a check by Bers, Rook or Knight; otherwise it is niol, a draw
+// (Fairy-Stockfish's shatarMateRule and this file's prose). A mate by a Knight
+// alone is a draw (the prose; disputed). White mates in one each time.
+describe('Shatar: mates', () => {
+  const sq = (n) => (8 - Number(n[1])) * 8 + (n.charCodeAt(0) - 97)
+  const mateIn1 = (position, from, to) => {
+    const g = game('shatar', position)
+    g.applyMove(g.getLegalMoves().find(m => m.from === sq(from) && m.to === sq(to)))
+    return g.checkWin()
+  }
+
+  it('a Rook mate, a shak: White wins', () => {
+    expect(mateIn1('6k1/5ppp/8/8/8/8/8/R5K1', 'a1', 'a8')).toBe(0)
+  })
+
+  it('a Bishop mate with no shak before it: niol, a draw', () => {
+    expect(mateIn1('6bk/7p/8/8/8/8/3B4/K7', 'd2', 'c3')).toBe('draw')
+  })
+
+  it('a mate by the Knight alone: a draw', () => {
+    expect(mateIn1('6rk/6pp/8/4N3/8/8/8/K7', 'e5', 'f7')).toBe('draw')
+  })
+
+  it('the game opens after 1.d4 d5, with White to move and no double step', () => {
+    const g = game('shatar')
+    const board = g.getState().slice.board
+    expect([board[sq('d4')]?.type, board[sq('d5')]?.type]).toEqual(['pawn', 'pawn'])
+    expect(g.getLegalMoves().some(m => m.from === sq('e2') && m.to === sq('e4'))).toBe(false)
+  })
+})

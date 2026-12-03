@@ -123,12 +123,14 @@ describe('terminal-outcome: omnicide', () => {
   })
 })
 
+// Shatar's robado: "baremate (one player having only a King remaining) is
+// draw" (Wikipedia); Fairy-Stockfish's extinctionValue is VALUE_DRAW.
 describe('terminal-outcome: shatar', () => {
-  it('fires: opponent bare king', () => {
+  it('fires: a bare king is a draw', () => {
     // Black has only a king. White has king + queen.
     const game = setupGame('shatar', '4k3/8/8/8/8/8/8/3QK3')
     const result = game.checkWin()
-    expect(result).toBe(0)
+    expect(result).toBe('draw')
   })
 
   it('near-miss: opponent king + pawn', () => {
