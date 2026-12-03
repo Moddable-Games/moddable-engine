@@ -59,3 +59,21 @@ describe('Diagonal: International rules, "Captures may be made in any diagonal d
       .toEqual([{ from: [5, 4], takes: [[6, 5]] }])
   })
 })
+
+describe('Turkish: "a King cannot turn 180 degrees between two consecutive captures"', () => {
+  it('a king that takes eastward may not come back west for the next', () => {
+    const offered = capturesOffered('turkish-draughts', 8, [[4, 3, K, 0], [4, 4, M, 1], [4, 1, M, 1], [0, 7, M, 1]])
+    expect(offered.length).toBeGreaterThan(0)
+    expect(offered.every(c => c.takes.length === 1)).toBe(true)
+  })
+
+  it('"A King versus a single man results in a draw"', () => {
+    const game = createGameForFamily('draughts', { variant: 'turkish-draughts', rngSeed: 1 })
+    const base = game.getState()?.slice || game.getState()
+    const board = new Array(64).fill(null)
+    board[27] = { type: 'king', owner: 0 }
+    board[9] = { type: 'man', owner: 1 }
+    game.loadState({ slice: { ...base, board }, players: { currentIndex: 0 } })
+    expect(game.checkWin()).toBe('draw')
+  })
+})

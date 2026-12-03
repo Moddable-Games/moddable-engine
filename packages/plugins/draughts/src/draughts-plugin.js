@@ -5,7 +5,7 @@ import { warnUnknownConfigKeys } from '../../../core/index.js'
 export const CONFIG_KEYS = new Set([
   'captureBackward', 'captureDirections', 'captureMethods', 'captureTiebreaks', 'chain', 'cols', 'directions', 'flyingKings', 'forcedCapture',
   'columns', 'kingMoveLimit', 'phalanx',
-  'kingCapturePriority', 'kingLandsBehindCapture', 'loseOnSinglePiece', 'majorityPrefersKing',
+  'kingCapturePriority', 'kingLandsBehindCapture', 'kingNoReverse', 'kingVersusManDraws', 'loseOnSinglePiece', 'majorityPrefersKing',
   'manCapture', 'manMove',
   'maximalCapture', 'menCannotCaptureKings', 'piecesPerPlayer', 'playerCount',
   'promotion', 'promotionDuring', 'removeImmediately', 'rows', 'setup', 'turnLogic', 'winCondition',
@@ -296,7 +296,10 @@ export function createDraughtsPlugin(variantConfig = {}, context = {}) {
     return allCaptures
   }
 
-  function findCaptureChains(board, pos, piece, playerIndex, alreadyCaptured) {
+  // `lastDir` is the direction of the capture just made, for
+  // `kingNoReverse`: Turkish draughts, "During a multi-capture sequence, a
+  // King cannot turn 180 degrees between two consecutive captures."
+  function findCaptureChains(board, pos, piece, playerIndex, alreadyCaptured, lastDir = null) {
     const [r, c] = rowCol(pos)
     const dirs = getCaptureDirs(piece, playerIndex)
     const scanRange = piece.type === 'king' && config.flyingKings ? config.rows : 2
@@ -304,6 +307,7 @@ export function createDraughtsPlugin(variantConfig = {}, context = {}) {
 
     for (const [dr, dc] of dirs) {
       if (!directionAvailable(pos, dr, dc)) continue
+      if (config.kingNoReverse && piece.type === 'king' && lastDir && dr === -lastDir[0] && dc === -lastDir[1]) continue
       let enemyPos = null
 
       for (let dist = 1; dist <= scanRange; dist++) {
@@ -344,7 +348,7 @@ export function createDraughtsPlugin(variantConfig = {}, context = {}) {
             }
           }
 
-          const deeper = findCaptureChains(tempBoard, landingIdx, promoted, playerIndex, newCaptured)
+          const deeper = findCaptureChains(tempBoard, landingIdx, promoted, playerIndex, newCaptured, [dr, dc])
           if (deeper.length === 0) {
             chains.push({ landing: landingIdx, captured: newCaptured, path: [landingIdx] })
           } else {
@@ -752,6 +756,13 @@ export function createDraughtsPlugin(variantConfig = {}, context = {}) {
 
       if (config.loseOnSinglePiece && opponentPieces.length === 1) {
         return winnerName(playerIndex)
+      }
+
+      // Turkish draughts: "A King versus a single man results in a draw."
+      if (config.kingVersusManDraws) {
+        const left = slice.board.filter(Boolean)
+        if (left.length === 2 && left[0].owner !== left[1].owner &&
+            left.some(p => p.type === 'king') && left.some(p => p.type === 'man')) return 'draw'
       }
 
       const opponentMoves = capturesFor(slice.board, opponent)
