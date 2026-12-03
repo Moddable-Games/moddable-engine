@@ -3,7 +3,8 @@ import '../test-helpers/setup-rules-reader.js'
 import { getVariantConfig } from '../src/variant-registry.js'
 import { createGameForFamily } from '../src/play.js'
 import { createGameController } from '../src/game-controller.js'
-import { definitionFromVariant } from '../src/variant-definition.js'
+import { definitionFromVariant, definitionFromResolved } from '../src/variant-definition.js'
+import { resolveFromDisk } from '../src/play.js'
 
 const CHESS_DEFAULTS = { topology: { type: 'grid', rows: 8, cols: 8 }, players: ['white', 'black'] }
 
@@ -158,5 +159,27 @@ describe('construction-path: play-page definition carries variant features', () 
       expect(captureLog.length).toBe(4)
       expect(captureLog[3]).toBe('pawn')
     })
+  })
+})
+
+// The play page builds a game from the variant's file plus its hooks. Fischer
+// Random's file writes the standard position for its diagram, and that copy
+// overrode the hook's shuffle, so every game opened as standard chess.
+describe('fischer-random as the play page builds it', () => {
+  const resolved = resolveFromDisk('chess', 'fischer-random')
+  const hooks = getVariantConfig('chess', 'fischer-random')
+  const backRank = (seed, opts) => createGameForFamily('chess', {
+    variant: 'fischer-random', rngSeed: seed,
+    definition: definitionFromResolved('chess', 'fischer-random', resolved, hooks, opts),
+  }).getState().slice.board.slice(56, 64).map(c => c && c.type).join(',')
+
+  it('opens from a shuffled back rank', () => {
+    const ranks = new Set([1, 2, 3, 4, 5].map(seed => backRank(seed)))
+    expect(ranks.size).toBeGreaterThan(1)
+    expect(ranks.has('rook,knight,bishop,queen,king,bishop,knight,rook')).toBe(false)
+  })
+
+  it('still opens from a position it is given', () => {
+    expect(backRank(1, { position: '4k3/8/8/8/8/8/8/4K3' })).toBe(',,,,king,,,')
   })
 })

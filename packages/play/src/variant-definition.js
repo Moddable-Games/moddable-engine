@@ -58,7 +58,10 @@ const REGISTRY_PRESENTATION_KEYS = new Set(['key', 'label', 'title', 'group', 'd
 // The game definition for a resolved engine block: a variant file as the play
 // page resolves it, or a create-page draft. It lived in the play page, where
 // nothing could test the path "Try in Play" takes.
-export function definitionFromResolved(family, variant, resolved, registryCfg = {}) {
+//
+// `opts.position` is a position to start from instead of the variant's own
+// opening: a saved or written game being loaded.
+export function definitionFromResolved(family, variant, resolved, registryCfg = {}, opts = {}) {
   const registryTopo = registryCfg.topology || {}
   const topo = resolved.topology || {}
   const topology = topo.type ? { ...registryTopo, ...topo } : undefined
@@ -86,6 +89,13 @@ export function definitionFromResolved(family, variant, resolved, registryCfg = 
   if (typeof resolved.setup === 'string' ? resolved.setup !== '' : resolved.setup != null) {
     pluginConfig.setup = resolved.setup
   }
+  // A variant whose opening is generated (Fischer Random shuffles its back
+  // rank) writes the position it varies in its file, for the board diagram.
+  // That written copy overrode the generator, so Fischer Random always opened
+  // from the standard position. The generator stands; a position the caller
+  // asks for stands over both.
+  if (typeof registryCfg.setup === 'function') pluginConfig.setup = registryCfg.setup
+  if (opts.position !== undefined) pluginConfig.setup = opts.position
 
   // Who opens and in what order seats move are the game's, not the plugin's,
   // and were dropped here: the page opened every game with the first seat and

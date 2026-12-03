@@ -65,7 +65,7 @@ function roundTrip({ family, variant, key }, checked) {
   const registry = getVariantConfig(family, key) || {}
   const load = (setup) => createGameForFamily(family, {
     variant, rngSeed: 7,
-    definition: definitionFromResolved(family, variant, setup === undefined ? resolved : { ...resolved, setup }, registry),
+    definition: definitionFromResolved(family, variant, setup === undefined ? resolved : { ...resolved, setup }, registry, setup === undefined ? {} : { position: setup }),
   })
   const game = load()
   for (let ply = 1; ply <= PLIES; ply++) {
