@@ -199,7 +199,25 @@ function movesFor(slice, ctx) {
   return out
 }
 
+// What the create page offers a control for (engine#195), as `settings()`
+// above reads it. A blank value is the key left out. The columns dealt are a
+// list, edited as YAML.
+const SETTINGS = [
+  { key: 'faceUp', label: 'Dealt face up', type: 'select', values: [{ value: 'top', label: "Each column's last card" }, { value: 'all', label: 'Every card' }], default: 'top' },
+  { key: 'build', label: 'Build down by', type: 'select', values: [{ value: 'alternate-colour', label: 'Alternate colour' }, { value: 'same-suit', label: 'Same suit' }, { value: 'any-suit', label: 'Any suit' }], default: 'alternate-colour' },
+  { key: 'lift', label: 'Runs that move together', type: 'select', values: [{ value: 'alternate-colour', label: 'Alternate colour' }, { value: 'same-suit', label: 'Same suit' }, { value: 'one', label: 'One card at a time' }], default: 'alternate-colour' },
+  { key: 'supermove', label: 'Supermove: runs as long as free cells and empty columns allow', type: 'boolean' },
+  { key: 'emptyColumn', label: 'An empty column takes', type: 'select', values: [{ value: 'any', label: 'Any card' }, { value: 'K', label: 'Only a King' }], default: 'any' },
+  { key: 'foundations', label: 'Foundations', type: 'number', min: 0, max: 16 },
+  { key: 'completeRuns', label: 'Complete runs to clear', type: 'number', min: 0, max: 16, hint: 'Instead of foundations: a King-to-Ace run in one suit leaves the table.' },
+  { key: 'freeCells', label: 'Free cells', type: 'number', min: 0, max: 8 },
+  { key: 'stock', label: 'Stock', type: 'select', values: [{ value: '', label: 'None' }, { value: 'waste', label: 'Turned onto a waste pile' }, { value: 'columns', label: 'Dealt one to each column' }] },
+  { key: 'drawCount', label: 'Cards turned at a time', type: 'number', min: 1, max: 5, default: 1 },
+  { key: 'foundationToTableau', label: 'A card may come back off a foundation', type: 'boolean' },
+]
+
 export const patience = {
+  settings: SETTINGS,
   init(base, ctx) {
     return settle(deal(base, ctx), settings(ctx), ctx)
   },

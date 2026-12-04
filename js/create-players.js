@@ -49,8 +49,10 @@ export function defaultPlayers(family = 'chess') {
 // Growing the seat count must grow the arrays with it. Leaving them short meant
 // seats 3 and 4 had no name and no direction in the saved state, which is the
 // same silence that produced four-player-shogi's wrong-way armies.
-export function resizePlayers(players, count, family) {
-  const fallback = DEFAULT_PLAYER_NAMES[family] || DEFAULT_PLAYER_NAMES.chess
+//
+// `fallback` names the seats a resize adds. A game at a table names a new seat
+// as play does (`player5`), not after a board family's colours.
+export function resizePlayers(players, count, family, fallback = DEFAULT_PLAYER_NAMES[family] || DEFAULT_PLAYER_NAMES.chess) {
   const names = (players?.names || []).slice(0, count)
   const advancement = {}
   for (let i = 0; i < count; i++) {
@@ -85,8 +87,10 @@ function directionOptions(family) {
 // Returns { players, config } — the names array for engine.players, and the
 // keys to merge into the plugin block. Emits nothing the plugin cannot read:
 // two players facing up and down is the default everywhere, so it says nothing.
+// A game may be played alone (Klondike, FreeCell, Spider); every other count
+// is at least two.
 export function toPlayerConfig(family, players) {
-  const count = Math.max(2, Number(players?.count) || 2)
+  const count = Math.max(1, Number(players?.count) || 2)
   const fallback = DEFAULT_PLAYER_NAMES[family] || DEFAULT_PLAYER_NAMES.chess
   const names = []
   for (let i = 0; i < count; i++) {
@@ -133,7 +137,7 @@ export function playersFromResolved(resolved, family) {
     ? resolved.players.slice()
     : (resolved.players?.names || []).slice()
   const block = resolved.plugins?.[family] || {}
-  const count = Math.max(2, block.playerCount || names.length || 2)
+  const count = Math.max(1, block.playerCount || names.length || 2)
   const shape = ADVANCEMENT_SHAPE[family]
   const advancement = {}
   for (let i = 0; i < count; i++) {
@@ -151,10 +155,13 @@ export function playersFromResolved(resolved, family) {
   return { count, names: resolvedNames, advancement, declared }
 }
 
-export function buildPlayersPanel(container, family, players, onChange) {
+// `counts` are the seat counts the game allows, where it says (a card game's
+// `deal`); otherwise the family's own range, from two.
+export function buildPlayersPanel(container, family, players, onChange, { counts = null } = {}) {
   container.innerHTML = ''
   const max = MAX_PLAYERS[family] || 2
   const shape = ADVANCEMENT_SHAPE[family]
+  const allowed = counts || Array.from({ length: max - 1 }, (_, i) => i + 2)
 
   const countRow = document.createElement('div')
   countRow.className = 'rule-row'
@@ -164,16 +171,17 @@ export function buildPlayersPanel(container, family, players, onChange) {
   countRow.appendChild(countLabel)
   const countSel = document.createElement('select')
   countSel.className = 'def-select'
-  for (let n = 2; n <= max; n++) {
+  for (const n of allowed) {
     const o = document.createElement('option')
     o.value = String(n)
     o.textContent = String(n)
     countSel.appendChild(o)
   }
-  countSel.value = String(Math.min(players.count || 2, max))
+  countSel.value = String(allowed.includes(players.count) ? players.count : allowed[allowed.length - 1])
+  countSel.disabled = allowed.length < 2
   countSel.addEventListener('change', () => onChange('count', Number(countSel.value)))
   countRow.appendChild(countSel)
-  if (max === 2) {
+  if (!counts && max === 2) {
     const hint = document.createElement('div')
     hint.className = 'rule-hint'
     hint.textContent = `The ${family} plugin has no multiplayer semantics yet.`

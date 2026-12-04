@@ -245,6 +245,8 @@ export function createTableauPluginFor(family) {
   }
   createTableauPlugin.configKeys = CONFIG_KEYS
   createTableauPlugin.interaction = 'cards'
+  // The controls a shape of play offers, by the `game:` that names it.
+  createTableauPlugin.shapeSettings = (game) => MECHANICS[game]?.settings || []
   return createTableauPlugin
 }
 

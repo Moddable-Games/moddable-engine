@@ -159,6 +159,17 @@
   max-height: 100%;
 }
 
+/* The create page editing a game played at a table (cards, tiles, dice): no
+   board, so the board's controls are hidden and the canvas shows the deal. */
+body.create-table-mode .board-only,
+body:not(.create-table-mode) .table-only {
+  display: none;
+}
+.canvas-svg svg.table-preview {
+  width: 100%;
+  height: auto;
+}
+
 
 .derived-info {
   margin-top: 20px;

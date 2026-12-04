@@ -219,7 +219,19 @@ function endRound(slice, order, ctx) {
   }
 }
 
+// What the create page offers a control for (engine#195), as `settings()`
+// above reads it. A blank value is the key left out. Roles and the exchange
+// are structures, edited as YAML.
+const SETTINGS = [
+  { key: 'combinations', label: 'Combinations', type: 'multi', values: ['single', 'pair', 'triple', 'five-card', 'sequence'], default: ['single', 'pair', 'triple', 'five-card'] },
+  { key: 'fiveCardHands', label: 'Five-card hands, low to high', type: 'multi', values: ['straight', 'flush', 'full-house', 'four-of-a-kind', 'straight-flush'], default: ['straight', 'flush', 'full-house', 'four-of-a-kind', 'straight-flush'] },
+  { key: 'firstLead', label: 'First trick led by the holder of', type: 'text', placeholder: 'e.g. 3-diamonds' },
+  { key: 'playTo', label: 'Play to', type: 'select', values: [{ value: '', label: 'The first player out' }, { value: 'finishing-order', label: 'A full finishing order' }] },
+  { key: 'rounds', label: 'Rounds', type: 'number', min: 1, max: 99, words: ['open'], placeholder: 'open, or a number', hint: 'With a finishing order: the most first places after this many wins. Open: play on.' },
+]
+
 export const climbing = {
+  settings: SETTINGS,
   init(base, ctx) {
     const slice = { ...base, trick: null, passes: 0, finished: null, next: null }
     if (!settings(ctx).finishing) return slice

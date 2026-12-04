@@ -27,7 +27,7 @@ import { createGameForFamily, getFamilies } from '../packages/play/src/play.js'
 import { listVariants, getVariantConfig, getVariantKeys } from '../packages/play/src/variant-registry.js'
 import { parseFrontmatter } from '../packages/schema/src/parse-frontmatter.js'
 import { probePicker } from './lib/probe-rng.mjs'
-import { creatability } from './lib/creatable.mjs'
+import { creatability, tableShape } from './lib/creatable.mjs'
 import { corpusFiles, corpusPaths } from '../packages/play/test-helpers/corpus-files.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -187,6 +187,9 @@ for (const family of FAMILIES) {
     }
     const path = paths.get(v.slug || v.key)
     if (path && path.includes('/content/games/')) entry.path = path.slice(family.length + 1)
+    // A table game's shape of play: what the create page starts a new game from.
+    const shape = tableShape(RULES_ROOT, entry)
+    if (shape) entry.shape = shape
     // Playable is not the same as creatable: the create page offers only the
     // variants it can load, export and play again as the same game, and says
     // why of the rest.

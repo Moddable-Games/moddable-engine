@@ -277,8 +277,25 @@ function gameOver(scores, s) {
   return reached.length === 1 ? reached[0] : null
 }
 
+// What the create page offers a control for (engine#195), as `settings()`
+// above reads it. A blank value is the key left out. Passing, bidding,
+// partnerships, scoring and the rank order are structures, edited as YAML.
+//
+//   type   select | suit (the deck's suits, after `values`) | number | boolean | text | multi
+//   words  a number setting's other values, written as words (`rounds: open`)
+const SETTINGS = [
+  { key: 'trump', label: 'Trumps', type: 'suit', values: [{ value: 'none', label: 'No trumps' }, { value: 'last-card', label: "The dealer's last card, turned" }], default: 'none' },
+  { key: 'leadsWith', label: 'First trick led with', type: 'text', placeholder: 'e.g. 2-clubs', hint: 'Blank: the player left of the dealer leads.' },
+  { key: 'breaking', label: 'Not led until broken', type: 'suit', values: [{ value: '', label: 'Any suit may be led' }] },
+  { key: 'target', label: 'Game to', type: 'number', min: 1, max: 10000, hint: 'Hands are played until a score reaches this.' },
+  { key: 'auction', label: 'Before play', type: 'select', values: [{ value: '', label: 'No auction' }, { value: 'order-up', label: 'Order up the turned card' }, { value: 'contract', label: 'Bid a contract' }] },
+  { key: 'bowers', label: 'Bowers: the trump-colour Jacks rank highest', type: 'boolean' },
+  { key: 'goingAlone', label: 'A maker may go alone', type: 'boolean' },
+]
+
 export const trickTaking = {
   groupsBySuit: true,
+  settings: SETTINGS,
 
   init(base, ctx) {
     const s = settings(ctx)

@@ -118,8 +118,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/schafkopf/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "called-partner",
+    "creatable": true
   },
   {
     "family": "bavarian-32",
@@ -130,8 +130,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/skat/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "lone-declarer",
+    "creatable": true
   },
   {
     "family": "chaupar",
@@ -1662,8 +1662,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/all-fives/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "dominoes",
+    "creatable": true
   },
   {
     "family": "double-six-dominoes",
@@ -1674,8 +1674,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/block/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "dominoes",
+    "creatable": true
   },
   {
     "family": "double-six-dominoes",
@@ -1686,8 +1686,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/chickenfoot/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "branching",
+    "creatable": true
   },
   {
     "family": "double-six-dominoes",
@@ -1698,8 +1698,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/mexican-train/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "trains",
+    "creatable": true
   },
   {
     "family": "draughts",
@@ -1920,8 +1920,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/go-stop/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "fishing",
+    "creatable": true
   },
   {
     "family": "flower-48",
@@ -1932,8 +1932,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/hana-awase/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "fishing",
+    "creatable": true
   },
   {
     "family": "flower-48",
@@ -1944,8 +1944,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/koi-koi/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "fishing",
+    "creatable": true
   },
   {
     "family": "flower-48",
@@ -1956,8 +1956,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/oicho-kabu/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "tableaus",
+    "creatable": true
   },
   {
     "family": "go",
@@ -2198,8 +2198,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/american-classic/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "wall",
+    "creatable": true
   },
   {
     "family": "mahjong",
@@ -2210,8 +2210,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/hong-kong/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "wall",
+    "creatable": true
   },
   {
     "family": "mahjong",
@@ -2222,8 +2222,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/riichi/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "wall",
+    "creatable": true
   },
   {
     "family": "mahjong",
@@ -2234,8 +2234,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/taiwanese/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "wall",
+    "creatable": true
   },
   {
     "family": "mahjong",
@@ -2246,8 +2246,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/zung-jung/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "wall",
+    "creatable": true
   },
   {
     "family": "mancala",
@@ -2738,8 +2738,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/big2/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "climbing",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2750,8 +2750,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/blackjack/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "house",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2762,8 +2762,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/bridge/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "trick-taking",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2774,8 +2774,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/canasta/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "partnership-melds",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2786,8 +2786,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/crazy-eights/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "shedding",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2798,8 +2798,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/cribbage/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "pegging",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2810,8 +2810,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/euchre/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "trick-taking",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2822,8 +2822,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/cribbage/four-player.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "pegging",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2834,8 +2834,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/freecell/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "patience",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2846,8 +2846,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/gin-rummy/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "knocking",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2858,8 +2858,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/hearts/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "trick-taking",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2870,8 +2870,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/klondike/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "patience",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2882,8 +2882,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/poker/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "holdem",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2894,8 +2894,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/president/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "climbing",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2906,8 +2906,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/rummy/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "laying",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2918,8 +2918,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/spades/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "trick-taking",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2930,8 +2930,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/spider-solitaire/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "patience",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2942,8 +2942,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/cribbage/three-player.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "pegging",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2954,8 +2954,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/war/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "war",
+    "creatable": true
   },
   {
     "family": "standard-52",
@@ -2966,8 +2966,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/whist/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "trick-taking",
+    "creatable": true
   },
   {
     "family": "standard-dice",
@@ -2978,8 +2978,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/bunco/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "rolling-rounds",
+    "creatable": true
   },
   {
     "family": "standard-dice",
@@ -2990,8 +2990,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/craps/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "shooting",
+    "creatable": true
   },
   {
     "family": "standard-dice",
@@ -3002,8 +3002,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/farkle/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "press-your-luck",
+    "creatable": true
   },
   {
     "family": "standard-dice",
@@ -3014,8 +3014,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/liars-dice/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "bluffing",
+    "creatable": true
   },
   {
     "family": "standard-dice",
@@ -3026,8 +3026,8 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/yahtzee/standard.md",
-    "creatable": false,
-    "createGap": "Played with cards, tiles or dice: the create page edits boards, and this game has none"
+    "shape": "scorecard",
+    "creatable": true
   },
   {
     "family": "stern-halma",

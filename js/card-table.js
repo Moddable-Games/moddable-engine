@@ -17,6 +17,8 @@ import {
 import { renderTableState, serializeLayout, attachPieceImages } from '../packages/render/index.js'
 import { getPlayableVariants, loadGalleryIndex, getGalleryIndex } from './play-shared.js'
 import { resolveVariantBoard } from './variant-frontmatter.js'
+import { getDraft } from './create-drafts.js'
+import { buildResolvedFromState } from './create-state.js'
 
 const AI_DELAY_MS = 450
 
@@ -58,12 +60,31 @@ function oneClick(moves) {
   return moves.length > 0 && moves.every(m => m.action === 'play' && Array.isArray(m.cards) && m.cards.length === 1)
 }
 
+// The table as one seat sees it: its own hand face up and sorted, the others'
+// as backs, and whatever the game lays on the table. The play page draws this
+// for the seat at the bottom; the create page draws the opening deal with it.
+export function tableLayout({ game, plugin, seat, names, current, images, selected = [] }) {
+  const projected = plugin.projectForSeat(game.getState().slice, seat)
+  const hands = projected.hands.map((h, i) => (i === seat && plugin.sortForDisplay ? plugin.sortForDisplay(h) : h))
+  return renderTableState({
+    view: { ...projected, hands },
+    seat,
+    names,
+    current,
+    table: plugin.onTable ? plugin.onTable(projected, names) : [],
+    card: plugin.cardOf,
+    deckType: plugin.deckType,
+    images,
+    selected,
+  })
+}
+
 export function createCardSession(options = {}) {
   const {
     family, variant, container,
     opponent = 'ai', difficulty = 'medium', seat = '0',
     legendContainer = null, onStatus = null, embed = null,
-    settings = {},
+    settings = {}, draftId = null,
   } = options
 
   let game = null
@@ -100,8 +121,16 @@ export function createCardSession(options = {}) {
     history = []
     selected = new Set()
     choice = null
-    const entry = getPlayableVariants(family).find(e => e.variant === variant)
-    resolved = await resolveVariantBoard(family, {}, variant, entry?.slug || variant, entry?.path)
+    // A create-page draft is its own variant: built from the draft, not read
+    // from a rules file.
+    const draft = draftId ? getDraft(draftId)?.state : null
+    if (draft) {
+      resolved = buildResolvedFromState(draft)
+      resolved._variantMeta = { title: draft.title || 'Draft' }
+    } else {
+      const entry = getPlayableVariants(family).find(e => e.variant === variant)
+      resolved = await resolveVariantBoard(family, {}, variant, entry?.slug || variant, entry?.path)
+    }
     const definition = definitionFromResolved(family, variant, applySettings(resolved, family, settings), {})
     game = createGameForFamily(family, { variant, definition, rngSeed: Math.floor(Math.random() * 1000000) })
     plugin = findFamilyPlugin(game.raw.registry.getPlugins(), family)
@@ -122,20 +151,12 @@ export function createCardSession(options = {}) {
 
   function draw() {
     if (!container || !game) return
-    const slice = game.getState().slice
-    const seatAtBottom = viewSeat()
-    const projected = plugin.projectForSeat(slice, seatAtBottom)
-    const hands = projected.hands.map((h, i) => (i === seatAtBottom && plugin.sortForDisplay ? plugin.sortForDisplay(h) : h))
-    const view = { ...projected, hands }
-    const seatNames = names().map(capitalize)
-    const layout = renderTableState({
-      view,
-      seat: seatAtBottom,
-      names: seatNames,
+    const layout = tableLayout({
+      game,
+      plugin,
+      seat: viewSeat(),
+      names: names().map(capitalize),
       current: over ? null : current(),
-      table: plugin.onTable ? plugin.onTable(projected, seatNames) : [],
-      card: plugin.cardOf,
-      deckType: plugin.deckType,
       images,
       selected: [...selected],
     })

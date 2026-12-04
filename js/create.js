@@ -1,8 +1,8 @@
-import { renderFromEngine, attachPieceImages, pieceIdToFenChar } from '../packages/render/index.js'
+import { renderFromEngine, attachPieceImages, pieceIdToFenChar, serializeLayout } from '../packages/render/index.js'
 import { parseFrontmatter } from '../packages/schema/index.js'
 import { getPlayableFamilies, getFamilyLabel, loadPlayabilityManifest, getCreatableFamilies, getCreatableVariants, getAllManifestVariants, RULES_BASE } from './play-shared.js'
 import { resolveVariantBoard, loadBoardContent } from './variant-frontmatter.js'
-import { defaultState, buildResolvedFromState, buildSetup, parseSetup, stateFromResolved, resolveImported, isGrid,
+import { defaultState, buildResolvedFromState, buildSetup, parseSetup, stateFromResolved, resolveImported, isGrid, isTableGame,
   frontmatterFromState, exportText, pieceSpecsFromState, familyOf, extendsOf, inlineExtends, stateFromTemplate, slugify, overrideLook, setGridLayout, setTopologyType, emptyExtra,
   setHexShape, paintCell, restoreAllCells,
   placementKey, setupText, setupFormOf } from './create-state.js'
@@ -13,7 +13,10 @@ import { exportSvgFile, exportPngFile } from './svg-export.js'
 import * as drafts from './create-drafts.js'
 import { buildExtrasPanel } from './create-extras.js'
 import { artUrl, buildArtworkPicker } from './create-artwork.js'
-import { getConfigKeys } from '../packages/play/index.js'
+import { getConfigKeys, getPlugin, createGameForFamily, definitionFromResolved, findFamilyPlugin, settingsFor } from '../packages/play/index.js'
+import { getDeckConfig } from '../packages/component-deck/index.js'
+import { buildShapePanel } from './create-shape.js'
+import { tableLayout } from './card-table.js'
 import { splitCellId, fileNames, intersectionIndex } from '../packages/core/index.js'
 
 let galleryIndex = null
@@ -121,8 +124,12 @@ function writeStateIntoControls() {
   setSelect('cellcolor-select', state.render.cellColor ?? resolved.render?.cellColor ?? 'checkered')
   $('labels-select').value = (state.render.labels ?? resolved.render?.labels) === false ? 'false' : 'true'
   $('star-points').checked = !!state.render.starPoints
+  // The cards, tiles or dice a table game draws are not a set pieces are
+  // placed from, so the list does not offer them; shown, it says which it is.
   if ([...$('pieceset-select').options].some(o => o.value === state.pieceSet)) {
     $('pieceset-select').value = state.pieceSet
+  } else if (state.pieceSet && isTableGame(state)) {
+    setSelect('pieceset-select', state.pieceSet)
   }
   lastGrid = { rows: state.topology.rows, cols: state.topology.cols }
   restoring = false
@@ -318,9 +325,44 @@ function withBoardContent(resolved) {
   return resolved
 }
 
+// A card, tile or dice game has a table, not a board. The preview is the
+// opening deal from the current settings, with a fixed seed so it changes only
+// when they do, drawn as the play page draws it for the first seat.
+function renderTable(container) {
+  const resolved = buildResolvedFromState(state)
+  try {
+    const definition = definitionFromResolved(state.family, 'draft', resolved, {})
+    const game = createGameForFamily(state.family, { variant: 'draft', definition, rngSeed: 1 })
+    const plugin = findFamilyPlugin(game.raw.registry.getPlugins(), state.family)
+    const images = galleryIndex ? attachPieceImages(resolved, galleryIndex).images || null : null
+    const names = (game.raw.definition.players?.names || []).map(n => n.charAt(0).toUpperCase() + n.slice(1))
+    const layout = tableLayout({ game, plugin, seat: 0, names, current: game.getState().players.currentIndex, images })
+    container.innerHTML = serializeLayout(layout, { title: state.title })
+    const svg = container.querySelector('svg')
+    if (svg) { svg.removeAttribute('width'); svg.removeAttribute('height'); svg.classList.add('table-preview') }
+    setStatus('')
+  } catch (e) {
+    container.innerHTML = '<div class="canvas-error"></div>'
+    container.firstChild.textContent = `These settings do not deal a game: ${e.message}`
+  }
+}
+
+// Which editor the page shows: the board editor, or the declarations of a game
+// played at a table. The body class hides what the other one does not use.
+function showMode() {
+  document.body.classList.toggle('create-table-mode', isTableGame(state))
+}
+
 function render() {
-  const resolved = withBoardContent(buildResolvedFromState(state))
   const container = $('board-svg')
+  showMode()
+  if (isTableGame(state)) {
+    container.classList.add('active')
+    renderTable(container)
+    scheduleAutosave()
+    return
+  }
+  const resolved = withBoardContent(buildResolvedFromState(state))
 
   const opts = {}
   if (resolved.pieces?.set && galleryIndex) {
@@ -491,8 +533,13 @@ function applySetupInput(text) {
 }
 
 function updateInfoText() {
-  const count = Object.keys(state.placement).length
   const el = $('info-text')
+  if (isTableGame(state)) {
+    el.textContent = 'The opening deal, as the first seat sees it'
+    scheduleAutosave()
+    return
+  }
+  const count = Object.keys(state.placement).length
   const prefix = count > 0 ? `${count} piece${count !== 1 ? 's' : ''} placed · ` : ''
   if (activeBrush) {
     el.textContent = prefix + `Painting cells: ${activeBrush}. Click a cell again to clear it.`
@@ -806,13 +853,23 @@ function renderCustomPiecesList() {
 
 // --- rules ---
 
+// The seat counts a game at a table allows: those its `deal` lists, as the
+// play page offers them, or only the count it has.
+function tableSeatCounts() {
+  const setting = settingsFor(buildResolvedFromState(state), state.family).find(s => s.key === 'players')
+  return setting ? setting.values : [state.players.count]
+}
+
 function renderPlayers() {
   const panel = $('players-panel')
   if (!panel) return
+  const table = isTableGame(state)
   buildPlayersPanel(panel, state.family, state.players, (field, value, index) => {
     if (field === 'count') {
       const max = MAX_PLAYERS[state.family] || 2
-      state.players = resizePlayers(state.players, Math.min(value, max), state.family)
+      state.players = table
+        ? resizePlayers(state.players, value, state.family, [])
+        : resizePlayers(state.players, Math.min(value, max), state.family)
       renderPlayers()
     } else if (field === 'name') {
       state.players.names[index] = value
@@ -822,6 +879,85 @@ function renderPlayers() {
     }
     render()
     updateInfoText()
+  }, { counts: table ? tableSeatCounts() : null })
+}
+
+// The settings the game's shape of play declares, and the deck's suits for
+// those that name one. Empty for a board game, or a shape with none declared.
+function shapeOf() {
+  if (!isTableGame(state)) return { game: null, settings: [], suits: [] }
+  const game = state.extra?.plugin?.game || null
+  const settings = getPlugin(state.family)?.factory?.shapeSettings?.(game) || []
+  const deck = buildResolvedFromState(state).components?.deck
+  const suits = (deck?.type && getDeckConfig(deck.type)?.suits) || []
+  return { game, settings, suits }
+}
+
+// The shapes of play a family's games use, as the manifest records them.
+function familyShapes(family) {
+  return [...new Set(getCreatableVariants(family).map(e => e.shape).filter(Boolean))]
+}
+
+function populateShapes() {
+  const sel = $('shape-select')
+  if (!sel) return
+  sel.innerHTML = ''
+  for (const shape of familyShapes(state.family)) {
+    const o = document.createElement('option')
+    o.value = shape
+    o.textContent = shape.charAt(0).toUpperCase() + shape.slice(1).replace(/-/g, ' ')
+    sel.appendChild(o)
+  }
+  setSelect('shape-select', state.extra?.plugin?.game || '')
+}
+
+// Whether a family is played at a table rather than on a board.
+function isTableFamily(family) {
+  return getPlugin(family)?.factory?.interaction === 'cards'
+}
+
+// A new game of a shape, for a family played at a table. Nothing is built from
+// nothing: the starting settings are those of a game the family already plays
+// in that shape, so the new game deals and plays from the first click. Only
+// the settings come with it; the title, page and published record are the new
+// game's own.
+async function startTableGame(family, shape) {
+  const entries = getCreatableVariants(family)
+  const entry = entries.find(e => e.shape === shape) || entries[0]
+  if (!entry) { setStatus(`Nothing to start a ${getFamilyLabel(family)} game from`); return }
+  const slug = entry.slug || entry.variant
+  try {
+    const resolved = await resolveVariantBoard(family, {}, slug, slug, entry.path)
+    const next = stateFromTemplate(resolved, family, slug)
+    next.title = 'Custom Variant'
+    next.slug = ''
+    next.win = ''
+    next.special = ''
+    next.body = null
+    next.meta = { published: false }
+    next.metaOrder = []
+    applyState(next)
+    currentDraftId = null
+    syncDraftName()
+    setStatus(`New ${entry.shape || ''} game, starting from the settings of ${entry.label || slug}`.replace('  ', ' '))
+  } catch (e) {
+    setStatus(`Could not start a game from ${slug}: ${e.message}`)
+  }
+}
+
+function renderShape(panel, heading) {
+  populateShapes()
+  const { game, settings, suits } = shapeOf()
+  if (heading) heading.textContent = game ? `${game.charAt(0).toUpperCase()}${game.slice(1).replace(/-/g, ' ')} rules` : 'Rules'
+  $('rules-group').hidden = !settings.length
+  buildShapePanel(panel, { settings, values: state.extra?.plugin || {}, suits }, (key, value) => {
+    state.extra = state.extra || emptyExtra()
+    state.extra.plugin = { ...(state.extra.plugin || {}) }
+    if (value === undefined) delete state.extra.plugin[key]
+    else state.extra.plugin[key] = value
+    renderExtras()
+    render()
+    updateInfoText()
   })
 }
 
@@ -829,7 +965,10 @@ function renderRules() {
   const panel = $('rules-panel')
   if (!panel) return
   const heading = $('rules-heading')
+  if (isTableGame(state)) { renderShape(panel, heading); return }
   if (heading) heading.textContent = `${getFamilyLabel(state.family)} rules`
+  // A family with no rule controls has nothing to show under the heading.
+  $('rules-group').hidden = !(FAMILY_RULES[state.family] || []).length
   buildRulesPanel(panel, state.family, state.rules, (key, value) => {
     state.rules[key] = value
     // Set by hand, so written whatever its value.
@@ -850,12 +989,16 @@ function renderExtras() {
     familyLabel: getFamilyLabel(state.family),
     configKeys: getConfigKeys(state.family),
     controlledKeys: [...(FAMILY_RULES[state.family] || []).map(f => f.key), 'playerCount', 'advancement'],
+    // A table game's shape controls show these keys of the plugin block.
+    ownedKeys: shapeOf().settings.map(s => s.key),
   }, (block, key, value) => {
     state.extra = state.extra || emptyExtra()
     state.extra[block] = { ...(state.extra[block] || {}) }
     if (value === undefined) delete state.extra[block][key]
     else state.extra[block][key] = value
     renderExtras()
+    // `game:` names the shape whose controls are shown.
+    if (block === 'plugin' && key === 'game') renderRules()
     render()
     updateInfoText()
   })
@@ -866,8 +1009,8 @@ function renderExtras() {
 // The families a board can be built for: every one the manifest calls
 // creatable. This was a six-name literal, the fault the play page's picker had
 // until it read the manifest too, and a hex or mancala template loaded into a
-// select that could not show its family. Playable was the next measure, and it
-// offered card and tile games the page has no board to edit for.
+// select that could not show its family. A card, tile or dice family is edited
+// as a table (engine#195).
 function populateFamilies() {
   const sel = $('family-select')
   if (!sel) return
@@ -920,7 +1063,9 @@ async function loadTemplate() {
   btn.disabled = true
   setStatus(`Loading ${slug}…`)
   try {
-    const resolved = await resolveVariantBoard(templateFamily, {}, slug, slug)
+    // A card, tile or dice game is read from the path the manifest records.
+    const entry = getAllManifestVariants(templateFamily).find(e => (e.slug || e.variant) === slug)
+    const resolved = await resolveVariantBoard(templateFamily, {}, slug, slug, entry?.path)
     const next = stateFromTemplate(resolved, templateFamily, slug)
     applyState(next)
     currentDraftId = null
@@ -934,6 +1079,18 @@ async function loadTemplate() {
 }
 
 // --- export ---
+
+// The engine block of a family's rulebook, which an imported file leans on for
+// what it does not say. Null when it cannot be read: the file is then taken as
+// it stands.
+async function familyEngineOf(family) {
+  try {
+    const text = await fetch(RULES_BASE + 'games/' + family + '/content/rulebook.md', { cache: 'no-cache' }).then(r => (r.ok ? r.text() : ''))
+    return parseFrontmatter(text).meta?.engine || null
+  } catch {
+    return null
+  }
+}
 
 async function importYaml(text) {
   try {
@@ -950,7 +1107,7 @@ async function importYaml(text) {
       const resolved = await resolveVariantBoard(family, {}, parent, parent)
       parsed = inlineExtends(parsed, resolved.plugins?.[family])
     }
-    const next = resolveImported(parsed)
+    const next = resolveImported(parsed, await familyEngineOf(familyOf(parsed)))
     applyState(next)
     currentDraftId = null
     syncDraftName()
@@ -1094,8 +1251,14 @@ async function init() {
   renderDraftsPanel()
   syncDraftName()
 
+  $('shape-select')?.addEventListener('change', () => startTableGame(state.family, val('shape-select')))
+
   $('family-select').addEventListener('change', () => {
-    state.family = val('family-select')
+    const family = val('family-select')
+    // A table game and a board share nothing to carry across.
+    if (isTableFamily(family)) { startTableGame(family, null); return }
+    if (isTableGame(state)) { applyState(defaultState(family)); return }
+    state.family = family
     state.rules = defaultRuleValues(state.family)
     state.rulesDeclared = []
     state.players = defaultPlayers(state.family)
@@ -1164,8 +1327,9 @@ async function init() {
   $('template-load-btn').addEventListener('click', loadTemplate)
 
   $('draft-save-btn').addEventListener('click', saveNamed)
-  $('draft-new-btn').addEventListener('click', () => {
-    applyState(defaultState(state.family))
+  $('draft-new-btn').addEventListener('click', async () => {
+    if (isTableFamily(state.family)) await startTableGame(state.family, state.extra?.plugin?.game || null)
+    else applyState(defaultState(state.family))
     currentDraftId = null
     drafts.saveWorking(structuredClone(state))
     renderDraftsPanel()

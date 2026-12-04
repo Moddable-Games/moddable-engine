@@ -68,14 +68,27 @@ test('a board read from a data file draws in the preview and in the draft', asyn
   expect(errors).toEqual([])
 })
 
-// Playable is not creatable. A card game plays, and the page has no board to
-// build it on: it is not offered, and a link to one says why.
-test('only variants that survive the round trip are offered as starting points', async ({ page }) => {
-  const errors = await openCreate(page, '?family=standard-52&variant=blackjack')
-  await expect(page.locator('#create-status')).toContainText('cannot be built here yet')
+// Every playable variant is creatable, card, tile and dice games included
+// (engine#195), so all are offered. A variant the page could not carry would
+// not be, and a link to one says why; a manifest that marks one so stands in
+// for it, as none does today.
+test('every creatable family is offered as a starting point', async ({ page }) => {
+  const errors = await openCreate(page)
   const families = await page.$$eval('#template-family option', os => os.map(o => o.value))
-  expect(families).toContain('chess')
-  expect(families).not.toContain('standard-52')
+  expect(families).toEqual(expect.arrayContaining(['chess', 'standard-52', 'mahjong', 'standard-dice']))
+  expect(errors).toEqual([])
+})
+
+test('a link to a variant the page cannot carry says why', async ({ page }) => {
+  await page.route('**/play/playability-manifest.json*', async route => {
+    const manifest = await (await route.fetch()).json()
+    for (const e of manifest) {
+      if (e.family === 'standard-52' && e.variant === 'blackjack') { e.creatable = false; e.createGap = 'it is held back for this test' }
+    }
+    await route.fulfill({ json: manifest })
+  })
+  const errors = await openCreate(page, '?family=standard-52&variant=blackjack')
+  await expect(page.locator('#create-status')).toContainText('cannot be built here yet: it is held back for this test')
   expect(errors).toEqual([])
 })
 

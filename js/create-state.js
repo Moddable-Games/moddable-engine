@@ -54,6 +54,13 @@ export function emptyExtra() {
   return { topology: {}, render: {}, pieces: {}, plugin: {}, engine: {} }
 }
 
+// A game played with cards, tiles or dice sits at a card table, the tableau
+// topology. It has no board to edit: the page edits its declarations (deck,
+// deal, the shape of play and its rules) and previews the dealt table.
+export function isTableGame(state) {
+  return state?.topology?.type === 'tableau'
+}
+
 export function isGrid(state) {
   return (state?.topology?.type || 'grid') === 'grid'
 }
@@ -570,6 +577,9 @@ export function frontmatterFromState(state) {
 
   const engine = variantEngineFromState(state)
   if (engine.surface !== undefined) engine.surface = declaredSurface(engine.surface)
+  // A block with nothing in it is written as a bare `render:`, which reads back
+  // as no block at all.
+  if (engine.render && typeof engine.render === 'object' && !Object.keys(engine.render).length) delete engine.render
   meta.engine = engine
 
   // In the order the loaded file had them, so a file opened and saved again
@@ -837,10 +847,14 @@ export function inlineExtends(parsed, parentPlugin) {
   return out
 }
 
-export function resolveImported(parsed) {
+// `familyEngine` is the engine block of the family's rulebook, which a file
+// leans on for what it does not say: a dominoes game names no seats because
+// its family seats south and north. Without it the controls would show their
+// own defaults for those, and an edit would write them out.
+export function resolveImported(parsed, familyEngine = null) {
   const meta = parsed.meta || {}
   const engine = meta.engine || {}
-  const surfaceRef = engine.surface || 'wood-classic'
+  const surfaceRef = engine.surface || familyEngine?.surface || 'wood-classic'
   const surface = resolveSurface(typeof surfaceRef === 'string' ? surfaceRef : 'wood-classic')
 
   const family = familyOf(parsed)
@@ -848,7 +862,7 @@ export function resolveImported(parsed) {
   const variantEngine = { ...engine }
   const { resolved } = cascadeResolve({
     surface,
-    family: { engine: {}, meta: { label: '' } },
+    family: { engine: familyEngine || {}, meta: { label: '' } },
     variant: { engine: variantEngine, meta: { label: meta.title || 'Imported' } },
   })
 

@@ -69,7 +69,7 @@
         <button class="btn btn-outline btn-small" id="template-load-btn">Load as template</button>
       </div>
 
-      <div class="control-group">
+      <div class="control-group board-only">
         <label class="control-label">Topology</label>
         <select id="topo-type">
           <option value="grid">Grid</option>
@@ -80,7 +80,7 @@
         </select>
       </div>
 
-      <div class="control-group" id="grid-opts">
+      <div class="control-group board-only" id="grid-opts">
         <label class="control-label">Rows × Cols</label>
         <div class="control-row">
           <input type="number" id="grid-rows" value="8" min="2" max="36">
@@ -105,7 +105,7 @@
         </select>
       </div>
 
-      <div class="control-group" id="hex-opts" hidden>
+      <div class="control-group board-only" id="hex-opts" hidden>
         <label class="control-label" for="hex-shape">Shape</label>
         <select id="hex-shape">
           <option value="">Hexagon</option>
@@ -126,7 +126,7 @@
         </select>
       </div>
 
-      <div class="control-group" id="graph-opts" hidden>
+      <div class="control-group board-only" id="graph-opts" hidden>
         <label class="control-label">Structure</label>
         <select id="graph-structure">
           <option value="concentric-rings">Concentric rings</option>
@@ -137,19 +137,19 @@
         <input type="number" id="graph-rings" value="3" min="2" max="5">
       </div>
 
-      <div class="control-group" id="track-opts" hidden>
+      <div class="control-group board-only" id="track-opts" hidden>
         <label class="control-label">Positions</label>
         <input type="number" id="track-positions" value="24" min="6" max="64">
       </div>
 
-      <div class="control-group" id="pit-opts" hidden>
+      <div class="control-group board-only" id="pit-opts" hidden>
         <label class="control-label">Pits per side</label>
         <input type="number" id="pit-cols" value="6" min="3" max="16">
         <label class="control-label control-label--spaced" for="pit-rows">Rows of pits</label>
         <input type="number" id="pit-rows" value="2" min="2" max="4" title="Bao plays on four">
       </div>
 
-      <div class="control-group">
+      <div class="control-group board-only">
         <label class="control-label">Surface</label>
         <select id="surface-select">
           <option value="wood-classic">Wood Classic</option>
@@ -164,7 +164,7 @@
         </select>
       </div>
 
-      <div class="control-group" id="cellcolor-group">
+      <div class="control-group board-only" id="cellcolor-group">
         <label class="control-label">Cell Style</label>
         <select id="cellcolor-select">
           <option value="checkered">Checkered</option>
@@ -173,11 +173,11 @@
         </select>
       </div>
 
-      <div class="control-group" id="starpoints-group" hidden>
+      <div class="control-group board-only" id="starpoints-group" hidden>
         <label class="def-check"><input type="checkbox" id="star-points"> Star points (go)</label>
       </div>
 
-      <div class="control-group">
+      <div class="control-group board-only">
         <label class="control-label">Labels</label>
         <select id="labels-select">
           <option value="true">Show</option>
@@ -206,16 +206,16 @@
       <div class="canvas-svg" id="board-svg"></div>
     </div>
     <div class="setup-bar">
-      <label class="setup-bar__label" for="setup-input">Setup</label>
-      <input class="setup-bar__input" id="setup-input" type="text" spellcheck="false"
+      <label class="setup-bar__label board-only" for="setup-input">Setup</label>
+      <input class="setup-bar__input board-only" id="setup-input" type="text" spellcheck="false"
              placeholder="place pieces, or paste a setup string here" />
-      <button class="info-btn" id="setup-copy-btn">Copy</button>
+      <button class="info-btn board-only" id="setup-copy-btn">Copy</button>
       <button class="info-btn" id="try-play-btn">Try in Play</button>
     </div>
     <div class="hex-info-bar" id="hex-info-bar">
       <span class="info-text" id="info-text">Configure board and click cells to place pieces</span>
       <span class="info-status" id="create-status"></span>
-      <span class="info-actions">
+      <span class="info-actions board-only">
         <button class="info-btn" id="bar-undo-btn">Undo</button>
       </span>
     </div>
@@ -238,6 +238,12 @@
         <select id="family-select"></select>
       </div>
 
+      <div class="control-group table-only">
+        <label class="control-label" for="shape-select">Shape of play</label>
+        <select id="shape-select"></select>
+        <div class="rule-hint">A new game of this shape starts from the settings of one the family already plays.</div>
+      </div>
+
       <div class="control-group">
         <label class="control-label">Piece Set</label>
         <select id="pieceset-select">
@@ -245,7 +251,7 @@
         </select>
       </div>
 
-      <div class="control-group" id="piece-palette">
+      <div class="control-group board-only" id="piece-palette">
         <label class="control-label">Place Piece <span id="active-piece-label"></span></label>
         <div class="piece-picker" id="piece-picker"></div>
         <div class="cell-brush" id="cell-brush">
@@ -277,7 +283,7 @@
         <div class="extras-panel" id="extras-panel"></div>
       </div>
 
-      <div class="control-group" id="piece-define-group">
+      <div class="control-group board-only" id="piece-define-group">
         <label class="control-label">Define a piece</label>
         <div class="piece-define-form" id="piece-define-form">
           <div class="def-row">

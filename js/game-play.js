@@ -134,7 +134,7 @@ const FAMILY_AI_OPTIONS = {
 export function createPlaySession(options = {}) {
   // A game played with cards, tiles or dice has a table, not a board: hands
   // that only their seat may see, and moves made by picking cards (#176).
-  if (getPlugin(options.family)?.factory?.interaction === 'cards' && !options.draftId) return createCardSession(options)
+  if (getPlugin(options.family)?.factory?.interaction === 'cards') return createCardSession(options)
 
   const {
     family,
@@ -1558,7 +1558,8 @@ export async function initGamePlay(container, defaults = {}) {
     const working = getDraft(WORKING_ID)
     if (working) records.unshift(working)
     return records
-      .filter(r => (r.state?.family || 'chess') === f && (r.state?.topology?.type || 'grid') === 'grid')
+      // Every topology plays, a card table's included (engine#195).
+      .filter(r => (r.state?.family || 'chess') === f)
       .map(r => ({
         key: DRAFT_PREFIX + r.id,
         slug: DRAFT_PREFIX + r.id,

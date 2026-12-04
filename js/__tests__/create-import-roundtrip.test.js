@@ -4,6 +4,7 @@ import { resolveVariantSync } from '../../packages/play/src/resolve-frontmatter.
 import { annotateVariant } from '../variant-frontmatter.js'
 import { readdirSync, readFileSync, existsSync } from 'fs'
 import { join } from 'path'
+import { variantFile } from '../../scripts/lib/creatable.mjs'
 
 const RULES_ROOT = process.env.MODDABLE_RULES_DIR || join(process.cwd(), '..', 'moddable-rules', 'games')
 
@@ -124,12 +125,16 @@ engine:
 // something on export: turn orders, pawn configurations, layered boards, and
 // family defaults the form disagreed with.
 describe('corpus round-trip: an exported variant is the same game', () => {
-  // The create page edits boards. A game played with cards, tiles or dice
-  // lives under content/games and has no board to export (#176).
-  const MANIFEST_PLAYABLE = MANIFEST.filter(e => e.playable && !e.path)
+  // A game played with cards, tiles or dice lives under content/games, at the
+  // path the manifest records, and is carried like any board (engine#195).
+  const MANIFEST_PLAYABLE = MANIFEST.filter(e => e.playable)
+  const fileOf = (family, slug) => {
+    const entry = MANIFEST_PLAYABLE.find(e => e.family === family && (e.slug || e.variant) === slug)
+    return entry ? variantFile(RULES_ROOT, entry) : join(RULES_ROOT, family, 'content', 'variants', `${slug}.md`)
+  }
   const read = (family, slug) => readFileSync(slug === 'rulebook'
     ? join(RULES_ROOT, family, 'content', 'rulebook.md')
-    : join(RULES_ROOT, family, 'content', 'variants', `${slug}.md`), 'utf8')
+    : fileOf(family, slug), 'utf8')
 
   const STRUCTURAL = new Set(['topology', 'players', 'firstPlayer', 'turnOrder', 'meta', 'surface', 'render', 'components', 'plugins', 'pieces'])
   // What play consumes: the plugin block with the engine's top-level rule keys
@@ -148,11 +153,12 @@ describe('corpus round-trip: an exported variant is the same game', () => {
       turnOrder: resolved.turnOrder,
       render: resolved.render,
       pieces: resolved.pieces,
+      components: resolved.components,
       plugin,
     }))
   }
 
-  const entries = MANIFEST_PLAYABLE.filter(e => existsSync(join(RULES_ROOT, e.family, 'content', 'variants', `${e.slug || e.variant}.md`)))
+  const entries = MANIFEST_PLAYABLE.filter(e => existsSync(variantFile(RULES_ROOT, e)))
 
   test('every playable variant is in the corpus', () => {
     expect(entries.length).toBe(MANIFEST_PLAYABLE.length)
@@ -166,13 +172,14 @@ describe('corpus round-trip: an exported variant is the same game', () => {
       const replayed = (text) => consumed(resolveVariantSync(family, slug, (f, s) => (f === family && s === slug ? text : read(f, s))), family)
       const template = () => stateFromTemplate(annotateVariant(resolveVariantSync(family, slug, read), read(family, 'rulebook'), read(family, slug)), family, slug)
 
-      const imported = resolveImported(parseFrontmatter(read(family, slug)))
+      const familyEngine = parseFrontmatter(read(family, 'rulebook')).meta?.engine || null
+      const imported = resolveImported(parseFrontmatter(read(family, slug)), familyEngine)
       expect(replayed(serializeFrontmatter(frontmatterFromState(imported)))).toEqual(original)
       expect(replayed(serializeFrontmatter(frontmatterFromState(template())))).toEqual(original)
       expect(consumed(buildResolvedFromState(template()), family)).toEqual(original)
 
       const built = (state) => { state.source = null; return state }
-      expect(replayed(serializeFrontmatter(frontmatterFromState(built(resolveImported(parseFrontmatter(read(family, slug)))))))).toEqual(original)
+      expect(replayed(serializeFrontmatter(frontmatterFromState(built(resolveImported(parseFrontmatter(read(family, slug)), familyEngine)))))).toEqual(original)
       expect(consumed(buildResolvedFromState(built(template())), family)).toEqual(original)
     })
   }

@@ -170,6 +170,13 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 
 ## Changelog
 
+#### 2026-12-04
+- The create page builds card, tile and dice games. A game played at a table loads without the board editor: the canvas shows the opening deal as the first seat sees it, the seat count offers what the game's deal allows, and "Try in Play" plays the draft at the card table. All 314 playable variants are now creatable
+- Trick-taking, climbing and patience games have controls for their rules (trumps, the target, combinations, building, free cells and the rest), each declared beside the code that reads it. Every other setting stays editable as YAML
+- A new table game starts from a family and a shape of play, taking its settings from a game the family already plays in that shape
+- An imported file is read against its family's rulebook, so a game that inherits its seats (a dominoes game's south and north) shows them instead of white and black
+- A grid can name its own files. Tamerlane's board reads Murray's a–k between its citadels, x9 and y2, on the board, in the move log, in FEN and on the create page; the Tali'a has a two-faced glyph of its own
+
 #### 2026-10-22
 - Embeds take `labels=0` for a bare board that fills its frame: no coordinates, no margin kept for them, no board padding
 - Embeds honour the `pieces` URL parameter: the requested piece set was dropped because the Pieces menu stays empty until the gallery loads

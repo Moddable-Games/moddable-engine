@@ -35,13 +35,16 @@ function readSetting(text) {
 }
 
 // `onChange(block, key, value)` sets a setting; `value === undefined` removes it.
-export function buildExtrasPanel(container, { extra, family, familyLabel, configKeys, controlledKeys }, onChange) {
+// `ownedKeys` are plugin keys a control above reads and writes in place (a
+// card game's shape settings), so they are neither listed nor suggested here.
+export function buildExtrasPanel(container, { extra, family, familyLabel, configKeys, controlledKeys, ownedKeys }, onChange) {
   container.innerHTML = ''
   const reads = new Set(configKeys || [])
-  const controlled = new Set(controlledKeys || [])
+  const owned = new Set(ownedKeys || [])
+  const controlled = new Set([...(controlledKeys || []), ...owned])
 
   for (const section of EXTRA_SECTIONS) {
-    const entries = Object.entries(extra?.[section.block] || {})
+    const entries = Object.entries(extra?.[section.block] || {}).filter(([key]) => section.block !== 'plugin' || !owned.has(key))
     const suggestions = section.block === 'plugin'
       ? [...reads].filter(k => !controlled.has(k) && !(k in (extra?.plugin || {}))).sort()
       : []
