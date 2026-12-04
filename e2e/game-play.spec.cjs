@@ -70,11 +70,12 @@ test.describe('game-play surface — browser assertions', () => {
 
     // Switch to Capablanca: fewer sets (needs A and C pieces)
     const variantSelect = page.locator('.game-play-sidebar--left .control-group', { has: page.locator('.control-label', { hasText: 'Variant' }) }).locator('select')
+    // The picker asks the renderer which sets draw the variant, which fetches
+    // set manifests: over a real network that takes longer than locally.
     await variantSelect.selectOption('capablanca')
-    await page.waitForTimeout(500)
+    await expect.poll(() => piecesSelect.locator('option').count(), { timeout: 10000 }).toBeLessThan(standardCount)
 
     const capCount = await piecesSelect.locator('option').count()
-    expect(capCount).toBeLessThan(standardCount)
     expect(capCount).toBeGreaterThan(1)
 
     // Select a Capablanca-compatible set
@@ -103,21 +104,20 @@ test.describe('game-play surface — browser assertions', () => {
     await page.waitForSelector('.game-play-sidebar--left select', { timeout: 15000 })
 
     const variantSelect = page.locator('.game-play-sidebar--left .control-group', { has: page.locator('.control-label', { hasText: 'Variant' }) }).locator('select')
-    await variantSelect.selectOption('sittuyin')
-    await page.waitForTimeout(500)
-
     await openAppearance(page)
     const piecesLabel = page.locator('.control-group', { has: page.locator('.control-label', { hasText: 'Pieces' }) })
     const piecesSelect = piecesLabel.locator('select')
-    const sittuyinCount = await piecesSelect.locator('option').count()
-
-    // Sittuyin needs khon (F) and ferz-like pieces that standard-only sets lack
-    // So it must have fewer options than standard chess
-    await variantSelect.selectOption('standard')
-    await page.waitForTimeout(500)
     const standardCount = await piecesSelect.locator('option').count()
 
-    expect(sittuyinCount).toBeLessThan(standardCount)
+    // Sittuyin needs khon (F) and ferz-like pieces that standard-only sets
+    // lack, so it offers fewer sets. The list narrows once the set manifests
+    // arrive, which over a real network takes longer than locally.
+    await variantSelect.selectOption('sittuyin')
+    await expect.poll(() => piecesSelect.locator('option').count(), { timeout: 10000 }).toBeLessThan(standardCount)
+
+    // Back on standard, the full list returns.
+    await variantSelect.selectOption('standard')
+    await expect.poll(() => piecesSelect.locator('option').count(), { timeout: 10000 }).toBe(standardCount)
   })
 
   test('flip/chess: white pawn row moves from bottom to top, no glyph rotation', async ({ page }) => {
