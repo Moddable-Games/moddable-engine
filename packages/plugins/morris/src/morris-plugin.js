@@ -5,7 +5,7 @@ export const CONFIG_KEYS = new Set([
   'diagonals', 'flying', 'flyingAt', 'fullBoardRemovesLast',
   'interleavedPlacement', 'loseAt', 'midpoints', 'millProtection',
   'millRemovesDuringPlacement', 'movement', 'piecesPerPlayer', 'playerCount',
-  'rings', 'setup', 'winOnMill',
+  'quietDraw', 'repetitionDraw', 'rings', 'setup', 'winOnMill',
 ])
 
 const VOCABULARY = { man: { symbols: { 0: 'w', 1: 'b' } } }
@@ -40,6 +40,12 @@ export function createMorrisPlugin(variantConfig = {}, context = {}) {
     // next player has nowhere to go. Its rules cover this: the player who
     // placed last gives up the piece they just placed.
     fullBoardRemovesLast: false,
+    // Draws, off unless a variant declares them. Morabaraba has both:
+    //   repetitionDraw: 5                  a position, same side to move, seen five times
+    //   quietDraw: { pieces: 3, moves: 10 } either side down to three, and ten
+    //                                        moves EACH with no piece taken
+    repetitionDraw: null,
+    quietDraw: null,
   }
 
   const config = { ...defaults, ...variantConfig }
@@ -234,31 +240,61 @@ export function createMorrisPlugin(variantConfig = {}, context = {}) {
       const removed = [...slice.removed]
       if (move.action === 'place') placed[player]++
       if (move.remove) { points[move.remove] = null; removed[1 - player]++ }
-      return { ...slice, board: points, placed, removed, lastMill: move.remove ? move.remove : null, lastPlaced: move.action === 'place' ? move.to : slice.lastPlaced }
+      const next = { ...slice, board: points, placed, removed, lastMill: move.remove ? move.remove : null, lastPlaced: move.action === 'place' ? move.to : slice.lastPlaced }
+      return withDrawCounts(next, slice, move, player)
     },
 
     checkWin(slice, full) {
       const player = currentPlayer(full)
-
-      // Three men's morris ends the moment a line exists, rather than removing.
-      if (config.winOnMill) {
-        for (let p = 0; p < 2; p++) if (millsHeldBy(slice.board, p).length > 0) return p
-      }
-
-      // Reduced below the floor, but only once your pieces are all on the board.
-      for (let p = 0; p < 2; p++) {
-        if (slice.placed[p] < config.piecesPerPlayer) continue
-        if (piecesOf(slice, p).length <= config.loseAt) return 1 - p
-      }
-
-      // Or stalemated: no legal move loses. A full shax board is not a
-      // stalemate - the forfeit rule frees a point and play continues.
-      if (movesFor(slice, player).length === 0) {
-        if (config.fullBoardRemovesLast && slice.lastPlaced && boardIsFull(slice)) return null
-        return 1 - player
-      }
+      const decided = decisiveResult(slice, player)
+      if (decided !== null) return decided
+      if (config.repetitionDraw && slice._repeats >= config.repetitionDraw) return 'draw'
+      if (config.quietDraw && slice._quiet >= config.quietDraw.moves * 2) return 'draw'
       return null
     },
+  }
+
+  // What the draw rules count, carried on the slice so a search and a replay
+  // see the same numbers. `_seen` tallies each position with the side to move
+  // after it; `_repeats` is how often the latest one has now occurred.
+  // `_quiet` counts single moves since a piece was last taken, while either
+  // side is down to the declared few; any capture sets it back to nought.
+  function withDrawCounts(next, before, move, player) {
+    const out = next
+    if (config.repetitionDraw) {
+      const key = `${1 - player}|${next.placed.join(',')}|${(next._nodes || Object.keys(next.board)).map(n => next.board[n] ?? '.').join('')}`
+      const seen = { ...(before._seen || {}) }
+      seen[key] = (seen[key] || 0) + 1
+      out._seen = seen
+      out._repeats = seen[key]
+    }
+    if (config.quietDraw) {
+      const few = [0, 1].some(p => next.placed[p] >= config.piecesPerPlayer && piecesOf(next, p).length <= config.quietDraw.pieces)
+      out._quiet = !few || move.remove ? 0 : (before._quiet || 0) + 1
+    }
+    return out
+  }
+
+  // Wins and losses, decided before any draw is asked about.
+  function decisiveResult(slice, player) {
+    // Three men's morris ends the moment a line exists, rather than removing.
+    if (config.winOnMill) {
+      for (let p = 0; p < 2; p++) if (millsHeldBy(slice.board, p).length > 0) return p
+    }
+
+    // Reduced below the floor, but only once your pieces are all on the board.
+    for (let p = 0; p < 2; p++) {
+      if (slice.placed[p] < config.piecesPerPlayer) continue
+      if (piecesOf(slice, p).length <= config.loseAt) return 1 - p
+    }
+
+    // Or stalemated: no legal move loses. A full shax board is not a
+    // stalemate - the forfeit rule frees a point and play continues.
+    if (movesFor(slice, player).length === 0) {
+      if (config.fullBoardRemovesLast && slice.lastPlaced && boardIsFull(slice)) return null
+      return 1 - player
+    }
+    return null
   }
 }
 

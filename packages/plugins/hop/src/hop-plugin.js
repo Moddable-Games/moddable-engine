@@ -29,6 +29,11 @@ export const CONFIG_KEYS = new Set([
 //                  hops: any (over any piece, nothing taken), capture (over an
 //                    enemy only, which is taken; a chain never jumps a piece
 //                    twice), or none
+//                  huffable: true - a piece of this seat that could have
+//                    captured and did not may be removed by the next seat at
+//                    the start of its turn, which it then plays as usual
+//                    (Asalto: "the rebel player can point out the missed
+//                    capture and remove the officer that failed to make it")
 //   noMovesLoses a side with no move on its turn has lost (the Officers,
 //                hemmed in)
 //   fewerThan    per seat, the number of pieces below which that seat has
@@ -240,9 +245,34 @@ export function createHopPlugin(variantConfig = {}, context = {}) {
     return moves
   }
 
+  // A huff is free and optional: each move is offered as it is and once for
+  // every piece that may be huffed, so the player is asked which, or none.
   function legalMoves(slice) {
     if (!slice || slice.winner !== null) return []
-    return movesFor(slice, slice.toMove)
+    const moves = movesFor(slice, slice.toMove)
+    const huffs = (slice.huffable || []).filter(cell => slice.board[cell])
+    if (!huffs.length) return moves
+    const out = []
+    for (const move of moves) {
+      out.push(move)
+      for (const cell of huffs) {
+        // The huffed piece is gone before the move is played, so a move that
+        // needed it there (a hop over it) is not offered with that huff.
+        const lifted = { ...slice, board: { ...slice.board } }
+        delete lifted.board[cell]
+        if (movesFor(lifted, slice.toMove).some(m => sameMove(m, move) && sameMove(move, m))) out.push({ ...move, huff: cell })
+      }
+    }
+    return out
+  }
+
+  // The pieces of `seat` that could capture on this board.
+  function couldCapture(board, seat) {
+    const out = []
+    for (const [key, piece] of Object.entries(board)) {
+      if (piece && piece.owner === seat && captureChains(board, cellKey(key), seat).length) out.push(cellKey(key))
+    }
+    return out
   }
 
   let numericCells = true
@@ -261,12 +291,17 @@ export function createHopPlugin(variantConfig = {}, context = {}) {
 
   function play(move, slice) {
     const board = { ...slice.board }
+    if (move.huff !== undefined) delete board[move.huff]
+    // Who failed to capture, judged on the board the move was made from.
+    const missed = seatRules(slice.toMove).huffable && !(move.captures && move.captures.length)
+      ? couldCapture(board, slice.toMove).map(cell => (cell === move.from ? move.to : cell))
+      : []
     board[move.to] = board[move.from]
     delete board[move.from]
     for (const cell of move.captures || []) delete board[cell]
     const seat = slice.toMove
     const lastBySeat = { ...(slice.lastBySeat || {}), [seat]: { from: move.from, to: move.to } }
-    const next = { ...slice, board, toMove: (seat + 1) % seats, winner: null, lastMove: move, lastBySeat }
+    const next = { ...slice, board, toMove: (seat + 1) % seats, winner: null, lastMove: move, lastBySeat, huffable: missed }
     if (filled(board, seat)) return { ...next, winner: seat }
     // A seat reduced below its threshold has lost; with two seats, the other
     // has won.
@@ -387,6 +422,7 @@ export function createHopPlugin(variantConfig = {}, context = {}) {
   // Two moves from and to the same cells differ only in what they capture.
   function sameMove(a, b) {
     if (a.from !== b.from || a.to !== b.to) return false
+    if ((a.huff ?? null) !== (b.huff ?? null)) return false
     if (!b.captures) return true
     return (a.captures || []).join(',') === b.captures.join(',')
   }

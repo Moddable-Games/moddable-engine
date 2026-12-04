@@ -519,7 +519,8 @@
             "seats": [
               {
                 "steps": "all",
-                "hops": "capture"
+                "hops": "capture",
+                "huffable": true
               },
               {
                 "steps": {

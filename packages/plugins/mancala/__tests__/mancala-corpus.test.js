@@ -53,18 +53,28 @@ describe('mancala corpus', () => {
     const opening = count()
     expect(opening).toBeGreaterThan(0)
 
+    // A game played in rounds (congkak) ends only when one side cannot refill
+    // a hole, or concedes: two evenly matched players can go on for ever, and
+    // this fixed picker is two evenly matched players. What must not stall
+    // there is the round, so the bound is on each round: three of them close
+    // within it.
+    const round = () => game.getState().slice.round || 1
     let plies = 0
-    for (; plies < 600; plies++) {
+    let sinceRound = 0
+    for (; sinceRound < 600; plies++, sinceRound++) {
       const moves = game.getLegalMoves()
       if (!moves.length) break
+      const before = round()
       game.applyMove(moves[plies % moves.length])
       expect(count()).toBe(opening)
       const outcome = game.checkWin()
       if (outcome !== null && outcome !== undefined) break
+      if (round() !== before) sinceRound = 0
+      if (round() > 3) break
     }
 
     // A game that never ends is as much a defect as one that loses seeds.
-    expect(plies).toBeLessThan(600)
+    expect(sinceRound).toBeLessThan(600)
   })
 
   it.each(CONFIGURED)('%s: offers a legal move from the declared start', (slug) => {

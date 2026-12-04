@@ -6,7 +6,7 @@ export const CONFIG_KEYS = new Set([
   'bonusTurnOnStore', 'captureChainBackwards', 'captureCounts', 'captureRule',
   'chooseDirection', 'cols', 'feedingObligation', 'grandSlamProhibited', 'hasStores',
   'namuaReserve', 'pitsPerSide', 'sowFromOrigin', 'tuzduk',
-  'playerCount', 'relay', 'rowsPerSide', 'setup', 'skipOpponentStore', 'skipOriginOnWrap',
+  'playerCount', 'relay', 'rounds', 'rowsPerSide', 'setup', 'skipOpponentStore', 'skipOriginOnWrap',
   'sowIntoOwnStore', 'stores', 'winBy',
 ])
 
@@ -38,6 +38,13 @@ export function createMancalaPlugin(variantConfig = {}, context = {}) {
     grandSlamProhibited: false,
     feedingObligation: false,
     winBy: 'most',
+    // Rounds (congkak): { fill: n }. A round ends when one side's holes are
+    // empty; each side banks what is left on its own side, then refills its
+    // holes from its store, n to a hole, starting with the hole beside its
+    // store. A hole it cannot fill is burnt: sowing passes it by for the whole
+    // round. The loser of the round, the side with fewer seeds, starts the
+    // next. A side that cannot fill even one hole has lost the game.
+    rounds: null,
   }
 
   const config = { ...defaults, ...variantConfig }
@@ -155,7 +162,7 @@ export function createMancalaPlugin(variantConfig = {}, context = {}) {
 
   // One sow, including any relay laps. Returns the resulting cells, the index
   // the final seed landed in, and whether the sow ended in the sower's store.
-  function sow(cells, from, player) {
+  function sow(cells, from, player, burnt = null) {
     const out = [...cells]
     const circuit = circuitFor(player)
     let origin = from
@@ -176,6 +183,7 @@ export function createMancalaPlugin(variantConfig = {}, context = {}) {
         pos = (pos + 1) % circuit.length
         const target = circuit[pos]
         if (config.skipOriginOnWrap && target === origin) continue
+        if (burnt && burnt.includes(target)) continue
         out[target]++
         seeds--
         landed = target
@@ -326,12 +334,12 @@ export function createMancalaPlugin(variantConfig = {}, context = {}) {
     return { cells: out, landed, captured }
   }
 
-  function resolveMove(cells, from, player, direction, tuzduks = null) {
+  function resolveMove(cells, from, player, direction, tuzduks = null, burnt = null) {
     if (config.captureRule === 'oppositeInnerRow') {
       const result = sowBao(cells, from, player, direction)
       return { cells: result.cells, landed: result.landed, captured: result.captured, endedInOwnStore: false }
     }
-    const sown = sow(cells, from, player)
+    const sown = sow(cells, from, player, burnt)
     if (config.tuzduk) return withTuzduk(sown, player, tuzduks || [null, null])
     const after = applyCapture(sown.cells, sown.landed, player)
     return { cells: after.cells, landed: sown.landed, captured: after.captured, endedInOwnStore: sown.endedInOwnStore }
@@ -420,25 +428,73 @@ export function createMancalaPlugin(variantConfig = {}, context = {}) {
     return capturing.length ? capturing : out
   }
 
-  function legalMoves(cells, player) {
+  function legalMoves(cells, player, burnt = null) {
     let moves = rawMoves(cells, player)
     if (!moves.length) return moves
     const opponent = 1 - player
 
     if (config.feedingObligation && seedsOnSide(cells, opponent) === 0) {
-      const feeding = moves.filter(m => seedsOnSide(resolveMove(cells, m.pit, player).cells, opponent) > 0)
+      const feeding = moves.filter(m => seedsOnSide(resolveMove(cells, m.pit, player, undefined, null, burnt).cells, opponent) > 0)
       if (feeding.length) moves = feeding
     }
 
     if (config.grandSlamProhibited) {
       const notSlam = moves.filter(m => {
-        const after = resolveMove(cells, m.pit, player)
+        const after = resolveMove(cells, m.pit, player, undefined, null, burnt)
         return !(after.captured > 0 && seedsOnSide(after.cells, opponent) === 0)
       })
       if (notSlam.length) moves = notSlam
     }
 
     return moves
+  }
+
+  // --- rounds ---------------------------------------------------------------------
+
+  const roundOver = (cells) => seedsOnSide(cells, 0) === 0 || seedsOnSide(cells, 1) === 0
+
+  // One side's holes in the order they are refilled: the hole beside its own
+  // store first. Sowing runs along a side towards its store, so that is the
+  // side's last hole, and the fill runs back from there.
+  function fillOrder(player) {
+    const out = []
+    for (let i = (player + 1) * pitsPerSide - 1; i >= player * pitsPerSide; i--) out.push(i)
+    return out
+  }
+
+  // After a move: if a side is empty, close the round and set up the next.
+  function withRounds(next) {
+    if (!roundOver(next.board)) return { ...next, leads: null }
+    const fill = config.rounds.fill
+    const cells = [...next.board]
+    // "The remaining seeds are awarded to their opponent": the side that still
+    // has seeds banks them.
+    for (const p of [0, 1]) {
+      for (let i = p * pitsPerSide; i < (p + 1) * pitsPerSide; i++) {
+        cells[storeIndex(p)] += cells[i]
+        cells[i] = 0
+      }
+    }
+    const banked = [cells[storeIndex(0)], cells[storeIndex(1)]]
+    const burnt = []
+    for (const p of [0, 1]) {
+      for (const pit of fillOrder(p)) {
+        if (cells[storeIndex(p)] >= fill) {
+          cells[pit] = fill
+          cells[storeIndex(p)] -= fill
+        } else {
+          burnt.push(pit)
+        }
+      }
+    }
+    const round = (next.round || 1) + 1
+    for (const p of [0, 1]) {
+      if (fillOrder(p).every(pit => burnt.includes(pit))) {
+        return { ...next, board: cells, burnt, round, leads: null, winner: 1 - p }
+      }
+    }
+    const leads = banked[0] === banked[1] ? null : (banked[0] < banked[1] ? 0 : 1)
+    return { ...next, board: cells, burnt, round, leads }
   }
 
   function finalScores(cells, held = [0, 0]) {
@@ -492,7 +548,7 @@ export function createMancalaPlugin(variantConfig = {}, context = {}) {
       }
       if (move.action !== 'sow') return false
       if (!Number.isInteger(move.pit)) return false
-      return legalMoves(slice.board, player).some(m => m.pit === move.pit)
+      return legalMoves(slice.board, player, slice.burnt).some(m => m.pit === move.pit)
     },
 
     applyMove(move, slice, full) {
@@ -505,7 +561,7 @@ export function createMancalaPlugin(variantConfig = {}, context = {}) {
         reserve = (slice.reserve || [0, 0]).slice()
         reserve[player]--
       }
-      const result = resolveMove(board, move.pit, player, move.direction, slice.tuzduks)
+      const result = resolveMove(board, move.pit, player, move.direction, slice.tuzduks, slice.burnt)
       const held = [...(slice.held || [0, 0])]
       // Bao's captures are not taken off the board: they go into the kichwa and
       // are sown on from there, which is why it can go on for hundreds of plies.
@@ -514,13 +570,14 @@ export function createMancalaPlugin(variantConfig = {}, context = {}) {
       const next = { ...slice, board: result.cells, held, lastLanded: result.landed, lastCaptured: result.captured }
       if (reserve) next.reserve = reserve
       if (result.tuzduks) next.tuzduks = result.tuzduks
+      if (config.rounds) return withRounds(next)
       return next
     },
 
     getLegalMoves(slice, full) {
       const player = currentPlayer(full)
       if (config.captureRule === 'oppositeInnerRow') return baoMoves(slice, player)
-      return legalMoves(slice.board, player)
+      return legalMoves(slice.board, player, slice.burnt)
     },
 
     // A bonus turn is the turn system's business, not the move's, so it is
@@ -528,12 +585,25 @@ export function createMancalaPlugin(variantConfig = {}, context = {}) {
     continuesTurn(move, slice, full) {
       if (!config.bonusTurnOnStore) return false
       const player = currentPlayer(full)
-      return resolveMove(slice.board, move.pit, player).endedInOwnStore
+      const result = resolveMove(slice.board, move.pit, player, undefined, null, slice.burnt)
+      // A sow that ends the round hands the next turn to the round's loser.
+      if (config.rounds && roundOver(result.cells)) return false
+      return result.endedInOwnStore
+    },
+
+    // Who starts a new round: its loser. Null on every other move.
+    turnEffects(slice) {
+      if (!config.rounds || slice.leads === null || slice.leads === undefined) return null
+      return { next: slice.leads }
     },
 
     checkWin(slice, full) {
       const cells = slice.board
       const player = currentPlayer(full)
+
+      // Played in rounds, an empty side ends the round, not the game; the game
+      // is over only when a side could not refill a single hole.
+      if (config.rounds) return slice.winner ?? null
 
       // "The game ends when a player is left without seeds in his or her inner
       // row, or when he or she cannot move anymore. In both cases, this player
