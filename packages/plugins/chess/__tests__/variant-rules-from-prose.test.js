@@ -1397,3 +1397,154 @@ describe('Chaturaji', () => {
     expect(g.getState().slice._points[0]).toBe(6)
   })
 })
+
+// Tamerlane (engine#217): Shatranj al-Kabir in H. J. R. Murray, A History of
+// Chess (1913), pp. 344-5, arranged as RAS (1). Files a-k are columns 1-11;
+// White's citadel is to the right of k2, Black's to the left of a9.
+describe('Tamerlane', () => {
+  const COLS = 13
+  const at = (s) => {
+    if (s === 'citW') return 8 * COLS + 12
+    if (s === 'citB') return 1 * COLS + 0
+    return (10 - Number(s.slice(1))) * COLS + (s.charCodeAt(0) - 96)
+  }
+  const position = (pieces) => {
+    const grid = Array.from({ length: 10 }, () => new Array(COLS).fill(null))
+    for (const [sq, sym] of Object.entries(pieces)) {
+      if (!sym) continue
+      const i = at(sq)
+      grid[Math.floor(i / COLS)][i % COLS] = sym
+    }
+    return grid.map(row => {
+      const out = []
+      let run = 0
+      for (const p of row) {
+        if (p) { if (run) out.push(run); run = 0; out.push(p) } else run++
+      }
+      if (run) out.push(run)
+      return out.join(',')
+    }).join('/')
+  }
+  const piece = (g, sq) => g.getState().slice.board[at(sq)]
+  const movesFrom = (g, sq) => g.getLegalMoves().filter(m => m.from === at(sq))
+  const play = (g, from, to, extra = {}) => {
+    const m = g.getLegalMoves().find(m => m.from === at(from) && m.to === at(to) &&
+      Object.entries(extra).every(([k, v]) => m[k] === v))
+    expect(m).toBeDefined()
+    g.applyMove(m)
+  }
+  const kings = { f2: 'K', f9: 'k' }
+
+  it('RAS (1): "Kf2, Qe2, Wg2 ... PPa3 ... KPf3"; "The opponent\'s men are arranged precisely similarly from his point of view, e.g. PPk8"', () => {
+    const g = game('tamerlane')
+    const t = (sq) => [piece(g, sq)?.type, piece(g, sq)?.owner]
+    expect(t('f2')).toEqual(['king', 0])
+    expect(t('e2')).toEqual(['fers', 0])
+    expect(t('g2')).toEqual(['wazir', 0])
+    expect(t('a1')).toEqual(['elephant', 0])
+    expect(t('e1')).toEqual(['dabbaba', 0])
+    expect(t('a3')).toEqual(['pawn_pawns', 0])
+    expect(t('f3')).toEqual(['pawn_king', 0])
+    expect(t('k3')).toEqual(['pawn_rook', 0])
+    // Black turned round: its Firzan on g9 and Wazir on e9.
+    expect(t('f9')).toEqual(['king', 1])
+    expect(t('g9')).toEqual(['fers', 1])
+    expect(t('e9')).toEqual(['wazir', 1])
+    expect(t('k8')).toEqual(['pawn_pawns', 1])
+    expect(t('j8')).toEqual(['pawn_dabbaba', 1])
+    expect(piece(g, 'citW')).toBe(null)
+    expect(piece(g, 'citB')).toBe(null)
+  })
+
+  it('"their promotion was restricted to the rank with which they were associated by name"; the King\'s Pawn becomes the Prince', () => {
+    const g = game('tamerlane', position({ ...kings, c9: 'RP', h9: 'KP' }))
+    expect(movesFrom(g, 'c9').map(m => m.promotion)).toEqual(['rook'])
+    expect(movesFrom(g, 'h9').map(m => m.promotion)).toEqual(['prince'])
+  })
+
+  it('the Pawns\' Pawn "remained there as a dummy Pawn, immune from capture"', () => {
+    const g = game('tamerlane', position({ ...kings, b9: 'PP', c4: 'r' }))
+    play(g, 'b9', 'b10')
+    expect(piece(g, 'b10')).toMatchObject({ type: 'pawn_pawns', owner: 0, dummy: true })
+    // Black's Rook cannot take it.
+    const h = game('tamerlane', position({ ...kings, b10: 'PP', b4: 'r' }))
+    const board = h.getState().slice.board.slice()
+    board[at('b10')] = { ...board[at('b10')], dummy: true }
+    h.loadState({ slice: { ...h.getState().slice, board }, players: { currentIndex: 1 } })
+    expect(movesFrom(h, 'b4').some(m => m.to === at('b10'))).toBe(false)
+  })
+
+  it('"to fork two of the opponent\'s pieces ... if this square was occupied by any piece whatever of either colour he could remove it"', () => {
+    const g = game('tamerlane', position({ ...kings, b10: 'PP', c6: 'n', e6: 'r', d5: 'N' }))
+    const board = g.getState().slice.board.slice()
+    board[at('b10')] = { ...board[at('b10')], dummy: true }
+    g.loadState({ slice: { ...g.getState().slice, board }, players: { currentIndex: 0 } })
+    const places = g.getLegalMoves().filter(m => m.place)
+    // d5 attacks c6 and e6; White's own Knight there is removed. b5 attacks
+    // only the Knight on c6, which has a retreat.
+    expect(places.map(m => m.to)).toContain(at('d5'))
+    expect(places.map(m => m.to)).not.toContain(at('b5'))
+    // "or to attack a piece which had no retreat open": Black's Elephant on
+    // a10 has one leap, to c8, and its own Pawn stands there.
+    const h = game('tamerlane', position({ ...kings, k10: 'PP', a10: 'e', c8: 'p' }))
+    const hb = h.getState().slice.board.slice()
+    hb[at('k10')] = { ...hb[at('k10')], dummy: true }
+    h.loadState({ slice: { ...h.getState().slice, board: hb }, players: { currentIndex: 0 } })
+    expect(h.getLegalMoves().filter(m => m.place).map(m => m.to)).toContain(at('b9'))
+    play(g, 'b10', 'd5', { place: true })
+    expect(piece(g, 'd5')).toMatchObject({ type: 'pawn_pawns', owner: 0, stage: 2 })
+    expect(piece(g, 'd5').dummy).toBeUndefined()
+    expect(piece(g, 'b10')).toBe(null)
+  })
+
+  it('"He now became King\'s Pawn, and was placed upon that Pawn\'s original square"; then "Shah masnu\'a", and "The original KP became Shahzada"', () => {
+    const g = game('tamerlane', position({ ...kings, d9: 'PP', g5: 'KP' }))
+    const board = g.getState().slice.board.slice()
+    board[at('d9')] = { ...board[at('d9')], stage: 2 }
+    g.loadState({ slice: { ...g.getState().slice, board }, players: { currentIndex: 0 } })
+    play(g, 'd9', 'd10')
+    expect(piece(g, 'd10')).toBe(null)
+    expect(piece(g, 'f3')).toMatchObject({ type: 'pawn_king', owner: 0, stage: 3 })
+    const h = game('tamerlane', position({ ...kings, d9: 'KP', g5: 'KP' }))
+    const b2 = h.getState().slice.board.slice()
+    b2[at('d9')] = { ...b2[at('d9')], stage: 3 }
+    h.loadState({ slice: { ...h.getState().slice, board: b2 }, players: { currentIndex: 0 } })
+    play(h, 'd9', 'd10', { promotion: 'adventitious' })
+    expect(piece(h, 'd10')).toMatchObject({ type: 'adventitious', owner: 0 })
+    expect(piece(h, 'g5')).toMatchObject({ type: 'prince', owner: 0 })
+  })
+
+  it('"he could (once only) change places with another of his pieces when so checked"', () => {
+    const g = game('tamerlane', position({ j1: 'K', b3: 'R', f9: 'k', h6: 'r', a10: 'e' }))
+    play(g, 'b3', 'b9')
+    const swaps = g.getLegalMoves().filter(m => m.swap)
+    expect(swaps.map(m => m.to)).toContain(at('h6'))
+    play(g, 'f9', 'h6', { swap: true })
+    expect(piece(g, 'h6')).toMatchObject({ type: 'king', owner: 1 })
+    expect(piece(g, 'f9')).toMatchObject({ type: 'rook', owner: 1 })
+    // Checked again: once only.
+    play(g, 'b9', 'b6')
+    expect(g.getLegalMoves().length).toBeGreaterThan(0)
+    expect(g.getLegalMoves().some(m => m.swap)).toBe(false)
+  })
+
+  it('"or staled": a stalemated King may change places; with none to make, stalemate loses', () => {
+    // Black's King on a10 has no square; its Pawn on a5 is blocked.
+    const g = game('tamerlane', position({ f2: 'K', b6: 'R', h3: 'R', a10: 'k', a5: 'p', a4: 'P' }))
+    play(g, 'h3', 'h9')
+    expect(g.checkWin()).toBe(null)
+    expect(g.getLegalMoves().map(m => [m.from, m.to, !!m.swap])).toEqual([[at('a10'), at('a5'), true]])
+    // "The player who found himself in this predicament was held to have lost".
+    const h = game('tamerlane', position({ f2: 'K', b6: 'R', h3: 'R', a10: 'k' }))
+    play(h, 'h3', 'h9')
+    expect(h.checkWin()).toBe(0)
+  })
+
+  it('"if a player could reach the citadel in his opponent\'s half of the board the game was drawn, unless that square were occupied by the shah masnu\'a"', () => {
+    const g = game('tamerlane', position({ a9: 'K', h4: 'k' }))
+    play(g, 'a9', 'citB')
+    expect(g.checkWin()).toBe('draw')
+    const h = game('tamerlane', position({ a9: 'K', h4: 'k', citB: 'a' }))
+    expect(movesFrom(h, 'a9').some(m => m.to === at('citB'))).toBe(false)
+  })
+})

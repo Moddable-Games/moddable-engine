@@ -8,7 +8,7 @@ export const CONFIG_KEYS = new Set([
   'actions', 'advancement', 'afterMove', 'alsoRoyal', 'bareKing', 'capturesTo', 'castling', 'checkThreshold', 'cols', 'demotionMap', 'doubleStep',
   'gating', 'initialHands', 'matedArmy',
   'dropFirst', 'dropMayNotCheck', 'dropRegion', 'dropRegions', 'dropZone', 'drops', 'custodial', 'dropsCompulsory', 'dropsFor', 'enPassant', 'hexPawnConfig', 'initState', 'moveApply', 'moveFilter', 'noCheck',
-  'dropNoDoubled', 'repetition', 'antiRoyal', 'pull', 'captureBy', 'kingFirstLeap', 'enPassantAlso', 'teamRoyal', 'enPassantLasts', 'hostage', 'throws', 'captureValues', 'victories', 'fileMasterPromotion', 'squareCapture', 'arrangement',
+  'dropNoDoubled', 'repetition', 'antiRoyal', 'pull', 'captureBy', 'kingFirstLeap', 'enPassantAlso', 'teamRoyal', 'enPassantLasts', 'hostage', 'throws', 'captureValues', 'victories', 'fileMasterPromotion', 'squareCapture', 'arrangement', 'pawnOfPawns', 'kingSwap', 'citadels',
   'onTurnEnd', 'pawnCaptureDirections', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
   'castlingFree', 'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'flip', 'kingLeap', 'mateRequires', 'initialSteps', 'loseWithout', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
@@ -441,10 +441,170 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return has < startedWith ? [master.piece.type] : []
   }
 
+  // --- Tamerlane's Pawns' Pawn, King's swap and citadels ---------------------
+  // Shatranj al-Kabir, after Murray, A History of Chess (1913), pp. 344-5.
+  //
+  // `pawnOfPawns` names a pawn promoted three times:
+  //     pawnOfPawns: { piece: pawn_pawns, becomes: pawn_king, finally: adventitious, others: prince }
+  //   1. "On reaching the end of the board he remained there as a 'dummy
+  //      Pawn', immune from capture", until placed (a move with `place`) where
+  //      as a pawn he attacks two enemy pieces, or one with no move of its own,
+  //      removing whatever stood there.
+  //   2. Advancing again to the end, he "became King's Pawn, and was placed
+  //      upon that Pawn's original square" (the move carries `relocate`).
+  //   3. At the end once more he becomes `finally`, and every pawn of the
+  //      `becomes` type that did not start as the Pawns' Pawn becomes `others`.
+  // The stage is kept on the piece: `dummy: true`, then `stage: 2`, `stage: 3`.
+  const pawnOfPawns = config.pawnOfPawns || null
+
+  function homeOf(type, owner) {
+    const found = originsOf(owner).find(o => o.piece.type === type)
+    return found ? found.pos : null
+  }
+
+  // True when the arrival was settled here.
+  function pawnOfPawnsArrival(moves, move, arriving, slice) {
+    if (arriving.type === pawnOfPawns.piece) {
+      if (!arriving.stage) { moves.push({ ...move, dummy: true }); return true }
+      const home = homeOf(pawnOfPawns.becomes, arriving.owner)
+      if (home === null || (getCell(slice.board, home) && home !== move.from)) return true
+      moves.push({ ...move, promotion: pawnOfPawns.becomes, relocate: home })
+      return true
+    }
+    if (arriving.type === pawnOfPawns.becomes && arriving.stage === 3) {
+      moves.push({ ...move, promotion: pawnOfPawns.finally })
+      return true
+    }
+    return false
+  }
+
+  // Where a dummy may be placed: a square from which a pawn of its side
+  // attacks two enemy pieces, or one that has no move of its own. No King is
+  // removed to make room.
+  function dummyPlacements(slice, playerIdx) {
+    if (!pawnOfPawns || !pawnConfig) return []
+    const out = []
+    for (const from of allPositions()) {
+      const dummy = getCell(slice.board, from)
+      if (!dummy || !dummy.dummy || dummy.owner !== playerIdx) continue
+      const seat = pawnSeatOf(dummy, dummy.owner)
+      for (const to of allPositions()) {
+        if (to === from) continue
+        if (topology.isBlocker && topology.isBlocker(to)) continue
+        const there = getCell(slice.board, to)
+        if (there && isRoyal(there.type, there.owner)) continue
+        if (pawnConfig.promotionCells[seat].has(to)) continue
+        const board = cloneBoard(slice.board)
+        setCell(board, from, null)
+        setCell(board, to, { ...dummy })
+        const placed = { ...slice, board }
+        const attacked = (pawnConfig.captureDirections[seat] || [])
+          .map(dir => topology.step(to, dir))
+          .filter(sq => sq !== null && sq !== undefined)
+          .map(sq => ({ sq, piece: getCell(board, sq) }))
+          .filter(a => a.piece && a.piece.owner !== playerIdx && !a.piece.dummy)
+        const trapped = attacked.some(a => generateMovesForPiece(a.sq, placed, a.piece.owner).length === 0)
+        if (attacked.length >= 2 || (attacked.length === 1 && trapped)) out.push({ from, to, place: true })
+      }
+    }
+    return out
+  }
+
+  function applyMoveOfPawns(inner, move, slice, full) {
+    const result = inner(move, slice, full)
+    const state = result && result.state ? result.state : result
+    if (!state || !state.board || move.from === undefined) return result
+    const board = cloneBoard(state.board)
+    const here = getCell(board, move.to)
+    if (move.dummy && here) setCell(board, move.to, { ...here, dummy: true })
+    if (move.place && here) {
+      const placed = { ...here, stage: 2 }
+      delete placed.dummy
+      setCell(board, move.to, placed)
+    }
+    if (move.relocate !== undefined && here) {
+      setCell(board, move.to, null)
+      setCell(board, move.relocate, { ...here, stage: 3 })
+    }
+    if (move.promotion === pawnOfPawns.finally && here && pawnOfPawns.others) {
+      for (const pos of allPositions()) {
+        const p = getCell(board, pos)
+        if (p && p.owner === here.owner && p.type === pawnOfPawns.becomes && p.stage !== 3) {
+          setCell(board, pos, { ...p, type: pawnOfPawns.others })
+        }
+      }
+    }
+    const next = { ...state, board }
+    return result && result.state ? { ...result, state: next } : next
+  }
+
+  // `kingSwap: once`: "he could (once only) change places with another of
+  // his pieces when so checked or staled". A move `{ from, to, swap: true }`
+  // from the King to the piece he changes places with.
+  function kingSwaps(slice, playerIdx, legal) {
+    if (config.kingSwap !== 'once' || (slice._swapped || [])[playerIdx]) return []
+    const kingAt = allPositions().find(pos => {
+      const p = getCell(slice.board, pos)
+      return p && p.owner === playerIdx && p.type === royalTypeFor(playerIdx)
+    })
+    if (kingAt === undefined) return []
+    if (legal.length > 0 && !isInCheck(slice.board, playerIdx)) return []
+    const swaps = allPositions()
+      .filter(pos => pos !== kingAt && getCell(slice.board, pos)?.owner === playerIdx)
+      .map(pos => ({ from: kingAt, to: pos, swap: true }))
+    return filterLegalMoves(swaps, slice, playerIdx)
+  }
+
+  function applyMoveSwappingKing(inner, move, slice, full) {
+    if (!move.swap) return inner(move, slice, full)
+    const result = inner(move, slice, full)
+    const state = result && result.state ? result.state : result
+    const board = cloneBoard(state.board)
+    setCell(board, move.from, getCell(slice.board, move.to))
+    const swapped = [...(slice._swapped || [])]
+    swapped[full.__players.currentIndex] = true
+    const next = { ...state, board, _swapped: swapped }
+    return result && result.state ? { ...result, state: next } : next
+  }
+
+  // `citadels`: "if a player could reach the citadel in his opponent's half of
+  // the board the game was drawn, unless that square were occupied by the shah
+  // masnu'a". `cells` are grid [row, col], `owners` the seat each belongs to,
+  // `heldBy` the piece that keeps a citadel from the enemy King.
+  const citadelList = () => config.citadels && topology && topology.cols !== undefined
+    ? config.citadels.cells.map(([r, c], i) => ({ pos: r * topology.cols + c, owner: config.citadels.owners[i] }))
+    : []
+
+  function citadelBarred(move, slice) {
+    const moving = move.from !== undefined ? getCell(slice.board, move.from) : null
+    if (!moving || !isRoyal(moving.type, moving.owner) || move.swap) return false
+    const citadel = citadelList().find(c => c.pos === move.to && c.owner !== moving.owner)
+    const there = citadel ? getCell(slice.board, move.to) : null
+    return !!there && there.owner === citadel.owner && there.type === config.citadels.heldBy
+  }
+
+  function citadelDraw(slice) {
+    return citadelList().some(c => {
+      const p = getCell(slice.board, c.pos)
+      return p && p.owner !== c.owner && isRoyal(p.type, p.owner)
+    })
+  }
+
   // A pawn arriving where it would promote: one move per piece it may become.
   // An empty choice list means it stays a pawn, which is not the same as being
   // unable to arrive - Breakthrough's pawns win by getting there.
   function pushArrival(moves, move, playerIdx, slice) {
+    const arriving = slice && move.from !== undefined ? getCell(slice.board, move.from) : null
+    if (pawnOfPawns && arriving && pawnOfPawnsArrival(moves, move, arriving, slice)) return
+    // A pawn of a type with its own promotion rule and no zone of its own
+    // promotes where pawns do, to what the rule names. Tamerlane: "their
+    // promotion was restricted to the rank with which they were associated
+    // by name".
+    const typed = arriving ? promotionRules.find(r => r.piece === arriving.type && r.in === undefined) : null
+    if (typed) {
+      for (const promo of typed.to || []) moves.push({ ...move, promotion: promo })
+      return
+    }
     // Fanorona Chess: "If a Pawn reaches the far rank, it promotes, changing
     // into any piece previously lost by that player. If there are no pieces
     // to promote to, the Pawn may not enter the back rank."
@@ -2853,6 +3013,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     }
 
     if (hostage) allMoves.push(...rescueDrops(slice, playerIdx))
+    if (pawnOfPawns) allMoves.push(...dummyPlacements(slice, playerIdx))
 
     const gated = withGatingOptions(allMoves, slice, playerIdx)
 
@@ -2865,6 +3026,10 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // king-safety filter, because a move that cannot be made should not be
     // simulated at all.
     if (transferSpec) movesFiltered = movesFiltered.filter(m => transferAllows(m, slice.board))
+    // The dummy Pawns' Pawn is "immune from capture"; a King may not take the
+    // citadel the shah masnu'a holds.
+    if (pawnOfPawns) movesFiltered = movesFiltered.filter(m => m.place || !getCell(slice.board, m.to)?.dummy || getCell(slice.board, m.to)?.owner === playerIdx)
+    if (config.citadels) movesFiltered = movesFiltered.filter(m => !citadelBarred(m, slice))
 
     let legal = config.noCheck
       ? movesFiltered
@@ -2879,6 +3044,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         return !victim || victim.owner === getCell(slice.board, m.from)?.owner || !mine(victim.owner)
       })
     }
+
+    if (config.kingSwap) legal = legal.concat(kingSwaps(slice, playerIdx, legal))
 
     // Only the piece the die names may move.
     if (throwSpec) {
@@ -3020,6 +3187,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         board[move.to] = { type: move.promotion, owner: playerIdx }
       }
       if (move.becomes) board[move.to] = { ...board[move.to], type: move.becomes }
+      if (move.swap) board[move.from] = toPiece
+      if (move.relocate !== undefined) { board[move.relocate] = board[move.to]; board[move.to] = null }
       // The gated piece is on the board for this move, so it can block the
       // check the vacated square would otherwise open. Leaving it out of the
       // simulation would reject gates that are legal precisely because they
@@ -3029,6 +3198,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       if (move.pulled !== undefined) board[move.pulled] = null
       const inCheck = isInCheck(board, playerIdx)
       if (move.pulled !== undefined) board[move.pulled] = pulledPiece
+      if (move.relocate !== undefined) board[move.relocate] = null
       board[move.from] = fromPiece
       board[move.to] = toPiece
       if (move.castle) {
@@ -3347,6 +3517,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
 
     if (isMultiplayer && teamRoyal) return teamRoyalOutcome(slice, full)
     if (victories) return victoryOutcome(slice)
+    if (config.citadels && citadelDraw(slice)) return 'draw'
 
     if (isMultiplayer) {
       // Every seat that has lost its royal goes at once. One mate can take two
@@ -3983,6 +4154,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       config.squareCapture ? applyMoveSquareCapture : null,
       victories || captureValues ? applyMoveJudgingVictories : null,
       throwSpec ? applyMoveThrowing : null,
+      pawnOfPawns ? applyMoveOfPawns : null,
+      config.kingSwap ? applyMoveSwappingKing : null,
       config.promotionChoices === 'lost' || firstLeap ? applyMoveTrackingLosses : null,
       config.checkThreshold ? applyMoveCountingChecks : null,
       config.repetition ? applyMoveCountingRepetitions : null,

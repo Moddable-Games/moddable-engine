@@ -634,7 +634,7 @@ function parsePosition(resolved, topo) {
 
   if (typeof setup === 'string' && setup.includes('/')) {
     if (setup.includes(',') && setup.match(/[yrgb][A-Z]/)) return parseFen4(setup, rows, cols)
-    if (setup.includes('[')) return parseSfenToPosition(setup, rows, cols)
+    if (setup.includes('[')) return parseSfenToPosition(setup, rows, cols, resolved.pieces?.fenMap)
     return parseFen(setup)
   }
 
@@ -793,10 +793,15 @@ function parseVocabularyFen(fen, rows, cols, vocabulary, alphabet) {
 }
 
 // Bracketed setups: the large shogi variants, whose piece codes are longer
-// than a letter. The artwork key is the seat prefix and the code.
-function parseSfenToPosition(fen, rows, cols) {
+// than a letter. The artwork key is the seat prefix and the code. A symbol the
+// variant's `fenMap` names is its own key: the play page writes a live board
+// with brackets round every long symbol, and Tamerlane's Pawns (`[PP]`, `[pp]`)
+// were drawn with the stand-in until the map was asked first.
+function parseSfenToPosition(fen, rows, cols, fenMap = null) {
   return positionFromRanks(fen, rows, cols, null, (symbol, promoted) =>
-    seatPrefix(symbol) + (promoted ? '+' : '') + symbol.toUpperCase())
+    !promoted && fenMap && fenMap[symbol]
+      ? symbol
+      : seatPrefix(symbol) + (promoted ? '+' : '') + symbol.toUpperCase())
 }
 
 // Four-player boards write comma-separated tokens (`3,yR,yN`), which
