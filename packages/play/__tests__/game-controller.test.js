@@ -191,6 +191,35 @@ describe('game-controller', () => {
     })
   })
 
+  describe('rescues', () => {
+    // Hostage Chess: a Knight held in Black's prison may be rescued by
+    // releasing a Bishop or a Rook from White's. Armed and placed, the drop
+    // asks which hostage goes.
+    it('asks which hostage is released', () => {
+      const game = createChessGame({
+        setup: '4k3/8/8/8/8/8/8/4K3', drops: true, capturesTo: 'none',
+        hostage: { values: { pawn: 1, knight: 2, bishop: 2, rook: 3, queen: 4 } },
+        promotionChoices: 'hostage',
+      })
+      game.store.set('chess', { ...game.getState('chess'), prisons: [['bishop', 'rook'], ['knight']] }, 'chess')
+      const asked = []
+      const ctrl = createGameController(game, {
+        players: { white: 'human', black: 'human' },
+        onChoiceNeeded: (options, player, resolve, key) => {
+          asked.push({ options: [...options].sort(), key })
+          resolve('rook')
+        },
+      })
+      ctrl.handleHandClick('knight')
+      ctrl.handleClick(27)
+      expect(asked).toEqual([{ options: ['bishop', 'rook'], key: 'release' }])
+      const slice = game.getState('chess')
+      expect(slice.board[27]).toMatchObject({ type: 'knight', owner: 0 })
+      expect(slice.prisons).toEqual([['bishop'], []])
+      expect(slice.hands[1]).toEqual(['rook'])
+    })
+  })
+
   describe('forfeit', () => {
     it('ends game immediately', () => {
       const game = createChessGame()

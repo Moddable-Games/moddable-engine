@@ -8,7 +8,7 @@ export const CONFIG_KEYS = new Set([
   'actions', 'advancement', 'afterMove', 'alsoRoyal', 'bareKing', 'capturesTo', 'castling', 'checkThreshold', 'cols', 'demotionMap', 'doubleStep',
   'gating', 'initialHands', 'matedArmy',
   'dropFirst', 'dropMayNotCheck', 'dropRegion', 'dropRegions', 'dropZone', 'drops', 'custodial', 'dropsCompulsory', 'dropsFor', 'enPassant', 'hexPawnConfig', 'initState', 'moveApply', 'moveFilter', 'noCheck',
-  'dropNoDoubled', 'repetition', 'antiRoyal', 'pull', 'captureBy', 'kingFirstLeap', 'enPassantAlso', 'teamRoyal', 'enPassantLasts',
+  'dropNoDoubled', 'repetition', 'antiRoyal', 'pull', 'captureBy', 'kingFirstLeap', 'enPassantAlso', 'teamRoyal', 'enPassantLasts', 'hostage',
   'onTurnEnd', 'pawnCaptureDirections', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
   'castlingFree', 'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'flip', 'kingLeap', 'mateRequires', 'initialSteps', 'loseWithout', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
@@ -114,6 +114,141 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     }
   }
 
+  // `hostage`: John Leslie's Hostage Chess (chessvariants.com/difftaking.dir/
+  // hostage.html, from a capture of the page 2026-12-04). "Captured men ...
+  // are held hostage in the prison of whoever captured them." `prisons[seat]`
+  // holds the men that seat has captured; its hand is its airfield, the men
+  // the opponent has released to it.
+  //     hostage: { values: { pawn: 1, knight: 2, bishop: 2, rook: 3, queen: 4 } }
+  // with `drops: true`, `capturesTo: none` and `promotionChoices: hostage`.
+  const hostage = config.hostage || null
+  let prisonsInPlay = null
+  const hostageValue = (type) => (hostage && hostage.values && hostage.values[type]) || 0
+  const opponentOf = (seat) => (seat + 1) % seatCount()
+
+  // "You can move (rather than drop) a pawn onto an eighth-rank square, but
+  // only if your opponent's prison contains a queen, rook, bishop or knight."
+  function hostagePromotions(prisons, seat) {
+    const held = (prisons && prisons[opponentOf(seat)]) || []
+    const allowed = getPromotionChoicesFromList(seat)
+    return [...new Set(held)].filter(type => allowed.includes(type))
+  }
+
+  function getPromotionChoicesFromList(seat) {
+    const pc = config.hostage && config.hostage.promoteTo
+    return Array.isArray(pc) ? pc : ['queen', 'rook', 'bishop', 'knight']
+  }
+
+  // The prisons as a move leaves them.
+  function prisonsAfter(slice, move, mover) {
+    const prisons = (slice.prisons || []).map(cell => [...cell])
+    while (prisons.length < seatCount()) prisons.push([])
+    const opp = opponentOf(mover)
+    const take = (list, type) => { const at = list.indexOf(type); if (at >= 0) list.splice(at, 1) }
+    if (move.action === 'drop') {
+      if (move.release !== undefined) {
+        take(prisons[mover], move.release)
+        take(prisons[opp], move.type)
+      }
+      return prisons
+    }
+    const board = slice.board
+    const victims = []
+    if (move.captured !== undefined && move.captured !== null) victims.push(getCell(board, move.captured))
+    else if (!move.castle && move.to !== undefined) victims.push(getCell(board, move.to))
+    if (move.pulled !== undefined) victims.push(getCell(board, move.pulled))
+    for (const victim of victims) {
+      if (victim && victim.owner !== mover) prisons[mover].push(victim.type)
+    }
+    // "The pawn at once vacates the square, going into the prison. You then
+    // carry out the promotion by filling the vacated square with whichever you
+    // choose of the queen, rook, bishop or knight."
+    if (move.promotion) {
+      take(prisons[opp], move.promotion)
+      prisons[opp].push(config.pawnType || 'pawn')
+    }
+    return prisons
+  }
+
+  // "At the start of any turn of yours, you may decide to rescue a hostage held
+  // in your opponent's prison. You do so by exchanging it for another of equal
+  // or greater value, chosen by you from among those in your own prison ...
+  // First take the enemy man out of your prison, placing it in your opponent's
+  // airfield ... Next rescue your man, parachuting it at once. That ends your
+  // turn." One move: a drop that carries the man released as `release`.
+  function rescueDrops(slice, playerIdx) {
+    if (!actions.drop || !slice.prisons) return []
+    const opp = opponentOf(playerIdx)
+    const mine = [...new Set(slice.prisons[opp] || [])]
+    const theirs = [...new Set(slice.prisons[playerIdx] || [])]
+    const ctx = { topology, allPositions, getCell, pawnConfig, config }
+    const moves = []
+    for (const type of mine) {
+      for (const release of theirs) {
+        if (hostageValue(release) < hostageValue(type)) continue
+        const rescue = { action: 'drop', type, release }
+        prisonsInPlay = prisonsAfter(slice, rescue, playerIdx)
+        const hands = Array.from({ length: seatCount() }, (_, seat) => seat === playerIdx ? [type] : [])
+        for (const drop of actions.drop.generate({ ...slice, hands }, playerIdx, ctx)) {
+          moves.push({ ...drop, release })
+        }
+      }
+    }
+    prisonsInPlay = slice.prisons
+    return moves
+  }
+
+  function applyMoveTakingHostages(inner, move, slice, full) {
+    const mover = full.__players.currentIndex
+    const prisons = prisonsAfter(slice, move, mover)
+    let given = slice
+    if (move.action === 'drop' && move.release !== undefined) {
+      // The rescued man is dropped as from the hand; the released one goes to
+      // the opponent's airfield.
+      const hands = (slice.hands || []).map(h => [...h])
+      hands[mover].push(move.type)
+      given = { ...slice, hands }
+    }
+    const result = inner(move, given, full)
+    const state = result && result.state ? result.state : result
+    if (!state || !state.board) return result
+    const next = { ...state, prisons }
+    if (move.action === 'drop' && move.release !== undefined) {
+      const hands = (next.hands || []).map(h => [...h])
+      hands[opponentOf(mover)].push(move.release)
+      next.hands = hands
+    }
+    const moving = move.from !== undefined ? getCell(slice.board, move.from) : null
+    if (moving && isRoyal(moving.type, mover)) {
+      next._kingMoved = [...(slice._kingMoved || [])]
+      next._kingMoved[mover] = true
+    }
+    const rights = droppedRookRights(next, move, mover)
+    if (rights) next.castlingRights = rights
+    return result && result.state ? { ...result, state: next } : next
+  }
+
+  // "Castling ... permitted even when involving dropped men, no matter where
+  // those men stood at the start of the game or what they did before being
+  // captured." A Rook dropped on its own corner beside a King that has never
+  // moved may castle again on that side.
+  function droppedRookRights(state, move, mover) {
+    if (move.action !== 'drop' || move.type !== (config.rookType || 'rook') || !state.castlingRights) return null
+    if ((state._kingMoved || [])[mover] || !topology || topology.cols === undefined) return null
+    const cols = topology.cols
+    const king = allPositions().find(pos => {
+      const cell = getCell(state.board, pos)
+      return cell && cell.owner === mover && isRoyal(cell.type, mover)
+    })
+    if (king === undefined || Math.floor(king / cols) !== Math.floor(move.to / cols)) return null
+    const col = move.to % cols
+    if (col !== 0 && col !== cols - 1) return null
+    const side = col > king % cols ? 'king' : 'queen'
+    const rights = deepCopyCastling(state.castlingRights)
+    rights[mover] = { ...rights[mover], [side]: true }
+    return rights
+  }
+
   // A pawn arriving where it would promote: one move per piece it may become.
   // An empty choice list means it stays a pawn, which is not the same as being
   // unable to arrive - Breakthrough's pawns win by getting there.
@@ -121,6 +256,10 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // Fanorona Chess: "If a Pawn reaches the far rank, it promotes, changing
     // into any piece previously lost by that player. If there are no pieces
     // to promote to, the Pawn may not enter the back rank."
+    if (config.promotionChoices === 'hostage') {
+      for (const promo of hostagePromotions(slice && slice.prisons, playerIdx)) moves.push({ ...move, promotion: promo })
+      return
+    }
     if (config.promotionChoices === 'lost') {
       const pawn = config.pawnType || 'pawn'
       const lost = [...new Set(((slice && slice._lost) || [])[playerIdx] || [])].filter(t => t !== pawn)
@@ -701,6 +840,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (config.drops) {
       state.hands = Array.from({ length: seatCount() }, () => [])
     }
+    if (hostage) state.prisons = Array.from({ length: seatCount() }, () => [])
     // S-Chess holds its Hawk and Elephant in reserve from the first move rather
     // than winning them by capture, so the hand is seeded rather than earned.
     // `hand: true` was declared in frontmatter and read nowhere, because a hand
@@ -1771,6 +1911,11 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
 
   function pawnAttacks(from, target, owner, piece) {
     if (!pawnConfig) return false
+    // Hostage Chess: with nothing in the opponent's prison to become, a
+    // seventh-rank pawn "cannot attack the squares diagonally in front on it
+    // since it cannot move there".
+    if (hostage && pawnConfig.promotionCells[pawnSeatOf(piece, owner)]?.has(target) &&
+        hostagePromotions(prisonsInPlay, owner).length === 0) return false
     const capDirs = pawnConfig.captureDirections[pawnSeatOf(piece, owner)] || []
     for (const capDir of capDirs) {
       const t = topology.step(from, capDir)
@@ -2020,7 +2165,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       return legal.some(m =>
         m.action === move.action && m.to === move.to &&
         (move.from === undefined || m.from === move.from) &&
-        (move.type === undefined || m.type === move.type)
+        (move.type === undefined || m.type === move.type) &&
+        (move.release ?? null) === (m.release ?? null)
       )
     }
     const piece = getCell(slice.board, move.from)
@@ -2469,6 +2615,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   function getLegalMoves(slice, full) {
     const playerIdx = full.__players.currentIndex
     if (captureBy.size) lostInPlay = slice._lost || null
+    if (hostage) prisonsInPlay = slice.prisons || null
     // During the opening phase a player with pieces in hand places one; no
     // other move is on offer. Falling through to ordinary moves when the
     // placement list came back empty let a player who was stuck holding a
@@ -2499,6 +2646,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         allMoves.push(...actionMoves)
       }
     }
+
+    if (hostage) allMoves.push(...rescueDrops(slice, playerIdx))
 
     const gated = withGatingOptions(allMoves, slice, playerIdx)
 
@@ -2598,7 +2747,19 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return false
   }
 
+  // Under `hostage` whether a pawn attacks depends on the prisons, and a
+  // capture fills one: so each move is tested against the prisons it leaves.
   function filterLegalMoves(moves, slice, playerIdx) {
+    if (!hostage) return filterOnBoard(moves, slice, playerIdx)
+    const legal = moves.filter(move => {
+      prisonsInPlay = prisonsAfter(slice, move, playerIdx)
+      return filterOnBoard([move], slice, playerIdx).length > 0
+    })
+    prisonsInPlay = slice.prisons || null
+    return legal
+  }
+
+  function filterOnBoard(moves, slice, playerIdx) {
     return moves.filter(move => {
       if (move.action && actions[move.action] && actions[move.action].skipsCheckFilter) return true
       const board = slice.board
@@ -3596,6 +3757,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // neither has to know the other exists.
     applyMove: [
       config.pull ? applyMovePulling : null,
+      hostage ? applyMoveTakingHostages : null,
       config.promotionChoices === 'lost' || firstLeap ? applyMoveTrackingLosses : null,
       config.checkThreshold ? applyMoveCountingChecks : null,
       config.repetition ? applyMoveCountingRepetitions : null,

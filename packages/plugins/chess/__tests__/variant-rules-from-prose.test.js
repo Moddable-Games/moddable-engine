@@ -1130,3 +1130,101 @@ describe('Vierschach', () => {
     expect(promotions.every(m => m.promotion)).toBe(true)
   })
 })
+
+// Hostage Chess (engine#217), from John Leslie's page,
+// chessvariants.com/difftaking.dir/hostage.html, as captured 2026-12-04.
+describe('Hostage Chess', () => {
+  const at = (s) => (8 - Number(s[1])) * 8 + (s.charCodeAt(0) - 97)
+  const nm = (i) => String.fromCharCode(97 + i % 8) + (8 - Math.floor(i / 8))
+  const play = (g, from, to, extra = {}) => {
+    const m = g.getLegalMoves().find(m => m.from === at(from) && m.to === at(to) &&
+      Object.entries(extra).every(([k, v]) => m[k] === v))
+    expect(m).toBeDefined()
+    g.applyMove(m)
+  }
+  const withPrisons = (g, prisons, hands = [[], []], currentIndex = 0) =>
+    g.loadState({ slice: { ...g.getState().slice, prisons, hands }, players: { currentIndex } })
+
+  it('"Captured men ... are held hostage in the prison of whoever captured them"', () => {
+    const g = game('hostage-chess', '4k3/8/3p4/8/4N3/8/8/4K3')
+    play(g, 'e4', 'd6')
+    const slice = g.getState().slice
+    expect(slice.prisons).toEqual([['pawn'], []])
+    expect(slice.hands).toEqual([[], []])
+  })
+
+  it('a rescue releases a hostage "of equal or greater value" and parachutes the man at once', () => {
+    const g = game('hostage-chess', '4k3/8/8/8/8/8/8/4K3')
+    // White holds a Black Bishop and a Black Pawn; Black holds a White Knight
+    // and a White Rook.
+    withPrisons(g, [['bishop', 'pawn'], ['knight', 'rook']])
+    const rescues = g.getLegalMoves().filter(m => m.release !== undefined)
+    const pairs = [...new Set(rescues.map(m => `${m.release}->${m.type}`))].sort()
+    expect(pairs).toEqual(['bishop->knight'])
+    g.applyMove(rescues.find(m => m.to === at('a3')))
+    const slice = g.getState().slice
+    expect(slice.board[at('a3')]).toMatchObject({ type: 'knight', owner: 0 })
+    expect(slice.prisons).toEqual([['pawn'], ['rook']])
+    // "placing it in your opponent's airfield. It may later be parachuted".
+    expect(slice.hands).toEqual([[], ['bishop']])
+    expect(g.getState().players.currentIndex).toBe(1)
+    expect(g.getLegalMoves().some(m => m.action === 'drop' && m.type === 'bishop' && m.release === undefined)).toBe(true)
+  })
+
+  it('"A pawn cannot be dropped onto an eighth-rank square ... Again, it cannot be dropped onto a first-rank square"', () => {
+    const g = game('hostage-chess', '4k3/8/8/8/8/8/8/4K3')
+    withPrisons(g, [[], []], [['pawn'], []])
+    const rows = new Set(g.getLegalMoves().filter(m => m.action === 'drop').map(m => nm(m.to)[1]))
+    expect([...rows].sort()).toEqual(['2', '3', '4', '5', '6', '7'])
+  })
+
+  it('a pawn promotes "only if your opponent\'s prison contains a queen, rook, bishop or knight", which it replaces', () => {
+    const g = game('hostage-chess', '4k3/1P6/8/8/8/8/8/4K3')
+    expect(g.getLegalMoves().some(m => m.from === at('b7'))).toBe(false)
+    withPrisons(g, [[], ['rook', 'pawn', 'rook']])
+    const choices = g.getLegalMoves().filter(m => m.from === at('b7') && m.to === at('b8')).map(m => m.promotion)
+    expect(choices).toEqual(['rook'])
+    play(g, 'b7', 'b8', { promotion: 'rook' })
+    expect(g.getState().slice.board[at('b8')]).toMatchObject({ type: 'rook', owner: 0 })
+    expect(g.getState().slice.prisons[1].sort()).toEqual(['pawn', 'pawn', 'rook'])
+  })
+
+  it('"Castling and pawn jumps from the second rank are permitted even when involving dropped men"', () => {
+    // White's h1 Rook was taken; one dropped back on h1 castles with the
+    // unmoved King.
+    const g = game('hostage-chess', '4k2r/8/8/8/8/8/8/4K2R')
+    play(g, 'h1', 'h8')
+    play(g, 'e8', 'd7')
+    g.loadState({ slice: { ...g.getState().slice, hands: [['rook', 'pawn'], []] }, players: { currentIndex: 0 } })
+    expect(g.getLegalMoves().some(m => m.castle)).toBe(false)
+    const drop = g.getLegalMoves().find(m => m.action === 'drop' && m.type === 'rook' && m.to === at('h1'))
+    g.applyMove(drop)
+    play(g, 'd7', 'd6')
+    expect(g.getLegalMoves().some(m => m.castle && m.to === at('g1'))).toBe(true)
+    // A pawn dropped on the second rank may advance two.
+    g.applyMove(g.getLegalMoves().find(m => m.action === 'drop' && m.type === 'pawn' && m.to === at('b2')))
+    play(g, 'd6', 'd5')
+    expect(g.getLegalMoves().some(m => m.from === at('b2') && m.to === at('b4'))).toBe(true)
+  })
+
+  it('"any seventh-rank pawn of yours cannot attack the squares diagonally in front ... your opponent\'s king is not checked by the pawn"', () => {
+    // The Black King on c8 stands diagonally in front of the White pawn on b7.
+    // Black is not in check, so its h7 pawn may move.
+    const g = game('hostage-chess', '2k5/1P5p/8/8/8/8/8/R3K3')
+    withPrisons(g, [[], []], [[], []], 1)
+    expect(g.getLegalMoves().some(m => m.from === at('h7'))).toBe(true)
+    // "until the king moves off the square no queen, rook, bishop or knight of
+    // yours can be captured": Black's Rook may not take a Rook on d8, since the
+    // Rook in Black's prison would let the pawn promote onto c8. The King,
+    // leaving c8, may.
+    const h = game('hostage-chess', '2k4r/1P6/8/8/8/8/8/3RK3')
+    play(h, 'd1', 'd8')
+    expect(h.getLegalMoves().some(m => m.from === at('h8') && m.to === at('d8'))).toBe(false)
+    expect(h.getLegalMoves().some(m => m.from === at('c8') && m.to === at('d8'))).toBe(true)
+    // With a Bishop already in Black's prison the pawn attacks, and the King on
+    // c8 is in check from the start.
+    const k = game('hostage-chess', '2k5/1P6/8/8/8/8/8/4K3')
+    withPrisons(k, [[], ['bishop']], [[], []], 1)
+    expect(k.getLegalMoves().every(m => m.from === at('c8'))).toBe(true)
+  })
+})

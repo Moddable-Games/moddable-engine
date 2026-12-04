@@ -59,7 +59,7 @@ function isBoardMove(move) {
 // follow from it.
 const NEVER_A_CHOICE = new Set(['from', 'to', 'action', 'coord', 'captures', 'wouldCapture', 'castle', 'rookFrom'])
 
-function disambiguatingKey(candidates) {
+export function disambiguatingKey(candidates) {
   const keys = new Set()
   for (const candidate of candidates) for (const key of Object.keys(candidate)) keys.add(key)
   const varying = []

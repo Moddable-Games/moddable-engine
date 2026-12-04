@@ -1,4 +1,4 @@
-import { interactionModelFor, availableActions, modelForMoves } from './interaction.js'
+import { interactionModelFor, availableActions, modelForMoves, disambiguatingKey } from './interaction.js'
 import { findFamilyPlugin } from './find-plugin.js'
 import { getFamilies } from './play.js'
 
@@ -120,11 +120,16 @@ export function createGameController(game, opts = {}) {
           const matches = actionHits.filter(armedFor)
           dropType = null
           if (matches.length === 1) { executeMove(matches[0]); return }
+          // Several drops of the armed piece on one square differ in one
+          // field, and that field is the question: which face it lands on, or
+          // in Hostage Chess which hostage is released to rescue it.
           if (matches.length > 1 && onChoiceNeeded) {
-            onChoiceNeeded(matches.map(m => m.type), currentPlayer(), (chosen) => {
-              const match = matches.find(m => m.type === chosen)
+            const key = disambiguatingKey(matches) || 'type'
+            const choices = [...new Set(matches.map(m => m[key] ?? null))]
+            onChoiceNeeded(choices, currentPlayer(), (chosen) => {
+              const match = matches.find(m => (m[key] ?? null) === (chosen ?? null))
               if (match) executeMove(match)
-            })
+            }, key)
             return
           }
           render()

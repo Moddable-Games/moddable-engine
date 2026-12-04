@@ -931,7 +931,8 @@ export function createPlaySession(options = {}) {
 
   function renderHand(slice, state) {
     if (!handContainer) return
-    const hasHands = slice.hands && slice.hands.some(h => h && h.length > 0)
+    const hasHands = (slice.hands && slice.hands.some(h => h && h.length > 0)) ||
+      (slice.prisons && slice.prisons.some(p => p && p.length > 0))
     const hasPlacement = slice.phase === 'placement' && slice._toPlace && slice._toPlace.some(a => a && a.length > 0)
     if (!hasHands && !hasPlacement) { handContainer.innerHTML = ''; return }
     const names = playerNames()
@@ -944,8 +945,8 @@ export function createPlaySession(options = {}) {
     const pieceResult = attachPieceImages(rendered, gallery)
     const pieceImages = pieceResult.images || {}
 
-    const sides = names.map((name, idx) => {
-      const source = hasPlacement ? (slice._toPlace[idx] || []) : (slice.hands?.[idx] || [])
+    // A row of one seat's own men, offered to that seat to put on the board.
+    const rowOf = (source, idx, label) => {
       const counted = {}
       for (const t of source) counted[t] = (counted[t] || 0) + 1
       const pieces = Object.entries(counted).map(([type, count]) => {
@@ -958,8 +959,18 @@ export function createPlaySession(options = {}) {
           || null
         return { id: type, label: symbol || type, image, count }
       })
-      return { id: name, label: name, pieces }
-    })
+      return { id: names[idx], label, pieces }
+    }
+    const sides = names.map((name, idx) =>
+      rowOf(hasPlacement ? (slice._toPlace[idx] || []) : (slice.hands?.[idx] || []), idx, slice.prisons ? `${name} airfield` : name))
+    // Where captured men are held by whoever took them, each seat's men in the
+    // other's prison are a second row, armed to rescue one.
+    if (slice.prisons && !hasPlacement) {
+      names.forEach((name, idx) => {
+        const holder = (idx + 1) % names.length
+        sides.push(rowOf(slice.prisons[holder] || [], idx, `${name} men held by ${names[holder]}`))
+      })
+    }
 
     const dropType = state.dropType || null
     const isHuman = !state.aiThinking
@@ -1089,8 +1100,13 @@ export function createPlaySession(options = {}) {
   // `remove`, free castling's `rookTo`). This read `choice[0]` of every choice,
   // which threw on a cell number. A cell is named as the board names it, after
   // the question: "Rook To: g1". A candidate without the field is "None".
+  // A choice of what a piece becomes reads as the piece. Any other field is
+  // named with its value: "Release: Bishop", "Release: none".
   function choiceLabel(choice, key) {
-    if (choice === null || choice === undefined) return 'None'
+    const named = key && key !== 'promotion' && key !== 'type'
+    const field = named ? humanise(String(key).replace(/([a-z])([A-Z])/g, '$1 $2')) : ''
+    if (choice === null || choice === undefined) return named ? `${field}: none` : 'None'
+    if (typeof choice === 'string' && named) return `${field}: ${humanise(choice)}`
     if (typeof choice === 'number') {
       const id = cells && cells.toId(choice)
       return `${humanise(String(key || '').replace(/([a-z])([A-Z])/g, '$1 $2'))}: ${id || choice}`
