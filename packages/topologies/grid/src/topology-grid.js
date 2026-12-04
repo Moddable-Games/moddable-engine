@@ -297,6 +297,10 @@ export function createGridTopology(config) {
       const idx = nl * plane + toIndex(nr, nc)
       if (idx === origin) break
       if (isVoid(idx - nl * plane)) break
+      // A blocker is a hole in the board: drawn, but nothing stands on it or
+      // passes over it. Hole Chess: a pawn "cannot advance two spaces as they'd
+      // fall through the hole."
+      if (isBlocker(idx)) break
       result.push(idx)
       nr += dr
       nc += dc

@@ -151,6 +151,10 @@ function divineKing(black) {
   return svg(`<g transform="translate(0,2)">${kingBody(black)}${kingCross(black)}</g>${halo}`)
 }
 
+// Anti-King Chess (chessvariants.com/diffobjective.dir/anti-king-chess.html):
+// "an Anti-King (represented by the upside-down Kings in the graphic below)".
+const antiKing = (black) => svg(`<g transform="rotate(180 22.5 22.5)">${glyph(black ? 'bK' : 'wK')}</g>`)
+
 function berolinaPawn(black) {
   return svg(
     `<g transform="translate(8,8) scale(0.65)"><path d="${PAWN}" style="fill:${black ? '#000' : '#fff'};stroke:#000;stroke-width:1.5;stroke-linecap:round"/></g>` +
@@ -190,6 +194,7 @@ const DRAWN = {
   DivineKing: { draw: divineKing, depicts: 'divineKing' },
   Soldier: { draw: soldier, depicts: 'soldier' },
   Cannon: { draw: cannon, depicts: 'cannon' },
+  AntiKing: { draw: antiKing, depicts: 'antiking' },
   Archer: { draw: archer, depicts: 'archer' },
   Tiger: { draw: tiger, depicts: 'tiger' },
   Rhino: { draw: rhino, depicts: 'rhino' },

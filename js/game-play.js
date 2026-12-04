@@ -365,7 +365,7 @@ export function createPlaySession(options = {}) {
       onMove: (move, player) => {
         const notation = moveToNotation(move, player)
         moveHistory.push({ move, player, notation })
-        const isCapture = move.capture || (move.captures && move.captures.length > 0) || move.enPassant
+        const isCapture = move.capture || (move.captures && move.captures.length > 0) || move.enPassant || move.pulled !== undefined
         if (isCapture && boardSnapshot) {
           detectCaptures(move, player, boardSnapshot)
         } else {
@@ -992,10 +992,17 @@ export function createPlaySession(options = {}) {
         }
       }
     } else if (move.to !== undefined) {
-      const piece = prevBoard[move.to]
-      if (piece) {
-        entry.pieces.push(piece)
-        captured[playerIdx].push(piece)
+      // A capture made standing still names its victim's cell as `captured`;
+      // `to` is the capturer's own square. Hole Chess's pull takes a second
+      // piece on the same move, named `pulled`.
+      const cells = [move.captured ?? move.to]
+      if (move.pulled !== undefined) cells.push(move.pulled)
+      for (const cell of cells) {
+        const piece = prevBoard[cell]
+        if (piece) {
+          entry.pieces.push(piece)
+          captured[playerIdx].push(piece)
+        }
       }
     }
 

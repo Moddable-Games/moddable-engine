@@ -8,7 +8,7 @@ export const CONFIG_KEYS = new Set([
   'actions', 'advancement', 'afterMove', 'alsoRoyal', 'bareKing', 'capturesTo', 'castling', 'checkThreshold', 'cols', 'demotionMap', 'doubleStep',
   'gating', 'initialHands', 'matedArmy',
   'dropFirst', 'dropMayNotCheck', 'dropRegion', 'dropRegions', 'dropZone', 'drops', 'custodial', 'dropsCompulsory', 'dropsFor', 'enPassant', 'hexPawnConfig', 'initState', 'moveApply', 'moveFilter', 'noCheck',
-  'dropNoDoubled', 'repetition',
+  'dropNoDoubled', 'repetition', 'antiRoyal', 'pull', 'captureBy', 'kingFirstLeap',
   'onTurnEnd', 'pawnCaptureDirections', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
   'castlingFree', 'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'flip', 'kingLeap', 'mateRequires', 'initialSteps', 'loseWithout', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
@@ -117,7 +117,16 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // A pawn arriving where it would promote: one move per piece it may become.
   // An empty choice list means it stays a pawn, which is not the same as being
   // unable to arrive - Breakthrough's pawns win by getting there.
-  function pushArrival(moves, move, playerIdx) {
+  function pushArrival(moves, move, playerIdx, slice) {
+    // Fanorona Chess: "If a Pawn reaches the far rank, it promotes, changing
+    // into any piece previously lost by that player. If there are no pieces
+    // to promote to, the Pawn may not enter the back rank."
+    if (config.promotionChoices === 'lost') {
+      const pawn = config.pawnType || 'pawn'
+      const lost = [...new Set(((slice && slice._lost) || [])[playerIdx] || [])].filter(t => t !== pawn)
+      for (const promo of lost) moves.push({ ...move, promotion: promo })
+      return
+    }
     const choices = getPromotionChoices(playerIdx, move.to)
     if (!choices.length) { moves.push(move); return }
     for (const promo of choices) moves.push({ ...move, promotion: promo })
@@ -779,6 +788,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       setCell(board, move.to, { type: move.promotion, owner: getCell(board, move.to)?.owner ?? 0 })
     }
     if (move.becomes) setCell(board, move.to, { ...getCell(board, move.to), type: move.becomes })
+    if (move.pulled !== undefined) setCell(board, move.pulled, null)
   }
 
   function searchMakeMove(state, move, playerIdx) {
@@ -816,6 +826,10 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       state.board[move.to] = { type: move.promotion, owner: playerIdx }
     }
     if (move.becomes) state.board[move.to] = { ...state.board[move.to], type: move.becomes }
+    if (move.pulled !== undefined) {
+      undo.pulledPiece = state.board[move.pulled]
+      state.board[move.pulled] = null
+    }
 
     const piece = state.board[move.to]
     if (piece && state.castlingRights) {
@@ -859,7 +873,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       state.enPassantBoards = withEnPassant(state.enPassantBoards, planeOf(move.from), state.enPassantTarget, state.enPassantPawn)
     }
 
-    if (undo.toPiece || (pawnResetsQuiet && piece && piece.type === (config.pawnType || 'pawn'))) {
+    if (undo.toPiece || undo.pulledPiece || (pawnResetsQuiet && piece && piece.type === (config.pawnType || 'pawn'))) {
       state.halfmoveClock = 0
     } else {
       state.halfmoveClock = undo.halfmoveClock + 1
@@ -887,6 +901,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (undo.capturedPos !== undefined && undo.capturedPos !== null) {
       state.board[undo.capturedPos] = undo.capturedPiece
     }
+    if (move.pulled !== undefined) state.board[move.pulled] = undo.pulledPiece
     state.castlingRights = undo.castlingRights
     state.enPassantTarget = undo.enPassantTarget
     state.enPassantPawn = undo.enPassantPawn
@@ -938,7 +953,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (isFrozen(slice.board, from)) return []
 
     if (pConfig.movement === 'pawn') {
-      return generatePawnMoves(from, slice, playerIdx)
+      return withLineCaptures(withAntiRoyalCaptures(generatePawnMoves(from, slice, playerIdx), slice.board, from), slice.board, from)
     }
 
     const primitive = buildPieceForPlayer(piece.type, playerIdx)
@@ -956,7 +971,208 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         moves[i] = { ...rest, captured: via }
       }
     }
-    return withPromotions(withCaptureRules(moves, slice.board), piece.type, playerIdx, slice.board)
+    return withPulls(withPromotions(withLineCaptures(withAntiRoyalCaptures(withCaptureRules(moves, slice.board), slice.board, from), slice.board, from), piece.type, playerIdx, slice.board), slice.board, from, piece)
+  }
+
+  // `captureBy: [approach, withdrawal]` replaces capture by replacement with
+  // Fanorona's. Peter Aronson's Fanorona Chess,
+  // chessvariants.com/other.dir/fanorona-chess.html: "It is never possible in
+  // Fanorona Chess to move into an occupied square. Capture by approach and
+  // capture by withdrawal may not both occur as the result of a single move --
+  // one form of capture must be selected. If a piece moves in such a way as so
+  // that it could capture, one of its possible captures must be made. However,
+  // a piece is not required to move in such a way as to capture if
+  // noncapturing moves are available. Capture by withdrawal occurs when a
+  // piece is adjacent to an opposing piece, and moves away from it in the same
+  // line. Capture by approach occurs when a piece is moved next to an opposing
+  // piece in the same line as the movement." Only the first piece in the line
+  // is taken.
+  //
+  // A move's line is the direction it leaves in and the direction it arrives
+  // in: one direction for a step or a slide, two for the Knight, which "first
+  // moves one step diagonally, then one step orthogonally outward" (or the
+  // other way round from a point with no diagonals). Withdrawal takes the
+  // piece behind the first step; approach the piece beyond the last.
+  const captureBy = new Set(config.captureBy || [])
+  let lostInPlay = null
+  const allDirections = () => topology.getDirections('all')
+  const diagonalKey = new Set()
+  function isDiagonalDirection(dir) {
+    if (!diagonalKey.size) for (const d of topology.getDirections('diagonal')) diagonalKey.add(String(d))
+    return diagonalKey.has(String(dir))
+  }
+
+  function lineOfMove(from, to) {
+    const limit = allPositions().length
+    for (const dir of allDirections()) {
+      let cell = from
+      for (let i = 0; i < limit; i++) {
+        cell = topology.step(cell, dir)
+        if (cell === null || cell === undefined) break
+        if (cell === to) return { first: dir, last: dir }
+      }
+    }
+    for (const first of allDirections()) {
+      const mid = topology.step(from, first)
+      if (mid === null || mid === undefined) continue
+      for (const last of allDirections()) {
+        if (isDiagonalDirection(first) === isDiagonalDirection(last)) continue
+        if (topology.step(mid, last) === to) return { first, last }
+      }
+    }
+    return null
+  }
+
+  function lineCapturesOf(board, from, to, owner) {
+    const line = lineOfMove(from, to)
+    if (!line) return []
+    const victims = []
+    const enemyAt = (cell) => {
+      const there = cell === null || cell === undefined ? null : getCell(board, cell)
+      return Boolean(there && there.owner !== owner)
+    }
+    if (captureBy.has('approach')) {
+      const ahead = topology.step(to, line.last)
+      if (enemyAt(ahead)) victims.push(ahead)
+    }
+    if (captureBy.has('withdrawal')) {
+      const behind = topology.step(from, line.first.map(x => -x))
+      if (enemyAt(behind)) victims.push(behind)
+    }
+    return victims
+  }
+
+  function withLineCaptures(moves, board, from) {
+    if (!captureBy.size) return moves
+    const mover = getCell(board, from)
+    if (!mover) return moves
+    const out = []
+    for (const m of moves) {
+      if (m.from === undefined || m.castle) { out.push(m); continue }
+      if (getCell(board, m.to)) continue
+      const victims = lineCapturesOf(board, m.from, m.to, mover.owner)
+      if (!victims.length) { out.push(m); continue }
+      for (const captured of victims) out.push({ ...m, capture: true, captured })
+    }
+    return out
+  }
+
+  // `kingFirstLeap` lists leaps a King may make as its first move, onto an
+  // empty cell and capturing nothing, and not out of check. Fanorona Chess:
+  // "Kings may make a noncapturing Knight's move as their first move if they
+  // are not in check at the time."
+  function kingFirstLeaps(kingFrom, slice, playerIdx) {
+    if (!Array.isArray(config.kingFirstLeap) || slice._royalMoved?.[playerIdx]) return []
+    if (isInCheck(slice.board, playerIdx)) return []
+    const offsets = playerIdx === 1 ? config.kingFirstLeap.map(([dr, dc]) => [-dr, dc]) : config.kingFirstLeap
+    return topology.leapTargets(kingFrom, offsets)
+      .filter(to => getCell(slice.board, to) === null)
+      .map(to => ({ from: kingFrom, to }))
+  }
+
+  // What a side has lost, kept for `promotionChoices: lost`, and whether its
+  // King has moved, kept for `kingFirstLeap`.
+  function countsBySeat(board) {
+    const counts = {}
+    for (const pos of allPositions()) {
+      const cell = getCell(board, pos)
+      if (!cell) continue
+      counts[cell.owner] ||= {}
+      counts[cell.owner][cell.type] = (counts[cell.owner][cell.type] || 0) + 1
+    }
+    return counts
+  }
+
+  function applyMoveTrackingLosses(inner, move, slice, full) {
+    const result = inner(move, slice, full)
+    const state = result && result.state ? result.state : result
+    if (!state || !state.board || move.from === undefined) return result
+    const mover = full.__players.currentIndex
+    const moving = getCell(slice.board, move.from)
+    const before = countsBySeat(slice.board)
+    const after = countsBySeat(state.board)
+    const lost = Array.from({ length: seatCount() }, (_, seat) => [...((slice._lost || [])[seat] || [])])
+    if (move.promotion && moving) {
+      // The pawn became the piece: neither is lost, and the piece is used up.
+      before[mover][moving.type] -= 1
+      before[mover][move.promotion] = (before[mover][move.promotion] || 0) + 1
+      const used = lost[mover].indexOf(move.promotion)
+      if (used >= 0) lost[mover].splice(used, 1)
+    }
+    for (const [seat, types] of Object.entries(before)) {
+      for (const [type, n] of Object.entries(types)) {
+        for (let k = (after[seat]?.[type] || 0); k < n; k++) lost[seat].push(type)
+      }
+    }
+    const royalMoved = [...(slice._royalMoved || [])]
+    if (moving && isRoyal(moving.type, mover)) royalMoved[mover] = true
+    const tracked = { ...state, _lost: lost, _royalMoved: royalMoved }
+    return result && result.state ? { ...result, state: tracked } : tracked
+  }
+
+  // `pull` gives a piece a second action: Hole Chess's "tractor beam".
+  // Gary K. Gifford, chessvariants.com/44.dir/hole-chess.html: "Action 1: The
+  // piece moves and possibly captures ... Action 2: The piece targets an
+  // opponent's piece in its direct line of fire, and as long as a single hole
+  // exists in line between the attacker and the target, the target is drawn
+  // along the line of attack until it falls through the hole, and is thus
+  // eliminated. Action 2 cannot be performed if two holes exist between the
+  // attacker and the target. ... either action or both actions can be
+  // completed on the same turn ... a piece can stay where it is and initiate
+  // action 2." A hole is a topology blocker.
+  //     pull: { lines: { queen: all, rook: orthogonal, psBishop: diagonal } }
+  // A move that also pulls carries the cell it emptied as `pulled`; a pull
+  // made standing still is a capture without moving.
+  const pullLines = config.pull?.lines || {}
+
+  function pullTargets(board, at, piece) {
+    const lines = pullLines[piece.type]
+    if (!lines || !topology.isBlocker) return []
+    const dirs = typeof lines === 'string' ? topology.getDirections(lines) : lines
+    const targets = []
+    for (const dir of dirs) {
+      let cell = at
+      let holes = 0
+      for (;;) {
+        cell = topology.step(cell, dir)
+        if (cell === null || cell === undefined) break
+        if (topology.isBlocker(cell)) {
+          if (++holes > 1) break
+          continue
+        }
+        const there = getCell(board, cell)
+        if (!there) continue
+        if (there.owner !== piece.owner && holes > 0) targets.push(cell)
+        break
+      }
+    }
+    return targets
+  }
+
+  function withPulls(moves, board, from, piece) {
+    if (!pullLines[piece.type]) return moves
+    const out = [...moves]
+    for (const m of moves) {
+      if (m.castle) continue
+      const after = cloneBoard(board)
+      applyMoveToBoard(after, m)
+      for (const pulled of pullTargets(after, m.to, piece)) out.push({ ...m, pulled })
+    }
+    for (const target of pullTargets(board, from, piece)) out.push({ from, to: from, captured: target, capture: true })
+    return out
+  }
+
+  // The live move's half of a pull: whatever else the move did, the pulled
+  // piece has fallen through the hole.
+  function applyMovePulling(inner, move, slice, full) {
+    const result = inner(move, slice, full)
+    if (move.pulled === undefined) return result
+    const state = result && result.state ? result.state : result
+    if (!state || !state.board) return result
+    const board = cloneBoard(state.board)
+    setCell(board, move.pulled, null)
+    const pulled = { ...state, board, halfmoveClock: 0 }
+    return result && result.state ? { ...result, state: pulled } : pulled
   }
 
   // Who a dropped piece belongs to. Normally the player dropping it; in
@@ -1096,6 +1312,14 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return moves.filter(m => !m.capture || captureAllowed(board, m.from, m.captured ?? m.to))
   }
 
+  // A cell a pawn may step into or through: on the board, empty, and not a
+  // hole. Hole Chess: the centre pawns "cannot advance two spaces as they'd
+  // fall through the hole."
+  function vacant(board, cell) {
+    if (cell === null || cell === undefined || getCell(board, cell) !== null) return false
+    return !(topology.isBlocker && topology.isBlocker(cell))
+  }
+
   function generatePawnMoves(from, slice, playerIdx) {
     if (!pawnConfig) return []
     const moves = []
@@ -1121,7 +1345,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         if (target === null) continue
         if (getCell(slice.board, target) !== null) continue
         if (promotionCells[seat].has(target)) {
-          pushArrival(moves, { from, to: target }, playerIdx)
+          pushArrival(moves, { from, to: target }, playerIdx, slice)
         } else {
           moves.push({ from, to: target })
         }
@@ -1133,9 +1357,9 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       if (canDoubleStep) {
         for (const dir of moveDirections[seat]) {
           const step1 = topology.step(from, dir)
-          if (step1 === null || getCell(slice.board, step1) !== null) continue
+          if (!vacant(slice.board, step1)) continue
           const step2 = topology.step(step1, dir)
-          if (step2 !== null && getCell(slice.board, step2) === null) {
+          if (vacant(slice.board, step2)) {
             moves.push({ from, to: step2 })
           }
         }
@@ -1143,9 +1367,9 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     } else {
       const fwd = forwardDir[seat]
       const forward = topology.step(from, fwd)
-      if (forward !== null && getCell(slice.board, forward) === null) {
+      if (vacant(slice.board, forward)) {
         if (promotionCells[seat].has(forward)) {
-          pushArrival(moves, { from, to: forward }, playerIdx)
+          pushArrival(moves, { from, to: forward }, playerIdx, slice)
         } else {
           moves.push({ from, to: forward })
         }
@@ -1164,9 +1388,9 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         let cell = forward
         for (let k = 2; k <= most; k++) {
           cell = topology.step(cell, fwd)
-          if (cell === null || getCell(slice.board, cell) !== null) break
+          if (!vacant(slice.board, cell)) break
           if (promotionCells[seat].has(cell)) {
-            pushArrival(moves, { from, to: cell }, playerIdx)
+            pushArrival(moves, { from, to: cell }, playerIdx, slice)
           } else {
             moves.push({ from, to: cell })
           }
@@ -1187,7 +1411,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       const targetPiece = getCell(slice.board, target)
       if (targetPiece !== null && targetPiece.owner !== playerIdx) {
         if (promotionCells[seat].has(target)) {
-          pushArrival(moves, { from, to: target, capture: true }, playerIdx)
+          pushArrival(moves, { from, to: target, capture: true }, playerIdx, slice)
         } else {
           moves.push({ from, to: target, capture: true })
         }
@@ -1481,6 +1705,17 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   function pieceAttacks(from, target, piece, board) {
     const pConfig = pieceConfigs[piece.type]
     if (!pConfig) return false
+    // An Anti-King "may not capture opposing pieces", so it attacks none.
+    if (antiRoyal.has(piece.type)) return false
+    // Where pieces capture by approach and withdrawal, a piece attacks what
+    // one of its moves would take.
+    // Check reads only a board, so the pieces each side has lost (which say
+    // whether a Pawn may enter the back rank) come from the position last
+    // asked for its moves.
+    if (captureBy.size) {
+      if (!getCell(board, target)) return false
+      return generateMovesForPiece(from, { board, _lost: lostInPlay }, piece.owner).some(m => m.captured === target)
+    }
     if (isFrozen(board, from)) return false
 
     if (pConfig.movement === 'pawn') {
@@ -1546,6 +1781,46 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   const alsoRoyal = new Set(config.alsoRoyal || [])
   const isRoyal = (type, seat) => type === royalTypeFor(seat) || alsoRoyal.has(type)
 
+  // `antiRoyal` names pieces in check when NOT attacked. Anti-King Chess
+  // (Peter Aronson, chessvariants.com/diffobjective.dir/anti-king-chess.html):
+  // "The Anti-King is a King that is in check whenever it is not attacked by
+  // opposing pieces. ... the Anti-Kings in this game may not capture opposing
+  // pieces, only friendly ones. Since Anti-Kings are a form of King, they may
+  // not be captured, only mated. Anti-Kings do not offer check to friendly
+  // Kings. Kings do not attack Anti-Kings."
+  const antiRoyal = new Set(config.antiRoyal || [])
+
+  function antiRoyalAttacked(board, target, seat) {
+    for (const pos of allPositions()) {
+      const piece = getCell(board, pos)
+      if (!piece || piece.owner === seat || isRoyal(piece.type, piece.owner)) continue
+      if (pieceAttacks(pos, target, piece, board)) return true
+    }
+    return false
+  }
+
+  // Nothing captures an Anti-King; an Anti-King captures only its own side's
+  // pieces, and never its own King.
+  function withAntiRoyalCaptures(moves, board, from) {
+    if (!antiRoyal.size) return moves
+    const mover = getCell(board, from)
+    const out = moves.filter(m => {
+      if (!m.capture && m.captured === undefined) return true
+      const victim = getCell(board, m.captured ?? m.to)
+      if (victim && antiRoyal.has(victim.type)) return false
+      return !(mover && antiRoyal.has(mover.type))
+    })
+    if (mover && antiRoyal.has(mover.type)) {
+      const primitive = buildPieceForPlayer(mover.type, mover.owner)
+      for (const pos of allPositions()) {
+        const own = getCell(board, pos)
+        if (!own || pos === from || own.owner !== mover.owner || isRoyal(own.type, own.owner)) continue
+        if (primitive && primitive.attacks(topology, from, pos, board)) out.push({ from, to: pos, capture: true })
+      }
+    }
+    return out
+  }
+
   // A player with more than one royal piece - Spartan Chess gives black two
   // kings - is only in check when every one of them is attacked. Stopping at
   // the first royal found, as this did, meant the second king was invisible:
@@ -1555,6 +1830,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     for (const pos of allPositions()) {
       const cell = getCell(board, pos)
       if (cell && cell.owner === playerIdx && isRoyal(cell.type, playerIdx)) royals.push(pos)
+      if (cell && cell.owner === playerIdx && antiRoyal.has(cell.type) && !antiRoyalAttacked(board, pos, playerIdx)) return true
     }
     if (royals.length === 0) return false
     return royals.every(pos => isSquareAttacked(board, pos, playerIdx))
@@ -1684,7 +1960,9 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       m.from === move.from &&
       (move.promotion === undefined || m.promotion === move.promotion) &&
       (move.castle === undefined || m.castle === move.castle) &&
-      (move.enPassant === undefined || m.enPassant === move.enPassant)
+      (move.enPassant === undefined || m.enPassant === move.enPassant) &&
+      m.pulled === move.pulled &&
+      (move.captured === undefined || m.captured === move.captured)
     )
   }
 
@@ -2108,6 +2386,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
 
   function getLegalMoves(slice, full) {
     const playerIdx = full.__players.currentIndex
+    if (captureBy.size) lostInPlay = slice._lost || null
     // During the opening phase a player with pieces in hand places one; no
     // other move is on offer. Falling through to ordinary moves when the
     // placement list came back empty let a player who was stuck holding a
@@ -2127,6 +2406,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
 
       if (piece.type === royalTypeFor(playerIdx)) {
         allMoves.push(...generateCastlingMoves(pos, slice, playerIdx))
+        allMoves.push(...kingFirstLeaps(pos, slice, playerIdx))
       }
     }
 
@@ -2281,7 +2561,10 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       // simulation would reject gates that are legal precisely because they
       // fill the hole the departing piece left.
       if (gateAt !== null) board[gateAt] = { type: move.gate, owner: playerIdx }
+      const pulledPiece = move.pulled !== undefined ? board[move.pulled] : undefined
+      if (move.pulled !== undefined) board[move.pulled] = null
       const inCheck = isInCheck(board, playerIdx)
+      if (move.pulled !== undefined) board[move.pulled] = pulledPiece
       board[move.from] = fromPiece
       board[move.to] = toPiece
       if (move.castle) {
@@ -3200,6 +3483,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // Boundary wrappers, composed. A variant can want more than one, and
     // neither has to know the other exists.
     applyMove: [
+      config.pull ? applyMovePulling : null,
+      config.promotionChoices === 'lost' || config.kingFirstLeap ? applyMoveTrackingLosses : null,
       config.checkThreshold ? applyMoveCountingChecks : null,
       config.repetition ? applyMoveCountingRepetitions : null,
       config.mateRequires ? applyMoveTrackingCheckRuns : null,

@@ -10,6 +10,7 @@
   "recolorable": true,
   "pieces": {
     "bA": "bA.svg",
+    "bAntiKing": "bAntiKing.svg",
     "bArcher": "bArcher.svg",
     "bB": "bB.svg",
     "bBerolinaPawn": "bBerolinaPawn.svg",
@@ -42,6 +43,7 @@
     "bWarrior": "bWarrior.svg",
     "bY": "bY.svg",
     "wA": "wA.svg",
+    "wAntiKing": "wAntiKing.svg",
     "wArcher": "wArcher.svg",
     "wB": "wB.svg",
     "wBerolinaPawn": "wBerolinaPawn.svg",
@@ -94,6 +96,7 @@
     "Archer": "archer",
     "Tiger": "tiger",
     "Rhino": "rhino",
-    "Ship": "ship"
+    "Ship": "ship",
+    "AntiKing": "antiking"
   }
 }

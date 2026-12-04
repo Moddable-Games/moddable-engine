@@ -791,3 +791,171 @@ describe('Mansindam', () => {
     expect(g.checkWin()).toBe(null)
   })
 })
+
+// Anti-King Chess II (engine#214), from Peter Aronson's page,
+// chessvariants.com/diffobjective.dir/anti-king-chess.html, as captured 2026-12-04.
+describe('Anti-King Chess II', () => {
+  const at = (s) => (8 - Number(s[1])) * 8 + (s.charCodeAt(0) - 97)
+  const nm = (i) => String.fromCharCode(97 + i % 8) + (8 - Math.floor(i / 8))
+  const targets = (g, s) => g.getLegalMoves().filter(m => m.from === at(s)).map(m => nm(m.to)).sort()
+
+  it('"in check whenever it is not attacked": the Anti-King may only step where it stays attacked', () => {
+    const g = game('anti-king-chess-2')
+    // c7 and e7 guard d6; d5 is guarded by nothing, and c7/e7 are enemy pieces.
+    expect(targets(g, 'd6')).toEqual(['c6', 'e6'])
+  })
+
+  it('"they may not be captured, only mated"', () => {
+    const g = game('anti-king-chess-2')
+    g.applyMove(g.getLegalMoves().find(m => m.from === at('d6') && m.to === at('c6')))
+    expect(targets(g, 'b7')).not.toContain('c6')
+    expect(targets(g, 'd7')).not.toContain('c6')
+  })
+
+  it('"may not capture opposing pieces, only friendly ones", never its own King', () => {
+    const g = game('anti-king-chess-2', '4k3/8/8/8/2r5/2N5/1A6/K7')
+    // c3 is guarded by the Rook on c4: the Anti-King may take its own Knight there.
+    expect(targets(g, 'b2')).toContain('c3')
+    expect(targets(g, 'b2')).not.toContain('a1')
+  })
+
+  it('"Kings do not attack Anti-Kings": beside a hostile King alone it is in check', () => {
+    const g = game('anti-king-chess-2', 'k7/1A6/6r1/8/8/8/8/7K')
+    const moves = g.getLegalMoves().map(m => `${nm(m.from)}${nm(m.to)}`).sort()
+    expect(moves).toEqual(['b7a6', 'b7b6', 'b7c6'])
+  })
+
+  it('an Anti-King with no attacked square to reach is mated, and its side loses', () => {
+    const g = game('anti-king-chess-2', 'k7/1A6/8/8/8/8/8/7K')
+    expect(g.getLegalMoves()).toEqual([])
+    // As the position stands after Black's move: White, to move, is mated.
+    g.loadState({ slice: g.getState().slice, players: { currentIndex: 1 } })
+    expect(g.checkWin()).toBe(1)
+  })
+
+  it('an Anti-King gives no check: a King may stand beside it', () => {
+    const g = game('anti-king-chess-2', 'k7/1A6/6r1/8/8/8/8/7K')
+    g.applyMove(g.getLegalMoves().find(m => m.to === at('b6')))
+    expect(targets(g, 'a8')).toContain('a7')
+  })
+})
+
+// Hole Chess (engine#214), from Gary K. Gifford's page,
+// chessvariants.com/44.dir/hole-chess.html, as captured 2026-12-04.
+describe('Hole Chess', () => {
+  const at = (s) => (10 - Number(s.slice(1))) * 7 + (s.charCodeAt(0) - 97)
+  const nm = (i) => String.fromCharCode(97 + i % 7) + (10 - Math.floor(i / 7))
+  const play = (g, from, to, pulled) => {
+    const m = g.getLegalMoves().find(x => x.from === at(from) && x.to === at(to) &&
+      (pulled === undefined ? x.pulled === undefined && x.captured === undefined : (x.pulled ?? x.captured) === at(pulled)))
+    expect(m).toBeDefined()
+    g.applyMove(m)
+  }
+
+  it('the page\'s sample game: 11.Qd6/@d10 pulls the Red King through the hole and Yellow wins', () => {
+    const g = game('hole-chess')
+    const moves = [
+      ['c3', 'c4'], ['e8', 'e6'],
+      ['e3', 'e4'], ['d9', 'g6'],
+      ['b3', 'b5'], ['g6', 'e8', 'b5'],
+      ['c2', 'c3'], ['b8', 'b7'],
+      ['c3', 'b3'], ['c9', 'b8'],
+      ['e2', 'e3'], ['f8', 'f7'],
+      ['d2', 'b4'], ['e8', 'd9'],
+      ['e3', 'g5'], ['d10', 'c9'],
+      ['b4', 'd6', 'd8'], ['c9', 'd10'],
+      ['d6', 'b8'], ['d9', 'c9'],
+    ]
+    for (const [from, to, pulled] of moves) {
+      play(g, from, to, pulled)
+      expect(g.checkWin()).toBe(null)
+    }
+    play(g, 'b8', 'd6', 'd10')
+    expect(g.checkWin()).toBe(0)
+  })
+
+  it('"Action 2 cannot be performed if two holes exist between the attacker and the target"', () => {
+    const two = game('hole-chess', '3k3/7/3p3/7/7/7/7/3Q3/7/3K3')
+    expect(two.getLegalMoves().some(m => m.pulled !== undefined || m.captured !== undefined)).toBe(false)
+    const one = game('hole-chess', '3k3/7/7/7/7/3p3/7/3Q3/7/3K3')
+    // Standing still it pulls d5 through d4; it cannot move through the hole to take it.
+    expect(one.getLegalMoves().some(m => m.from === at('d3') && m.to === at('d3') && m.captured === at('d5'))).toBe(true)
+    expect(one.getLegalMoves().some(m => m.from === at('d3') && m.to === at('d5'))).toBe(false)
+  })
+
+  it('the centre Pawns "cannot advance two spaces as they\'d fall through the hole"', () => {
+    const g = game('hole-chess')
+    expect(g.getLegalMoves().filter(m => m.from === at('d3'))).toEqual([])
+  })
+
+  it('a Pawn promotes on the opponent\'s third rank, to Queen, Rook or PS-Bishop', () => {
+    const g = game('hole-chess', '3k3/7/7/2P4/7/7/7/7/7/3K3')
+    const promotions = g.getLegalMoves().filter(m => m.from === at('c7')).map(m => m.promotion).sort()
+    expect(promotions).toEqual(['psBishop', 'queen', 'rook'])
+  })
+})
+
+// Fanorona Chess (engine#214), from Peter Aronson's page,
+// chessvariants.com/other.dir/fanorona-chess.html, as captured 2026-12-04. The
+// page's board runs left to right; here Yellow (White) moves up the files.
+describe('Fanorona Chess', () => {
+  const at = (s) => (9 - Number(s[1])) * 5 + (s.charCodeAt(0) - 97)
+  const nm = (i) => String.fromCharCode(97 + i % 5) + (9 - Math.floor(i / 5))
+  const options = (g, from, to) => g.getLegalMoves()
+    .filter(m => m.from === at(from) && m.to === at(to))
+    .map(m => (m.captured === undefined ? '-' : nm(m.captured))).sort()
+
+  it('the Pawn example: approach on the diagonal, withdrawal straight on, nothing on the other diagonal', () => {
+    // The Yellow Pawn on c5; the Red Pawn at "A1" (e7) and Bishop at "B1" (c4).
+    const g = game('fanorona-chess', '4k/5/4p/5/2P2/2b2/5/5/K4')
+    expect(options(g, 'c5', 'd6')).toEqual(['e7'])
+    expect(options(g, 'c5', 'c6')).toEqual(['c4'])
+    expect(options(g, 'c5', 'b6')).toEqual(['-'])
+    // "If there was an opposing piece at B2, then a Yellow pawn moving to B
+    // would be required to capture it or the Bishop at B1, but could not
+    // capture both."
+    const both = game('fanorona-chess', '4k/5/2p2/5/2P2/2b2/5/5/K4')
+    expect(options(both, 'c5', 'c6')).toEqual(['c4', 'c7'])
+  })
+
+  it('the Knight example: "the choice of capturing either the Red Pawn at A1 by approach or the Red Rook at A2 by withdrawal"', () => {
+    // The Knight on c5 steps diagonally to d6 first: to d7 ("A") it approaches
+    // d8; to e6 ("AA") it approaches nothing. Behind its first step is b4.
+    // b5, beside it orthogonally ("C"), it can never take.
+    const g = game('fanorona-chess', '4k/3p1/5/5/1bN2/1r3/5/5/K4')
+    expect(options(g, 'c5', 'd7')).toEqual(['b4', 'd8'])
+    expect(options(g, 'c5', 'e6')).toEqual(['b4'])
+    expect(g.getLegalMoves().some(m => m.captured === at('b5'))).toBe(false)
+  })
+
+  it('"It is never possible in Fanorona Chess to move into an occupied square", so check is what a move would take', () => {
+    // The Rook beside the King cannot move onto it, and with its own Pawn
+    // behind it cannot withdraw from it: the King is not in check, and White
+    // may push a Pawn.
+    const g = game('fanorona-chess', '4k/5/5/5/5/5/p3P/r4/K4')
+    expect(g.getLegalMoves().some(m => m.from === at('e3') && m.to === at('e4'))).toBe(true)
+    // Nor can the King take the Rook by moving onto it.
+    expect(g.getLegalMoves().some(m => m.from === at('a1') && m.to === at('a2'))).toBe(false)
+    // With nothing behind it the Rook withdraws along the file and takes the King.
+    const open = game('fanorona-chess', '4k/5/5/5/5/5/4P/r4/K4')
+    expect(open.getLegalMoves().some(m => m.from === at('e3') && m.to === at('e4'))).toBe(false)
+  })
+
+  it('"Kings may make a noncapturing Knight\'s move as their first move"', () => {
+    const g = game('fanorona-chess')
+    expect(g.getLegalMoves().filter(m => m.from === at('c1')).map(m => nm(m.to)).sort()).toEqual(['a2', 'e2'])
+    g.applyMove(g.getLegalMoves().find(m => m.from === at('c1') && m.to === at('a2')))
+    g.applyMove(g.getLegalMoves().find(m => m.from === at('a7') && m.to === at('a6')))
+    // Its first move made, it has no leap left: c1 and b4 are empty but are a
+    // Knight's move away, and every step from a2 is onto its own pieces.
+    expect(g.getLegalMoves().filter(m => m.from === at('a2'))).toEqual([])
+  })
+
+  it('"it promotes, changing into any piece previously lost ... If there are no pieces to promote to, the Pawn may not enter the back rank"', () => {
+    const g = game('fanorona-chess', '1k3/P3r/5/5/4N/5/5/5/K4')
+    expect(g.getLegalMoves().some(m => m.from === at('a8'))).toBe(false)
+    g.applyMove(g.getLegalMoves().find(m => m.from === at('a1') && m.to === at('a2')))
+    g.applyMove(g.getLegalMoves().find(m => m.from === at('e8') && m.to === at('e6') && m.captured === at('e5')))
+    expect(g.getLegalMoves().filter(m => m.from === at('a8')).map(m => m.promotion)).toEqual(['knight'])
+  })
+})
