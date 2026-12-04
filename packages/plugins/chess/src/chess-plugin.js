@@ -8,7 +8,7 @@ export const CONFIG_KEYS = new Set([
   'actions', 'advancement', 'afterMove', 'alsoRoyal', 'bareKing', 'capturesTo', 'castling', 'checkThreshold', 'cols', 'demotionMap', 'doubleStep',
   'gating', 'initialHands', 'matedArmy',
   'dropFirst', 'dropMayNotCheck', 'dropRegion', 'dropRegions', 'dropZone', 'drops', 'custodial', 'dropsCompulsory', 'dropsFor', 'enPassant', 'hexPawnConfig', 'initState', 'moveApply', 'moveFilter', 'noCheck',
-  'dropNoDoubled', 'repetition', 'antiRoyal', 'pull', 'captureBy', 'kingFirstLeap',
+  'dropNoDoubled', 'repetition', 'antiRoyal', 'pull', 'captureBy', 'kingFirstLeap', 'enPassantAlso',
   'onTurnEnd', 'pawnCaptureDirections', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
   'castlingFree', 'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'flip', 'kingLeap', 'mateRequires', 'initialSteps', 'loseWithout', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
@@ -862,7 +862,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // The square a double step passed over, asked of the board as the game's
     // own move does. Index arithmetic (`cols * 2`) found it on a grid only, so
     // search never saw en passant on a hex board.
-    if (piece && piece.type === (config.pawnType || 'pawn') && config.enPassant && pawnConfig) {
+    if (piece && leavesEnPassant(piece.type) && config.enPassant && pawnConfig) {
       const crossed = crossedByPawn(move.from, move.to, pawnSeatOf(piece, playerIdx))
       if (crossed) {
         state.enPassantTarget = crossed
@@ -1061,13 +1061,47 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // empty cell and capturing nothing, and not out of check. Fanorona Chess:
   // "Kings may make a noncapturing Knight's move as their first move if they
   // are not in check at the time."
+  //
+  // The object form adds `over: legal`. Metamachy: "it cannot do so if the King
+  // could not have been legally moved to the square it jumps over, had that
+  // square been empty. The King can reach a square a Knight jump away through
+  // both the orthogonally and diagonally adjacent intermediate square, and
+  // both these squares must be under attack to prevent the jump."
+  //     kingFirstLeap: { offsets: [[-2, 0], [-2, -1], ...], over: legal }
+  const firstLeap = Array.isArray(config.kingFirstLeap) ? { offsets: config.kingFirstLeap } : config.kingFirstLeap || null
+
+  // The squares a leap passes over: the midpoint of a straight or diagonal
+  // leap, and for a Knight's leap both the orthogonal and the diagonal
+  // neighbour on the way.
+  function leapIntermediates([dr, dc]) {
+    if (dr % 2 === 0 && dc % 2 === 0) return [[dr / 2, dc / 2]]
+    const orthogonal = [Math.abs(dr) === 2 ? dr / 2 : 0, Math.abs(dc) === 2 ? dc / 2 : 0]
+    return [orthogonal, [Math.sign(dr), Math.sign(dc)]]
+  }
+
   function kingFirstLeaps(kingFrom, slice, playerIdx) {
-    if (!Array.isArray(config.kingFirstLeap) || slice._royalMoved?.[playerIdx]) return []
+    if (!firstLeap || slice._royalMoved?.[playerIdx]) return []
     if (isInCheck(slice.board, playerIdx)) return []
-    const offsets = playerIdx === 1 ? config.kingFirstLeap.map(([dr, dc]) => [-dr, dc]) : config.kingFirstLeap
-    return topology.leapTargets(kingFrom, offsets)
-      .filter(to => getCell(slice.board, to) === null)
-      .map(to => ({ from: kingFrom, to }))
+    const king = getCell(slice.board, kingFrom)
+    const moves = []
+    for (const [dr0, dc] of firstLeap.offsets) {
+      const offset = [playerIdx === 1 ? -dr0 : dr0, dc]
+      const [to] = topology.leapTargets(kingFrom, [offset])
+      if (to === undefined || getCell(slice.board, to) !== null) continue
+      if (firstLeap.over === 'legal') {
+        const passable = leapIntermediates(offset).some(step => {
+          const via = topology.step(kingFrom, step)
+          if (via === null || via === undefined) return false
+          const board = cloneBoard(slice.board)
+          setCell(board, kingFrom, null)
+          setCell(board, via, king)
+          return !isInCheck(board, playerIdx)
+        })
+        if (!passable) continue
+      }
+      moves.push({ from: kingFrom, to })
+    }
+    return moves
   }
 
   // What a side has lost, kept for `promotionChoices: lost`, and whether its
@@ -2102,7 +2136,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       }
     }
 
-    if (config.enPassant && piece.type === (config.pawnType || 'pawn') && pawnConfig) {
+    if (config.enPassant && leavesEnPassant(piece.type) && pawnConfig) {
       const crossed = crossedByPawn(move.from, move.to, playerIdx)
       if (crossed) {
         enPassantTarget = crossed
@@ -3015,6 +3049,16 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return crossed.length === 1 ? crossed[0] : crossed
   }
 
+  // A Pawn's double step leaves a square it can be taken on en passant, and so
+  // does the advance of any type `enPassantAlso` names. Metamachy
+  // (chessvariants.com/rules/metamachy): the Prince "has a non-capturing
+  // double push anywhere on the board, and can be captured en passant on the
+  // square that this passes through"; "Princes can never capture en passant".
+  const enPassantAlso = new Set(config.enPassantAlso || [])
+  function leavesEnPassant(type) {
+    return type === (config.pawnType || 'pawn') || enPassantAlso.has(type)
+  }
+
   // Along whichever of the pawn's forward directions the move took.
   function crossedByPawn(from, to, seat) {
     const dirs = pawnConfig.moveDirections ? pawnConfig.moveDirections[seat] : [pawnConfig.forwardDir[seat]]
@@ -3484,7 +3528,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // neither has to know the other exists.
     applyMove: [
       config.pull ? applyMovePulling : null,
-      config.promotionChoices === 'lost' || config.kingFirstLeap ? applyMoveTrackingLosses : null,
+      config.promotionChoices === 'lost' || firstLeap ? applyMoveTrackingLosses : null,
       config.checkThreshold ? applyMoveCountingChecks : null,
       config.repetition ? applyMoveCountingRepetitions : null,
       config.mateRequires ? applyMoveTrackingCheckRuns : null,

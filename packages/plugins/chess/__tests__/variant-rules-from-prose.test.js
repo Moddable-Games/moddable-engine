@@ -959,3 +959,55 @@ describe('Fanorona Chess', () => {
     expect(g.getLegalMoves().filter(m => m.from === at('a8')).map(m => m.promotion)).toEqual(['knight'])
   })
 })
+
+// Metamachy (engine#217), from H. G. Muller and Jean-Louis Cazaux's page,
+// chessvariants.com/rules/metamachy, as captured 2026-12-04.
+describe('Metamachy', () => {
+  const at = (s) => (12 - Number(s.slice(1))) * 12 + (s.charCodeAt(0) - 97)
+  const nm = (i) => String.fromCharCode(97 + i % 12) + (12 - Math.floor(i / 12))
+  const targets = (g, s) => g.getLegalMoves().filter(m => m.from === at(s)).map(m => nm(m.to)).sort()
+  const distant = (from, to) => Math.max(Math.abs(at(from) % 12 - at(to) % 12), Math.abs(Math.floor(at(from) / 12) - Math.floor(at(to) / 12))) === 2
+
+  it('the Prince\'s "non-capturing double push anywhere", taken en passant by a Pawn and never by a Prince', () => {
+    const g = game('metamachy', '11k/12/12/12/12/3p1s6/12/4S7/12/12/12/K11')
+    g.applyMove(g.getLegalMoves().find(m => m.from === at('e5') && m.to === at('e7')))
+    const byPawn = g.getLegalMoves().find(m => m.from === at('d7') && m.to === at('e6'))
+    expect(byPawn).toBeDefined()
+    g.applyMove(byPawn)
+    expect(g.getState().slice.board[at('e7')]).toBe(null)
+    const g2 = game('metamachy', '11k/12/12/12/12/3p1s6/12/4S7/12/12/12/K11')
+    g2.applyMove(g2.getLegalMoves().find(m => m.from === at('e5') && m.to === at('e7')))
+    g2.applyMove(g2.getLegalMoves().find(m => m.from === at('f7') && m.to === at('e6')))
+    expect(g2.getState().slice.board[at('e7')]).toMatchObject({ type: 'prince' })
+  })
+
+  it('"Pawns and Princes must promote upon reaching the final rank, to Queen, Lion or Eagle"', () => {
+    const g = game('metamachy', '11k/2S9/12/12/12/12/12/12/12/12/12/K11')
+    const promotions = g.getLegalMoves().filter(m => m.from === at('c11') && m.to === at('c12')).map(m => m.promotion).sort()
+    expect(promotions).toEqual(['eagle', 'lion', 'queen'])
+  })
+
+  it('the King\'s first move may be a non-capturing leap of two squares, the Knight\'s included', () => {
+    // From g1 every other square two away is taken; h1 is an ordinary step.
+    const g = game('metamachy')
+    expect(targets(g, 'g1')).toEqual(['e1', 'h1', 'i1'])
+  })
+
+  it('the leap may not pass a square the King could not step to, nor leave check', () => {
+    // The Rook on f8 holds the f-file: e1 passes f1, and e2 passes f1 and f2,
+    // all attacked; i1 passes h1, which is not.
+    const g = game('metamachy', '11k/12/12/12/5r6/12/12/12/12/12/12/6K5')
+    const leaps = targets(g, 'g1').filter(to => distant('g1', to))
+    expect(leaps).toContain('i1')
+    expect(leaps).not.toContain('e1')
+    expect(leaps).not.toContain('e2')
+    // The Bishop on h4 attacks f2 alone. The leap to e3 passes only f2 and is
+    // barred; the Knight's leap to f3 may pass g2 instead, so it stands.
+    const bishop = game('metamachy', '11k/12/12/12/12/12/12/12/7b4/12/12/6K5')
+    const around = targets(bishop, 'g1').filter(to => distant('g1', to))
+    expect(around).toContain('f3')
+    expect(around).not.toContain('e3')
+    const checked = game('metamachy', '11k/12/12/12/6r5/12/12/12/12/12/12/6K5')
+    expect(targets(checked, 'g1').filter(to => distant('g1', to))).toEqual([])
+  })
+})
