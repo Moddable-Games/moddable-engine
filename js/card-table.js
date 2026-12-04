@@ -309,6 +309,10 @@ export function createCardSession(options = {}) {
     },
     setTheme: noop,
     setPieceSet: noop,
+    // The pieces menu asks every session which sets draw its board. A table
+    // draws its cards with its own set and nothing else, and has no other set
+    // to switch to; without this the menu threw and the table never loaded.
+    drawsWith: (setId) => !setId || setId === 'auto' || setId === resolved?.pieces?.set,
     setPieceStyle: noop,
     setAnimStyle: noop,
     setAnimSpeed: noop,
