@@ -677,7 +677,7 @@
     "topology": "grid",
     "svg": "svgs/chess--flip-chess.svg",
     "rulesUrl": "chess/variants/flip-chess/index.html",
-    "playable": false
+    "playable": true
   },
   {
     "family": "chess",

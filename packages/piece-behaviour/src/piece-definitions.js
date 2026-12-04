@@ -1149,6 +1149,80 @@ export function hopper(dirs, opts = {}) {
   }
 }
 
+/**
+ * A movement that only goes one way: towards a target.
+ *
+ * Atranj's Urdabegini moves "one square towards the opponent's King" (Murray,
+ * A History of Chess, 1913, III (13)), so where it may step depends on where
+ * another piece stands. This wraps any movement and keeps the moves that bring
+ * the piece strictly closer to the nearest piece matching `target`. With no
+ * such piece on the board the piece cannot move.
+ *
+ *     type: toward
+ *     move: { type: rider, dirs: all, maxSteps: 1 }
+ *     target: { type: king, side: enemy }   # side: enemy | friendly | any
+ *     measure: chebyshev                    # a distance the topology provides
+ *
+ * The target is read from the cells, relative to the piece's own owner, so it
+ * names no game and no particular piece, and `measure` is whichever of the
+ * topology's distances the variant declares: this knows nothing of grids.
+ */
+export function toward(primitive, opts = {}) {
+  const target = opts.target || {}
+  const side = target.side || 'enemy'
+  const measureName = opts.measure || 'distance'
+
+  function matches(cell, mover) {
+    if (!cell || !mover) return false
+    if (target.type !== undefined && cell.type !== target.type) return false
+    if (side === 'enemy') return cell.owner !== mover.owner
+    if (side === 'friendly') return cell.owner === mover.owner
+    return true
+  }
+
+  function measure(topology) {
+    const fn = topology && topology[measureName]
+    if (typeof fn !== 'function') throw new Error(`toward: the topology provides no distance "${measureName}"`)
+    return fn
+  }
+
+  function targetsOf(board, from) {
+    const mover = board[from]
+    const out = []
+    // An array board is numbered, an object board (hex) is keyed by name.
+    for (const key of Object.keys(board)) {
+      const pos = Array.isArray(board) ? Number(key) : key
+      if (String(pos) !== String(from) && matches(board[key], mover)) out.push(pos)
+    }
+    return out
+  }
+
+  function nearest(dist, pos, targets) {
+    let best = Infinity
+    for (const t of targets) best = Math.min(best, dist(pos, t))
+    return best
+  }
+
+  function closer(topology, from, to, board) {
+    const targets = targetsOf(board, from)
+    if (targets.length === 0) return false
+    const dist = measure(topology)
+    return nearest(dist, to, targets) < nearest(dist, from, targets)
+  }
+
+  return {
+    type: 'toward',
+    inner: primitive,
+    genMoves(topology, from, board) {
+      return primitive.genMoves(topology, from, board).filter(m => closer(topology, from, m.to, board))
+    },
+    attacks(topology, from, square, board) {
+      if (!board) return false
+      return primitive.attacks(topology, from, square, board) && closer(topology, from, square, board)
+    },
+  }
+}
+
 export function fromConfig(config, resolve) {
   // A movement may be given in the Betza notation its source prints. Only the
   // shogi plugin compiled it, so a chess piece - or a piece built on the create
@@ -1178,6 +1252,7 @@ function buildPrimitive(spec, resolve) {
       buildPrimitive(spec.divergent.capture, resolve)
     )
   }
+  if (spec.type === 'toward') return toward(buildPrimitive(spec.move, resolve), { target: spec.target, measure: spec.measure })
   if (spec.type === 'leaper') return leaper(spec.offsets || spec.dirs, { lame: spec.lame, relay: spec.relay })
   if (spec.type === 'rider') return rider(spec.dirs, { maxSteps: spec.maxSteps, minSteps: spec.minSteps, runDown: spec.runDown })
   if (spec.type === 'hopper') return hopper(spec.dirs, { captureSlide: spec.captureSlide, moveSlide: spec.moveSlide })

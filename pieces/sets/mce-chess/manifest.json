@@ -11,6 +11,7 @@
   "pieces": {
     "bA": "bA.svg",
     "bB": "bB.svg",
+    "bBerolinaPawn": "bBerolinaPawn.svg",
     "bC": "bC.svg",
     "bE": "bE.svg",
     "bF": "bF.svg",
@@ -22,13 +23,16 @@
     "bM": "bM.svg",
     "bN": "bN.svg",
     "bP": "bP.svg",
+    "bPrince": "bPrince.svg",
     "bQ": "bQ.svg",
     "bR": "bR.svg",
     "bS": "bS.svg",
+    "bUrdabegini": "bUrdabegini.svg",
     "bW": "bW.svg",
     "bY": "bY.svg",
     "wA": "wA.svg",
     "wB": "wB.svg",
+    "wBerolinaPawn": "wBerolinaPawn.svg",
     "wC": "wC.svg",
     "wE": "wE.svg",
     "wF": "wF.svg",
@@ -40,9 +44,11 @@
     "wM": "wM.svg",
     "wN": "wN.svg",
     "wP": "wP.svg",
+    "wPrince": "wPrince.svg",
     "wQ": "wQ.svg",
     "wR": "wR.svg",
     "wS": "wS.svg",
+    "wUrdabegini": "wUrdabegini.svg",
     "wW": "wW.svg",
     "wY": "wY.svg"
   },
@@ -52,6 +58,9 @@
     "R": "rook",
     "B": "bishop",
     "N": "knight",
-    "P": "pawn"
+    "P": "pawn",
+    "BerolinaPawn": "berolina",
+    "Prince": "prince",
+    "Urdabegini": "urdabegini"
   }
 }

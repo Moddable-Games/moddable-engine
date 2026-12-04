@@ -42,7 +42,7 @@
         "basis": "taken from Laszlo Polgar, Chess: 5334 Problems, Combinations and Games (1994). No licence for this use is recorded; treat as not cleared"
       }
     },
-    "reverified": "2026-12-03",
+    "reverified": "2026-12-04",
     "aiRated": {
       "levels": [
         "beginner",
@@ -57578,8 +57578,8 @@
         "e7c9"
       ],
       "depth": 1,
-      "distractors": 47,
-      "rating": 1975,
+      "distractors": 48,
+      "rating": 2000,
       "themes": [
         "winIn1",
         "mate",

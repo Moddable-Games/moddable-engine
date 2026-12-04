@@ -656,6 +656,16 @@
   {
     "family": "chess",
     "familyLabel": "Chess",
+    "variant": "flip-chess",
+    "key": "flip-chess",
+    "label": "Flip Chess",
+    "group": "Other",
+    "playable": true,
+    "creatable": true
+  },
+  {
+    "family": "chess",
+    "familyLabel": "Chess",
     "variant": "fog-of-war",
     "key": "fogOfWar",
     "label": "Fog of War Chess",

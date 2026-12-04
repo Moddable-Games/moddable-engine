@@ -10,7 +10,7 @@ export const CONFIG_KEYS = new Set([
   'dropFirst', 'dropMayNotCheck', 'dropRegion', 'dropRegions', 'dropZone', 'drops', 'custodial', 'dropsCompulsory', 'dropsFor', 'enPassant', 'hexPawnConfig', 'initState', 'moveApply', 'moveFilter', 'noCheck',
   'onTurnEnd', 'pawnCaptureDirections', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
-  'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'mateRequires', 'initialSteps', 'loseWithout', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
+  'castlingFree', 'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'flip', 'kingLeap', 'mateRequires', 'initialSteps', 'loseWithout', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
   'faceoff', 'freeze', 'goal', 'matchEnds', 'promotionZone', 'randomSetup', 'rookType', 'rows', 'royalType', 'setup', 'transfer',
   'stalemateMeaning', 'teams', 'terrain', 'torpedo', 'turnEffects', 'turnLogic', 'visibility', 'winCondition',
 ])
@@ -760,13 +760,14 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         setCell(board, move.from, null)
       }
       setCell(board, move.captured, null)
-    } else {
+    } else if (move.to !== move.from) {
       setCell(board, move.to, getCell(board, move.from))
       setCell(board, move.from, null)
     }
     if (move.promotion) {
       setCell(board, move.to, { type: move.promotion, owner: getCell(board, move.to)?.owner ?? 0 })
     }
+    if (move.becomes) setCell(board, move.to, { ...getCell(board, move.to), type: move.becomes })
   }
 
   function searchMakeMove(state, move, playerIdx) {
@@ -795,7 +796,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         state.board[move.from] = null
       }
       state.board[move.captured] = null
-    } else {
+    } else if (move.to !== move.from) {
       state.board[move.to] = state.board[move.from]
       state.board[move.from] = null
     }
@@ -803,6 +804,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       undo.promotedFrom = state.board[move.to]
       state.board[move.to] = { type: move.promotion, owner: playerIdx }
     }
+    if (move.becomes) state.board[move.to] = { ...state.board[move.to], type: move.becomes }
 
     const piece = state.board[move.to]
     if (piece && state.castlingRights) {
@@ -1212,10 +1214,11 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (!rights || (!rights.king && !rights.queen)) return []
     if (castlingRankFor(playerIdx)) return castlingAlongRank(kingFrom, slice, playerIdx, rights)
     if (!topology || topology.cols === undefined) return []
+    if (config.castlingFree) return [...freeCastlingMoves(kingFrom, slice, playerIdx, rights), ...kingLeapMoves(kingFrom, slice, playerIdx)]
 
     const cols = topology.cols
     const kingRow = Math.floor(kingFrom / cols)
-    const moves = []
+    const moves = kingLeapMoves(kingFrom, slice, playerIdx)
 
     if (rights.king) {
       const rookPos = findRookForSide(slice.board, playerIdx, 'king', kingFrom, cols)
@@ -1237,6 +1240,69 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       }
     }
 
+    return moves
+  }
+
+  // Free castling: "the rook moves one or more squares towards the original
+  // position of the king; the king moves one or more squares towards the
+  // original position of the rook" (Archchess, Piacenza 1683, after Gollon).
+  // Both land strictly between where the two started, on different squares,
+  // the Rook passing the King if it likes, as it does in orthodox castling,
+  // which is one of the choices. Everything between them must be empty, and
+  // "no square crossed by the king is attacked". The square the King leaves is
+  // not one it crosses: the source does not forbid castling out of check.
+  function freeCastlingMoves(kingFrom, slice, playerIdx, rights) {
+    const cols = topology.cols
+    const kingRow = Math.floor(kingFrom / cols)
+    const onBoard = (sq) => !topology.isValid || topology.isValid(sq)
+    const moves = []
+    for (const [side, dir] of [['king', 1], ['queen', -1]]) {
+      if (!rights[side]) continue
+      const rookFrom = findRookForSide(slice.board, playerIdx, side, kingFrom, cols)
+      if (rookFrom < 0) continue
+      const between = []
+      for (let sq = kingFrom + dir; sq !== rookFrom; sq += dir) between.push(sq)
+      if (between.some(sq => !onBoard(sq) || getCell(slice.board, sq) !== null)) continue
+      for (let i = 0; i < between.length; i++) {
+        const kingTo = between[i]
+        if (between.slice(0, i + 1).some(sq => isSquareAttacked(slice.board, sq, playerIdx))) break
+        for (const rookTo of between) {
+          if (rookTo === kingTo || Math.floor(rookTo / cols) !== kingRow) continue
+          moves.push({ from: kingFrom, to: kingTo, castle: true, rookFrom, rookTo })
+        }
+      }
+    }
+    return moves
+  }
+
+  // The King's leap: "the king could make a jump of two squares straight
+  // forward or horizontally", on the same conditions as castling: the King has
+  // not moved, and the square it jumps over is not attacked.
+  //
+  //     kingLeap: [[-2, 0], [0, -2], [0, 2]]   # written for the first seat
+  //
+  // Whether the King has moved is read from its castling rights, the trace of
+  // it a written position keeps. The second seat's offsets are the first's
+  // turned round.
+  function kingLeapMoves(kingFrom, slice, playerIdx) {
+    if (!Array.isArray(config.kingLeap) || !topology || topology.cols === undefined) return []
+    const cols = topology.cols
+    const row = Math.floor(kingFrom / cols)
+    const col = kingFrom % cols
+    const onBoard = (sq) => !topology.isValid || topology.isValid(sq)
+    const moves = []
+    for (const [dr0, dc] of config.kingLeap) {
+      const dr = playerIdx === 1 ? -dr0 : dr0
+      const r = row + dr, c = col + dc
+      if (r < 0 || r >= topology.rows || c < 0 || c >= cols) continue
+      const to = r * cols + c
+      const over = (row + dr / 2) * cols + (col + dc / 2)
+      if (!onBoard(to) || !onBoard(over)) continue
+      const target = getCell(slice.board, to)
+      if (target && target.owner === playerIdx) continue
+      if (isSquareAttacked(slice.board, over, playerIdx)) continue
+      moves.push(target ? { from: kingFrom, to, capture: true } : { from: kingFrom, to })
+    }
     return moves
   }
 
@@ -1662,7 +1728,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         setCell(board, move.from, null)
       }
       setCell(board, move.captured, null)
-    } else {
+    } else if (move.to !== move.from) {
       setCell(board, move.to, getCell(board, move.from))
       setCell(board, move.from, null)
     }
@@ -1670,6 +1736,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (move.promotion) {
       setCell(board, move.to, { type: move.promotion, owner: playerIdx, wasPromoted: config.drops || undefined })
     }
+    if (move.becomes) setCell(board, move.to, { ...getCell(board, move.to), type: move.becomes })
 
     // Custodial capture: an enemy left between the piece that moved and
     // another of the mover's, along a line, is taken. Agon: "A piece is
@@ -1958,6 +2025,38 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return true
   }
 
+  // Flip pieces: two pieces printed on the two faces of one counter.
+  //
+  //     flip:
+  //       pairs: [[bishop, rook], [ferz, knight], [pawn, berolina]]
+  //       inPlace: true
+  //
+  // Flip Chess: "Non-King pieces may flip over at the close of their moves (or
+  // as a move in itself) and become their alternate-side piece." Every move of
+  // a paired piece is offered twice, as `becomes` its own type and as its
+  // partner, so the one question the player is asked on arrival is which face
+  // is up. `inPlace` adds turning the counter over without moving as a move.
+  // A promotion already names what the piece becomes, so it is not doubled.
+  const flipPartner = (() => {
+    const pairs = config.flip && config.flip.pairs
+    if (!Array.isArray(pairs)) return null
+    const out = {}
+    for (const [a, b] of pairs) { out[a] = b; out[b] = a }
+    return out
+  })()
+
+  function withFlips(moves, piece, pos) {
+    const partner = flipPartner && flipPartner[piece.type]
+    if (!partner) return moves
+    const out = []
+    for (const m of moves) {
+      if (m.promotion || m.castle || m.action) { out.push(m); continue }
+      out.push({ ...m, becomes: piece.type }, { ...m, becomes: partner })
+    }
+    if (config.flip.inPlace) out.push({ from: pos, to: pos, becomes: partner })
+    return out
+  }
+
   function getLegalMoves(slice, full) {
     const playerIdx = full.__players.currentIndex
     // During the opening phase a player with pieces in hand places one; no
@@ -1975,7 +2074,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       const piece = getCell(slice.board, pos)
       if (!piece || !mine(piece.owner)) continue
       const moves = generateMovesForPiece(pos, slice, playerIdx, viewBoard)
-      allMoves.push(...moves)
+      allMoves.push(...withFlips(moves, piece, pos))
 
       if (piece.type === royalTypeFor(playerIdx)) {
         allMoves.push(...generateCastlingMoves(pos, slice, playerIdx))
@@ -2120,13 +2219,14 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
           board[move.from] = null
         }
         board[move.captured] = null
-      } else {
+      } else if (move.to !== move.from) {
         board[move.to] = board[move.from]
         board[move.from] = null
       }
       if (move.promotion) {
         board[move.to] = { type: move.promotion, owner: playerIdx }
       }
+      if (move.becomes) board[move.to] = { ...board[move.to], type: move.becomes }
       // The gated piece is on the board for this move, so it can block the
       // check the vacated square would otherwise open. Leaving it out of the
       // simulation would reject gates that are legal precisely because they

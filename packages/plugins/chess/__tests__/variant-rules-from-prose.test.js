@@ -437,3 +437,173 @@ describe('Oblong chess', () => {
     expect(g.checkWin()).toBe(0)
   })
 })
+
+// Flip Chess (chessvariants.com/38.dir/flip.html): seven files by six ranks,
+// corners missing; "B/R F/N K F/N B/R" behind "P/XP"; "Non-King pieces may flip
+// over at the close of their moves (or as a move in itself) and become their
+// alternate-side piece"; "Pawns promote to Princes on the last rank"; "A bare
+// King loses".
+describe('Flip Chess', () => {
+  const COLS = 7
+  const sq = (n) => (6 - Number(n.slice(1))) * COLS + (n.charCodeAt(0) - 97)
+  const at = (g, n) => { const p = g.getState().slice.board[sq(n)]; return p ? `${p.owner}${p.type}` : null }
+  const movesFrom = (g, n) => g.getLegalMoves().filter(m => m.from === sq(n))
+
+  it('38 squares, the faces turned up at the start', () => {
+    const g = game('flip-chess')
+    expect(g.raw.topology.getAllCells().length).toBe(38)
+    expect(['b1', 'c1', 'd1', 'e1', 'f1'].map(n => at(g, n))).toEqual(['0bishop', '0ferz', '0king', '0ferz', '0bishop'])
+    expect(['b6', 'c6', 'd6'].map(n => at(g, n))).toEqual(['1bishop', '1ferz', '1king'])
+    expect(['a2', 'b2', 'f2', 'g2'].map(n => at(g, n))).toEqual([null, '0pawn', '0pawn', null])
+  })
+
+  it('a piece may flip at the close of its move', () => {
+    const g = game('flip-chess')
+    // A Pawn's step offers both faces: c2-c3 as a Pawn or as a Berlin Pawn.
+    const steps = movesFrom(g, 'c2').filter(m => m.to === sq('c3'))
+    expect(steps.map(m => m.becomes).sort()).toEqual(['berolina', 'pawn'])
+    g.applyMove(steps.find(m => m.becomes === 'berolina'))
+    expect(at(g, 'c3')).toBe('0berolina')
+  })
+
+  it('or flip as a move in itself', () => {
+    const g = game('flip-chess')
+    const turn = movesFrom(g, 'b1').find(m => m.to === sq('b1'))
+    expect(turn.becomes).toBe('rook')
+    g.applyMove(turn)
+    expect(at(g, 'b1')).toBe('0rook')
+    expect(g.getState().players.currentIndex).toBe(1)
+  })
+
+  it('the King never flips', () => {
+    const g = game('flip-chess', '3k3/7/7/7/7/1R1K3')
+    expect(movesFrom(g, 'd1').every(m => m.becomes === undefined)).toBe(true)
+  })
+
+  it('a Knight flipped from a Fers moves as a Knight', () => {
+    // Black keeps a Pawn, or its bare King would already have lost.
+    const g = game('flip-chess', '3k3/6p/7/7/7/2F1K2')
+    g.applyMove(movesFrom(g, 'c1').find(m => m.to === sq('c1')))
+    g.applyMove(g.getLegalMoves().find(m => m.from === sq('d6')))
+    expect(movesFrom(g, 'c1').some(m => m.to === sq('d3'))).toBe(true)
+  })
+
+  it('a Berlin Pawn steps diagonally and captures straight ahead', () => {
+    const g = game('flip-chess', '3k3/7/7/3p3/3X3/4K2')
+    const targets = movesFrom(g, 'd2').map(m => m.to)
+    expect(new Set(targets)).toEqual(new Set([sq('c3'), sq('e3'), sq('d3'), sq('d2')]))
+  })
+
+  it('both kinds of Pawn promote to a Prince', () => {
+    const pawn = game('flip-chess', '1k5/3P3/7/7/7/4K2')
+    expect(movesFrom(pawn, 'd5').filter(m => m.to === sq('d6')).map(m => m.promotion)).toEqual(['prince'])
+    const berlin = game('flip-chess', '1k5/3X3/7/7/7/4K2')
+    expect(movesFrom(berlin, 'd5').filter(m => m.to === sq('e6')).map(m => m.promotion)).toEqual(['prince'])
+  })
+
+  it('a bare King loses', () => {
+    // White's Rook takes Black's last piece; Black's King is left alone, out of check.
+    const g = game('flip-chess', '3k3/7/7/7/2p4/2R1K2')
+    expect(g.checkWin()).toBe(null)
+    g.applyMove(movesFrom(g, 'c1').find(m => m.to === sq('c2') && m.becomes === 'rook'))
+    expect(g.checkWin()).toBe(0)
+  })
+})
+
+// Archchess (chessvariants.com/historic.dir/arch.html): "the rook moves one or
+// more squares towards the original position of the king; the king moves one
+// or more squares towards the original position of the rook. Instead, the king
+// could make a jump of two squares straight forward or horizontally ... the
+// king may not have moved earlier in the game; ... no square crossed by the
+// king is attacked".
+describe('Archchess castling and the King\'s leap', () => {
+  const sq = (n) => (10 - Number(n.slice(1))) * 10 + (n.charCodeAt(0) - 97)
+  const castles = (g) => g.getLegalMoves().filter(m => m.castle)
+  const kingTargets = (g) => g.getLegalMoves().filter(m => m.from === sq('e1') && !m.castle).map(m => m.to)
+
+  it('King and Rook each land anywhere between their starting squares', () => {
+    const g = game('archchess', '4k5/10/10/10/10/10/10/10/10/R3K4R')
+    const c = castles(g)
+    // Kingside: four squares f1-i1 between them, King and Rook on different ones.
+    // Queenside: three, b1-d1.
+    expect(c.length).toBe(4 * 3 + 3 * 2)
+    const has = (to, rookTo) => c.some(m => m.to === sq(to) && m.rookTo === sq(rookTo))
+    expect(has('g1', 'f1')).toBe(true)   // the orthodox castling is one of them
+    expect(has('f1', 'i1')).toBe(true)   // King one square, Rook three
+    expect(has('i1', 'f1')).toBe(true)   // the Rook passing the King
+    expect(has('c1', 'd1')).toBe(true)
+    expect(c.some(m => m.to === sq('e1') || m.rookTo === sq('e1') || m.to === sq('j1'))).toBe(false)
+    g.applyMove(c.find(m => m.to === sq('f1') && m.rookTo === sq('i1')))
+    expect(g.getState().slice.board[sq('f1')].type).toBe('king')
+    expect(g.getState().slice.board[sq('i1')].type).toBe('rook')
+    expect(g.getState().slice.board[sq('j1')]).toBe(null)
+  })
+
+  it('no castling across a square the King would cross under attack', () => {
+    // A Black Rook on the g-file: the King may stop on f1 but go no further.
+    const g = game('archchess', '4k1r3/10/10/10/10/10/10/10/10/4K4R')
+    expect([...new Set(castles(g).map(m => m.to))]).toEqual([sq('f1')])
+  })
+
+  it('the King\'s leap: two squares forward or sideways, over a piece', () => {
+    const g = game('archchess')
+    // From the opening array only e3 is free: c1 and g1 hold White's own pieces.
+    expect(kingTargets(g)).toContain(sq('e3'))
+    const bare = game('archchess', '4k5/10/10/10/10/10/10/10/10/4K5')
+    expect(kingTargets(bare)).toEqual(expect.arrayContaining([sq('e3'), sq('c1'), sq('g1')]))
+  })
+
+  it('not over an attacked square', () => {
+    const g = game('archchess', 'k4r4/10/10/10/10/10/10/10/10/4K5')
+    expect(kingTargets(g)).not.toContain(sq('g1'))
+    expect(kingTargets(g)).toContain(sq('c1'))
+  })
+
+  it('not once the King has moved', () => {
+    const g = game('archchess', '4k5/10/10/10/10/10/10/10/10/4K5')
+    const step = (from, to) => g.applyMove(g.getLegalMoves().find(m => m.from === sq(from) && m.to === sq(to)))
+    step('e1', 'e2'); step('e10', 'd10'); step('e2', 'e1'); step('d10', 'e10')
+    expect(kingTargets(g)).not.toContain(sq('e3'))
+    expect(kingTargets(g)).not.toContain(sq('g1'))
+  })
+})
+
+// Atranj / Qatranj (Turkish Great Chess II), Murray, A History of Chess (1913),
+// III (13), the corrected diagram: "Wazir on d1 (g10); Shahzada on e1 (f10);
+// Padshah (K) on f1 (e10); Kotwal ... on g1"; Ghora "b1, i1, e3, f3";
+// Urdabegini e2, f2, "with move 'one square towards the opponent's King'".
+describe('Turkish Great Chess II (Atranj)', () => {
+  const sq = (n) => (10 - Number(n.slice(1))) * 10 + (n.charCodeAt(0) - 97)
+  const at = (g, n) => { const p = g.getState().slice.board[sq(n)]; return p ? `${p.owner}${p.type}` : null }
+  const targets = (g, n) => g.getLegalMoves().filter(m => m.from === sq(n)).map(m => m.to).sort((a, b) => a - b)
+
+  it('the corrected array, Black turned round', () => {
+    const g = game('turkish-great-chess-ii')
+    expect(['a1', 'b1', 'c1', 'd1', 'e1', 'f1', 'g1', 'h1', 'i1', 'j1'].map(n => at(g, n))).toEqual(
+      ['0rook', '0knight', '0bishop', '0queen', '0amazon', '0king', '0archbishop', '0bishop', '0knight', '0rook'])
+    expect(['d10', 'e10', 'f10', 'g10'].map(n => at(g, n))).toEqual(['1archbishop', '1king', '1amazon', '1queen'])
+    expect(['e2', 'f2', 'e3', 'f3', 'e9', 'f9', 'e8', 'f8'].map(n => at(g, n))).toEqual(
+      ['0urdabegini', '0urdabegini', '0knight', '0knight', '1urdabegini', '1urdabegini', '1knight', '1knight'])
+  })
+
+  it('no initial double step', () => {
+    expect(targets(game('turkish-great-chess-ii'), 'a2')).toEqual([sq('a3')])
+  })
+
+  it('an Urdabegini steps only towards the enemy King', () => {
+    // King on e10; Urdabegini on b4: e10 is six ranks up and three files right.
+    const g = game('turkish-great-chess-ii', '4k5/10/10/10/10/10/1U8/10/10/9K')
+    expect(targets(g, 'b4')).toEqual([sq('a5'), sq('b5'), sq('c5')].sort((a, b) => a - b))
+  })
+
+  it('the enemy King may not step beside an Urdabegini', () => {
+    // White's Urdabegini on d8; after a quiet White move, Black's King on e10
+    // may not go to d9 or e9, where the Urdabegini's step towards it would take it.
+    const g = game('turkish-great-chess-ii', '4k5/10/3U6/10/10/10/10/10/10/9K')
+    g.applyMove(g.getLegalMoves().find(m => m.from === sq('j1') && m.to === sq('i1')))
+    const king = targets(g, 'e10')
+    expect(king).not.toContain(sq('d9'))
+    expect(king).not.toContain(sq('e9'))
+    expect(king).toEqual(expect.arrayContaining([sq('d10'), sq('f9'), sq('f10')]))
+  })
+})
