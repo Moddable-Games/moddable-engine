@@ -14,7 +14,7 @@ import * as drafts from './create-drafts.js'
 import { buildExtrasPanel } from './create-extras.js'
 import { artUrl, buildArtworkPicker } from './create-artwork.js'
 import { getConfigKeys } from '../packages/play/index.js'
-import { splitCellId, fileIndex, intersectionIndex } from '../packages/core/index.js'
+import { splitCellId, fileNames, intersectionIndex } from '../packages/core/index.js'
 
 let galleryIndex = null
 let state = defaultState('chess')
@@ -270,7 +270,7 @@ function sqToPlacementKey(sq) {
   const cell = splitCellId(id)
   if (!cell) return sq
   const idStyle = buildResolvedFromState(state).render?.idStyle
-  const col = idStyle === 'intersection' ? intersectionIndex(cell.file) : fileIndex(cell.file)
+  const col = idStyle === 'intersection' ? intersectionIndex(cell.file) : fileNames(idStyle && idStyle.files).index(cell.file)
   const row = state.topology.rows - cell.rank
   return placementKey(row, col, layerText ? Number(layerText) - 1 : 0)
 }

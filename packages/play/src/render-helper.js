@@ -9,7 +9,7 @@
 // cards, tiles or dice is projected for a seat and drawn by renderTableState.
 
 import { renderFromEngine, attachPieceImages, renderTableState, serializeLayout } from '../../render/index.js'
-import { fileLabel, intersectionLabel } from '../../core/index.js'
+import { fileNames, intersectionLabel } from '../../core/index.js'
 import { getDeckConfig } from '../../component-deck/index.js'
 import { createGameForFamily, resolveFromDisk } from './play.js'
 import { findFamilyPlugin, familySliceKey } from './find-plugin.js'
@@ -129,7 +129,7 @@ function artwork(resolved, opts) {
 function cellHighlights(highlights, topology, idStyle) {
   if (!Array.isArray(highlights) || !highlights.length) return []
   const { rows, cols } = topology
-  const label = idStyle === 'intersection' ? intersectionLabel : fileLabel
+  const label = idStyle === 'intersection' ? intersectionLabel : fileNames(idStyle && idStyle.files).label
   const idOf = (key) => (typeof key === 'number' && topology.type === 'grid' && rows && cols
     ? `${label(key % cols)}${rows - Math.floor(key / cols)}`
     : key)

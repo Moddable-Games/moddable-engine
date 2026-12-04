@@ -38,6 +38,7 @@
     "bShaman": "bShaman.svg",
     "bShip": "bShip.svg",
     "bSoldier": "bSoldier.svg",
+    "bTaliah": "bTaliah.svg",
     "bTiger": "bTiger.svg",
     "bUrdabegini": "bUrdabegini.svg",
     "bW": "bW.svg",
@@ -72,6 +73,7 @@
     "wShaman": "wShaman.svg",
     "wShip": "wShip.svg",
     "wSoldier": "wSoldier.svg",
+    "wTaliah": "wTaliah.svg",
     "wTiger": "wTiger.svg",
     "wUrdabegini": "wUrdabegini.svg",
     "wW": "wW.svg",
@@ -100,6 +102,7 @@
     "Rhino": "rhino",
     "Ship": "ship",
     "AntiKing": "antiking",
-    "Boat": "boat"
+    "Boat": "boat",
+    "Taliah": "taliah"
   }
 }

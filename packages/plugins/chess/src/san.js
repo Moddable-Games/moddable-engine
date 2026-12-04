@@ -6,13 +6,15 @@ export function moveToSAN(move, board, topology, legalMoves) {
   if (!topology) return fallbackNotation(move)
   const cols = topology.cols || 8
   const rows = topology.rows || 8
+  // A board that names its own files writes them (Tamerlane's x and y).
+  const square = (idx) => indexToAlgebraic(idx, rows, cols, topology.files)
 
   if (move.action === 'drop') {
-    const to = indexToAlgebraic(move.to, rows, cols)
+    const to = square(move.to)
     return (PIECE_SYMBOLS[move.type] || move.type[0].toUpperCase()) + '@' + to
   }
-  if (move.action === 'blocker') return '🦆' + indexToAlgebraic(move.to, rows, cols)
-  if (move.action === 'place') return (PIECE_SYMBOLS[move.type] || move.type[0].toUpperCase()) + '@' + indexToAlgebraic(move.to, rows, cols)
+  if (move.action === 'blocker') return '🦆' + square(move.to)
+  if (move.action === 'place') return (PIECE_SYMBOLS[move.type] || move.type[0].toUpperCase()) + '@' + square(move.to)
   if (move.action) return move.action
 
   if (move.castle) {
@@ -25,8 +27,8 @@ export function moveToSAN(move, board, topology, legalMoves) {
   const movedPiece = board[move.from] || piece
   const type = movedPiece ? movedPiece.type : null
   const symbol = (type && type !== 'pawn') ? (PIECE_SYMBOLS[type] || type[0].toUpperCase()) : ''
-  const to = indexToAlgebraic(move.to, rows, cols)
-  const from = indexToAlgebraic(move.from, rows, cols)
+  const to = square(move.to)
+  const from = square(move.from)
   const captured = move.capture || move.enPassant || (board[move.to] && board[move.to].owner !== movedPiece?.owner)
   const captureStr = captured ? 'x' : ''
   const pawnFile = (!symbol && captured) ? from[0] : ''

@@ -89,6 +89,13 @@ function deriveDefaults(resolved) {
     render.labels = LABEL_DEFAULTS[topo.type] || false
   }
 
+  // A board that names its own files is lettered, keyed and addressed by them.
+  if (topo.files && !render.idStyle) {
+    render.idStyle = { files: topo.files }
+    if (!render.labelAlphabet) render.labelAlphabet = topo.files
+    if (!render.positionAlphabet) render.positionAlphabet = topo.files
+  }
+
   if (render.idStyle === 'intersection') {
     if (!render.labelAlphabet) render.labelAlphabet = 'ABCDEFGHJKLMNOPQRSTUVWXYZ'
     if (!render.positionAlphabet) render.positionAlphabet = 'abcdefghjklmnopqrstuvwxyz'

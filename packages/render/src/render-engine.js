@@ -633,8 +633,8 @@ function parsePosition(resolved, topo) {
   }
 
   if (typeof setup === 'string' && setup.includes('/')) {
-    if (setup.includes(',') && setup.match(/[yrgb][A-Z]/)) return parseFen4(setup, rows, cols)
-    if (setup.includes('[')) return parseSfenToPosition(setup, rows, cols, resolved.pieces?.fenMap)
+    if (setup.includes(',') && setup.match(/[yrgb][A-Z]/)) return parseFen4(setup, rows, cols, posAlpha)
+    if (setup.includes('[')) return parseSfenToPosition(setup, rows, cols, resolved.pieces?.fenMap, posAlpha)
     return parseFen(setup)
   }
 
@@ -797,8 +797,8 @@ function parseVocabularyFen(fen, rows, cols, vocabulary, alphabet) {
 // variant's `fenMap` names is its own key: the play page writes a live board
 // with brackets round every long symbol, and Tamerlane's Pawns (`[PP]`, `[pp]`)
 // were drawn with the stand-in until the map was asked first.
-function parseSfenToPosition(fen, rows, cols, fenMap = null) {
-  return positionFromRanks(fen, rows, cols, null, (symbol, promoted) =>
+function parseSfenToPosition(fen, rows, cols, fenMap = null, alphabet = null) {
+  return positionFromRanks(fen, rows, cols, alphabet, (symbol, promoted) =>
     !promoted && fenMap && fenMap[symbol]
       ? symbol
       : seatPrefix(symbol) + (promoted ? '+' : '') + symbol.toUpperCase())
@@ -806,8 +806,8 @@ function parseSfenToPosition(fen, rows, cols, fenMap = null) {
 
 // Four-player boards write comma-separated tokens (`3,yR,yN`), which
 // `readPosition` reads like any other rank. The token is the artwork key.
-function parseFen4(fen4, rows, cols) {
-  return positionFromRanks(fen4, rows, cols, null, (symbol) => symbol)
+function parseFen4(fen4, rows, cols, alphabet = null) {
+  return positionFromRanks(fen4, rows, cols, alphabet, (symbol) => symbol)
 }
 
 function parseGraphSetup(setup, vocabulary = {}) {

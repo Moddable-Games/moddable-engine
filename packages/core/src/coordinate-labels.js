@@ -64,6 +64,22 @@ export function intersectionIndex(label) {
   return fromLabel(label, INTERSECTION)
 }
 
+// A board may name its own files. Tamerlane's grid is thirteen columns wide
+// so that its two citadels have cells, and Murray's files a-k are the eleven
+// between them: `files: xabcdefghijky` names Black's citadel x9 and White's
+// y2. `files` is a string of one letter per column or a list of names;
+// without it the files run a, b, c ... Every place that names a cell or reads
+// a name back asks this, so the board's letters, the squares it answers to,
+// the move log and FEN agree.
+export function fileNames(files) {
+  if (!files) return { label: fileLabel, index: fileIndex }
+  const list = typeof files === 'string' ? files.split('') : files
+  return {
+    label: (c) => list[c] ?? fileLabel(c),
+    index: (name) => list.indexOf(name),
+  }
+}
+
 // Split a cell id such as 'a1', 'aa12' or 'z8' into its file and rank parts.
 // Returns null when the id is not of that shape, so a caller can tell the
 // difference between rank 0 and a malformed id.

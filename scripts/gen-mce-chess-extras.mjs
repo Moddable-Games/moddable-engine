@@ -40,6 +40,10 @@
  *   Boat          a boat with a mast and two sails: the nauka, which "moves
  *                 aslant two squares at a time".
  *
+ * Tamerlane (Murray, 1913, pp. 344-5):
+ *   Taliah        the set's Elephant joined to its mirror image: the Tali'a
+ *                 was "made like the Fil, but with two faces".
+ *
  * Keys name the piece rather than spend a letter: the set's single letters are
  * all taken once mce-fairy-complete extends it. Regenerated, never edited.
  *
@@ -155,6 +159,18 @@ function boat(black) {
   )
 }
 
+// Two of the set's Elephants back to back, one facing each way. Each is
+// drawn behind the other's back, so they read as one piece with two heads.
+function taliah(black) {
+  const elephant = glyph(black ? 'bE' : 'wE')
+  const s = 0.68
+  const head = (x) => `<g transform="translate(${x},${(45 - 45 * s) / 2 + 2}) scale(${s})">${elephant}</g>`
+  return svg(
+    `<g transform="translate(45,0) scale(-1,1)">${head(-1)}</g>` +
+    head(-1),
+  )
+}
+
 function offering(black) {
   const fill = black ? '#000' : '#fff'
   const line = black ? '#fff' : '#000'
@@ -220,6 +236,7 @@ const DRAWN = {
   Rhino: { draw: rhino, depicts: 'rhino' },
   Ship: { draw: ship, depicts: 'ship' },
   Boat: { draw: boat, depicts: 'boat' },
+  Taliah: { draw: taliah, depicts: 'taliah' },
 }
 
 const added = {}

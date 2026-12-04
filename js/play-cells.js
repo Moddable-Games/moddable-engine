@@ -1,4 +1,4 @@
-import { fileLabel, fileIndex, intersectionLabel, intersectionIndex, splitCellId } from '../packages/core/index.js'
+import { fileNames, intersectionLabel, intersectionIndex, splitCellId } from '../packages/core/index.js'
 
 // A file past the twenty-sixth needs two letters, and this file used to index a
 // 26-character string and read one character back. On Taikyoku Shogi, 36 files
@@ -21,8 +21,10 @@ export function createCellAddressing({ rows, cols, idStyle, flipped = false, lay
     )
   }
 
-  const toFile = idStyle === 'go' ? intersectionLabel : fileLabel
-  const fromFile = idStyle === 'go' ? intersectionIndex : fileIndex
+  // A board that names its own files (`idStyle: { files }`) answers to them.
+  const named = fileNames(idStyle && idStyle.files)
+  const toFile = idStyle === 'go' ? intersectionLabel : named.label
+  const fromFile = idStyle === 'go' ? intersectionIndex : named.index
 
   // A layered board draws one grid per layer side by side, and each carries the
   // layer in its id: `a8` on the first board, `a8-2` on the second. Without it

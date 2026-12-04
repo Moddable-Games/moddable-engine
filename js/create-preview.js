@@ -65,7 +65,7 @@ export function boardFromPlacement(topology, placement, moverIsUpper) {
 function cellElement(container, topology, cell, idStyle) {
   if (!topology.toRC) return container.querySelector(`[data-sq="${cell}"]`)
   const [r, c] = topology.toRC(cell)
-  const algebraic = algebraicId(r, c, topology.rows)
+  const algebraic = algebraicId(r, c, topology.rows, (idStyle && idStyle.files) || topology.files)
   return container.querySelector(`[data-sq="${idStyle === 'rc' ? `${r},${c}` : algebraic}"]`)
     || container.querySelector(`[data-sq="${r},${c}"]`)
     || container.querySelector(`[data-sq="${algebraic}"]`)

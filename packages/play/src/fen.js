@@ -1,4 +1,4 @@
-import { fileLabel, readPosition } from '../../core/index.js'
+import { fileNames, readPosition } from '../../core/index.js'
 // Loading a FEN and applying a move is the one operation every puzzle consumer
 // needs and every consumer has so far reimplemented as string surgery on the
 // FEN itself. Those hand-rolled mutators lose castling rights, forget to move
@@ -31,37 +31,38 @@ function dimsOf(game) {
   if (!topo || topo.rows === undefined) {
     throw new Error('FEN support requires a grid topology')
   }
-  return { rows: topo.rows, cols: topo.cols }
+  return { rows: topo.rows, cols: topo.cols, files: topo.files || null }
 }
 
 function tryDimsOf(game) {
   const topo = game.topology
   if (!topo || topo.rows === undefined) return null
-  return { rows: topo.rows, cols: topo.cols }
+  return { rows: topo.rows, cols: topo.cols, files: topo.files || null }
 }
 
-/** a1-style square id -> board index. Files run a.. beyond h; ranks may be 2 digits. */
-function squareToIndex(square, rows, cols) {
+/** a1-style square id -> board index. Files run a.. beyond h, or are the
+ *  board's own (`files`); ranks may be 2 digits. */
+function squareToIndex(square, rows, cols, files = null) {
   const match = /^([a-z])(\d+)$/.exec(square)
   if (!match) return null
-  const c = match[1].charCodeAt(0) - 97
+  const c = fileNames(files).index(match[1])
   const r = rows - parseInt(match[2], 10)
   if (c < 0 || c >= cols || r < 0 || r >= rows) return null
   return r * cols + c
 }
 
-function indexToSquare(index, rows, cols) {
+function indexToSquare(index, rows, cols, files = null) {
   const r = Math.floor(index / cols)
   const c = index % cols
-  return fileLabel(c) + (rows - r)
+  return fileNames(files).label(c) + (rows - r)
 }
 
 /** Split "e2e4" / "i7h8q" / "c10g10" into from/to/promotion without assuming 8x8. */
-function parseUci(uci, rows, cols) {
+function parseUci(uci, rows, cols, files = null) {
   const match = /^([a-z]\d+?)([a-z]\d+?)([a-zA-Z])?$/.exec(String(uci))
   if (!match) return null
-  const from = squareToIndex(match[1], rows, cols)
-  const to = squareToIndex(match[2], rows, cols)
+  const from = squareToIndex(match[1], rows, cols, files)
+  const to = squareToIndex(match[2], rows, cols, files)
   if (from === null || to === null) return null
   return { from, to, promotion: match[3] || null }
 }
@@ -98,7 +99,7 @@ export function loadFen(game, fen) {
     return loadFenHex(game, fen, topo, plugin)
   }
 
-  const { rows, cols } = dimsOf(game)
+  const { rows, cols, files } = dimsOf(game)
   const parts = String(fen).trim().split(/\s+/)
 
   if (state.slice.hands && !plugin.config?.castling) {
@@ -119,7 +120,7 @@ export function loadFen(game, fen) {
   }
 
   if ('enPassantTarget' in previous || plugin.config?.enPassant) {
-    const target = epPart === '-' ? null : squareToIndex(epPart, rows, cols)
+    const target = epPart === '-' ? null : squareToIndex(epPart, rows, cols, files)
     slice.enPassantTarget = target
     slice.enPassantPawn = target === null ? null : findEnPassantPawn(board, target, cols, turnPart === 'w' ? 1 : 0, plugin)
   }
@@ -290,7 +291,7 @@ export function toFen(game) {
     return toFenHex(game, topo, plugin, slice)
   }
 
-  const { rows, cols } = dimsOf(game)
+  const { rows, cols, files } = dimsOf(game)
   const boardPart = serializeBoardWithPromotions(slice.board, topo, plugin, rows, cols)
   const turnPart = playerIndex(game) === WHITE ? 'w' : 'b'
 
@@ -314,7 +315,7 @@ export function toFen(game) {
   // FEN's field holds one square, so it names the first.
   const epPart = slice.enPassantTarget === null || slice.enPassantTarget === undefined
     ? '-'
-    : indexToSquare([].concat(slice.enPassantTarget)[0], rows, cols)
+    : indexToSquare([].concat(slice.enPassantTarget)[0], rows, cols, files)
 
   return [
     boardPart,
@@ -408,10 +409,10 @@ export function findLegalMove(game, notation) {
   if (!dims) {
     return findHexMove(game, notation)
   }
-  const { rows, cols } = dims
-  const parsed = parseUci(notation, rows, cols)
+  const { rows, cols, files } = dims
+  const parsed = parseUci(notation, rows, cols, files)
   if (!parsed) {
-    const placement = findPlacementMove(game, notation, rows, cols)
+    const placement = findPlacementMove(game, notation, rows, cols, files)
     if (placement) return placement
     return findSanMove(game, notation)
   }
@@ -428,8 +429,8 @@ export function findLegalMove(game, notation) {
   return plain || candidates[0]
 }
 
-function findPlacementMove(game, notation, rows, cols) {
-  const target = squareToIndex(notation, rows, cols)
+function findPlacementMove(game, notation, rows, cols, files = null) {
+  const target = squareToIndex(notation, rows, cols, files)
   if (target === null) return null
   const candidates = game.getLegalMoves()
     .filter(m => m.from === undefined && (m.coord === target || m.to === target))

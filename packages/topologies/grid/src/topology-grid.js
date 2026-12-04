@@ -1,11 +1,11 @@
-import { readPosition, writePosition, parseRankRuns, fileLabel, fileIndex, intersectionLabel, splitCellId } from '../../../core/index.js'
+import { readPosition, writePosition, parseRankRuns, fileLabel, fileIndex, fileNames, intersectionLabel, splitCellId } from '../../../core/index.js'
 export const schema = {
   type: 'grid',
   required: ['rows', 'cols'],
 }
 
 export function createGridTopology(config) {
-  const { rows, cols, wrap = false, voids: voidList, blockers: blockerList, diagonals: diagonalRule = 'full', layers = 1, layerAdjacency = 'none', layerSeats = null, arcs: arcList = null } = config
+  const { rows, cols, wrap = false, voids: voidList, blockers: blockerList, diagonals: diagonalRule = 'full', layers = 1, layerAdjacency = 'none', layerSeats = null, arcs: arcList = null, files = null } = config
 
   // A stack of boards is ONE board with a layer coordinate, not N boards.
   // `topology.grid` already takes an explicit cell list, the variants that need
@@ -482,7 +482,7 @@ export function createGridTopology(config) {
       getLabels() {
         const labels = []
         for (let c = 0; c < cols; c++) {
-          labels.push({ x: c * tileSize + tileSize / 2, y: rows * tileSize + 12, text: fileLabel(c), anchor: 'middle' })
+          labels.push({ x: c * tileSize + tileSize / 2, y: rows * tileSize + 12, text: fileNames(files).label(c), anchor: 'middle' })
         }
         for (let r = 0; r < rows; r++) {
           labels.push({ x: -10, y: r * tileSize + tileSize / 2, text: String(rows - r), anchor: 'middle', baseline: 'central' })
@@ -853,28 +853,32 @@ export function createGridTopology(config) {
     serializePosition,
     parsePosition,
     isBlocker,
+    files,
   }
 }
 
 // ─── Grid render pipeline (#18) ─────────────────────────────────────────────
 
 
-export function algebraicId(r, c, rows) {
-  return fileLabel(c) + (rows - r)
+// `files` is the board's own file names, where it declares them (see
+// `fileNames` in core).
+export function algebraicId(r, c, rows, files = null) {
+  return fileNames(files).label(c) + (rows - r)
 }
 
-export function algebraicToIndex(alg, rows, cols) {
+export function algebraicToIndex(alg, rows, cols, files = null) {
   const parts = splitCellId(alg)
   if (!parts) return -1
-  const c = fileIndex(parts.file)
+  const c = fileNames(files).index(parts.file)
+  if (c < 0) return -1
   const r = rows - parts.rank
   return r * cols + c
 }
 
-export function indexToAlgebraic(idx, rows, cols) {
+export function indexToAlgebraic(idx, rows, cols, files = null) {
   const r = Math.floor(idx / cols)
   const c = idx % cols
-  return algebraicId(r, c, rows)
+  return algebraicId(r, c, rows, files)
 }
 
 export function intersectionId(r, c, rows) {
@@ -884,6 +888,9 @@ export function intersectionId(r, c, rows) {
 function idFn(idStyle) {
   if (typeof idStyle === 'function') return idStyle
   if (idStyle === 'intersection') return intersectionId
+  // A board that names its own files: `{ files }`, set by the cascade from
+  // the topology's `files`.
+  if (idStyle && idStyle.files) return (r, c, rows) => algebraicId(r, c, rows, idStyle.files)
   return algebraicId
 }
 
