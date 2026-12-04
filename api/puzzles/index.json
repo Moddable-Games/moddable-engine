@@ -8,9 +8,9 @@
       "engine-generated": 0
     },
     "license": "Per record: each record carries its own `license`, and `licenses` gives the basis for each source",
-    "count": 1832,
+    "count": 1831,
     "standard": 1116,
-    "variants": 716,
+    "variants": 715,
     "deduped": "2026-08-09",
     "removedDuplicates": 193,
     "polgarAdded": 200,
@@ -21,7 +21,7 @@
     },
     "schemaVersion": 2,
     "normalised": "2026-09-28",
-    "rejected": 385,
+    "rejected": 386,
     "quarantined": "2026-08-18",
     "lastGeneratedMerge": "2026-09-24",
     "licenses": {
@@ -58141,54 +58141,6 @@
       "difficulty": "beginner"
     },
     {
-      "id": "chennis_gen_1",
-      "family": "chess",
-      "variant": "chennis",
-      "variantSlug": "chennis",
-      "fen": "1bq4/4k2/bP5/3p1p1/P4P1/5P1/R2K3 b KQ - 0 20",
-      "position": "1bq4/4k2/bP5/3p1p1/P4P1/5P1/R2K3 b KQ - 0 20",
-      "turn": "black",
-      "moverIndex": 1,
-      "moverName": "black",
-      "solution": [
-        "b7f3"
-      ],
-      "depth": 1,
-      "distractors": 31,
-      "rating": 1575,
-      "themes": [
-        "winIn1",
-        "mate",
-        "mateIn1"
-      ],
-      "puzzleType": "Chennis win in 1",
-      "source": "engine-generated",
-      "generator": "scripts/generate-puzzles.mjs",
-      "notation": "uci",
-      "license": "proprietary",
-      "shape": "win",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 68
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
       "id": "chigorin_gen_1",
       "family": "chess",
       "variant": "chigorin",
@@ -61220,8 +61172,8 @@
       "family": "chess",
       "variant": "mansindam",
       "variantSlug": "mansindam",
-      "fen": "3k3n1/7m1/3p1Np2/9/1P1P1PP1p/2P2A3/MN5P1/8R/2K6 w - - 1 39",
-      "position": "3k3n1/7m1/3p1Np2/9/1P1P1PP1p/2P2A3/MN5P1/8R/2K6 w - - 1 39",
+      "fen": "3k3n1/7m1/3p1Np2/9/1P1P1PP1p/2P2A3/MN5P1/8R/2K6 w - 0 1",
+      "position": "3k3n1/7m1/3p1Np2/9/1P1P1PP1p/2P2A3/MN5P1/8R/2K6 w - 0 1",
       "turn": "white",
       "moverIndex": 0,
       "moverName": "white",
@@ -61229,7 +61181,7 @@
         "f4c7"
       ],
       "depth": 1,
-      "distractors": 69,
+      "distractors": 68,
       "rating": 2500,
       "themes": [
         "winIn1",
@@ -61268,8 +61220,8 @@
       "family": "chess",
       "variant": "mansindam",
       "variantSlug": "mansindam",
-      "fen": "1nb2q1nm/5k3/3ppp2p/5P1pP/rp2a2p1/7P1/MP1PB1P2/7A1/4K2NR b - - 1 16",
-      "position": "1nb2q1nm/5k3/3ppp2p/5P1pP/rp2a2p1/7P1/MP1PB1P2/7A1/4K2NR b - - 1 16",
+      "fen": "1nb2q1nm/5k3/3ppp2p/5P1pP/rp2a2p1/7P1/MP1PB1P2/7A1/4K2NR b - 0 1",
+      "position": "1nb2q1nm/5k3/3ppp2p/5P1pP/rp2a2p1/7P1/MP1PB1P2/7A1/4K2NR b - 0 1",
       "turn": "black",
       "moverIndex": 1,
       "moverName": "black",
@@ -61277,8 +61229,8 @@
         "e5d3"
       ],
       "depth": 1,
-      "distractors": 55,
-      "rating": 2175,
+      "distractors": 57,
+      "rating": 2225,
       "themes": [
         "winIn1",
         "mate",
@@ -88306,6 +88258,56 @@
       "difficulty": "beginner",
       "rejectedReason": "solution does not win: engine reports winner=null, mover=1",
       "rejectedOn": "2026-12-03"
+    },
+    {
+      "id": "chennis_gen_1",
+      "family": "chess",
+      "variant": "chennis",
+      "variantSlug": "chennis",
+      "fen": "1bq4/4k2/bP5/3p1p1/P4P1/5P1/R2K3 b KQ - 0 20",
+      "position": "1bq4/4k2/bP5/3p1p1/P4P1/5P1/R2K3 b KQ - 0 20",
+      "turn": "black",
+      "moverIndex": 1,
+      "moverName": "black",
+      "solution": [
+        "b7f3"
+      ],
+      "depth": 1,
+      "distractors": 31,
+      "rating": 1575,
+      "themes": [
+        "winIn1",
+        "mate",
+        "mateIn1"
+      ],
+      "puzzleType": "Chennis win in 1",
+      "source": "engine-generated",
+      "generator": "scripts/generate-puzzles.mjs",
+      "notation": "uci",
+      "license": "proprietary",
+      "shape": "win",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 68
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "solution does not win: engine reports winner=null, mover=1",
+      "rejectedOn": "2026-12-04"
     }
   ]
 }

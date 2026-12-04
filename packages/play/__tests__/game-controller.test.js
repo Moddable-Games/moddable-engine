@@ -166,6 +166,31 @@ describe('game-controller', () => {
     })
   })
 
+  describe('drops', () => {
+    // Chennis: "you can drop that piece ... as either side of the piece". The
+    // hand holds a Pawn; armed, the drop asks which face goes down.
+    it('asks which face a piece in hand is dropped as', () => {
+      const game = createChessGame({
+        setup: '4k3/8/8/8/8/8/8/4K3', drops: true, initialHands: [['pawn'], []],
+        flip: { pairs: [['rook', 'pawn']], drop: 'either' },
+      })
+      const choices = []
+      const ctrl = createGameController(game, {
+        players: { white: 'human', black: 'human' },
+        onChoiceNeeded: (options, player, resolve) => {
+          choices.push([...options].sort())
+          resolve('rook')
+        },
+      })
+      ctrl.handleHandClick('pawn')
+      ctrl.handleClick(27)
+      expect(choices).toEqual([['pawn', 'rook']])
+      const slice = game.getState('chess')
+      expect(slice.board[27]).toMatchObject({ type: 'rook', owner: 0 })
+      expect(slice.hands[0]).toEqual([])
+    })
+  })
+
   describe('forfeit', () => {
     it('ends game immediately', () => {
       const game = createChessGame()

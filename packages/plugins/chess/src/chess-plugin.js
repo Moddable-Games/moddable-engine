@@ -5,9 +5,10 @@ import { randomBackRank } from './variants/chess960.js'
 // authoring docs share one source of truth, and kept separate from `defaults`,
 // which only lists the keys that carry a default value.
 export const CONFIG_KEYS = new Set([
-  'actions', 'advancement', 'afterMove', 'bareKing', 'capturesTo', 'castling', 'checkThreshold', 'cols', 'demotionMap', 'doubleStep',
+  'actions', 'advancement', 'afterMove', 'alsoRoyal', 'bareKing', 'capturesTo', 'castling', 'checkThreshold', 'cols', 'demotionMap', 'doubleStep',
   'gating', 'initialHands', 'matedArmy',
   'dropFirst', 'dropMayNotCheck', 'dropRegion', 'dropRegions', 'dropZone', 'drops', 'custodial', 'dropsCompulsory', 'dropsFor', 'enPassant', 'hexPawnConfig', 'initState', 'moveApply', 'moveFilter', 'noCheck',
+  'dropNoDoubled', 'repetition',
   'onTurnEnd', 'pawnCaptureDirections', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
   'castlingFree', 'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'flip', 'kingLeap', 'mateRequires', 'initialSteps', 'loseWithout', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
@@ -81,7 +82,14 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   warnUnknownConfigKeys('chess', variantConfig, CONFIG_KEYS)
 
   const pieceConfigs = { ...STANDARD_PIECES, ...config.pieces }
-  const vocabulary = { ...DEFAULT_VOCABULARY, ...config.vocabulary }
+  // A variant's own vocabulary takes a letter from the defaults: Chak's R is
+  // the Serpent and its Q the Quetzal, so the default Rook and Queen it does
+  // not use step aside rather than collide. Two types the variant itself
+  // declares under one letter still throw below.
+  const declaredSymbols = new Set(Object.values(config.vocabulary || {}).flatMap(d => Object.values(d?.symbols || {})))
+  const defaults = Object.fromEntries(Object.entries(DEFAULT_VOCABULARY).filter(([type, def]) =>
+    (config.vocabulary && config.vocabulary[type]) || !Object.values(def.symbols).some(sym => declaredSymbols.has(sym))))
+  const vocabulary = { ...defaults, ...config.vocabulary }
 
   const _symbolsSeen = new Map()
   for (const [type, def] of Object.entries(vocabulary)) {
@@ -358,7 +366,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       promotionZoneCache.set(key, regionPredicate(rule.in, playerIdx))
     }
     const inZone = promotionZoneCache.get(key)
-    return inZone ? { inZone, to: rule.to || [], limit: rule.limit || null } : null
+    return inZone ? { inZone, to: rule.to || [], limit: rule.limit || null, leaving: rule.leaving === true } : null
   }
 
   // `limit` caps how many of a type a side may hold after promoting. Spartan
@@ -384,7 +392,10 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     }
     const out = []
     for (const m of moves) {
-      if (!rule.inZone(m.to)) { out.push(m); continue }
+      // `leaving: true` promotes a move that starts in the zone as well as one
+      // that ends there. Mansindam: "A piece is promoted when it moves to,
+      // from, or within the enemy camp."
+      if (!rule.inZone(m.to) && !(rule.leaving && m.from !== undefined && rule.inZone(m.from))) { out.push(m); continue }
       for (const promo of choices) out.push({ ...m, promotion: promo })
     }
     return out
@@ -848,7 +859,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       state.enPassantBoards = withEnPassant(state.enPassantBoards, planeOf(move.from), state.enPassantTarget, state.enPassantPawn)
     }
 
-    if (undo.toPiece || (piece && piece.type === (config.pawnType || 'pawn'))) {
+    if (undo.toPiece || (pawnResetsQuiet && piece && piece.type === (config.pawnType || 'pawn'))) {
       state.halfmoveClock = 0
     } else {
       state.halfmoveClock = undo.halfmoveClock + 1
@@ -1527,16 +1538,23 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return declared || 'king'
   }
 
+  // `alsoRoyal` names types that are royal beside the `royalType`, as the
+  // shogi plugin reads the same key. Chak's King promotes on the river to a
+  // Divine King, which is still the piece the game is lost by: Fairy-Stockfish
+  // declares `extinctionPieceTypes = kd` with `extinctionPseudoRoyal = true`.
+  // Castling stays with the `royalType` alone.
+  const alsoRoyal = new Set(config.alsoRoyal || [])
+  const isRoyal = (type, seat) => type === royalTypeFor(seat) || alsoRoyal.has(type)
+
   // A player with more than one royal piece - Spartan Chess gives black two
   // kings - is only in check when every one of them is attacked. Stopping at
   // the first royal found, as this did, meant the second king was invisible:
   // black could be mated with a spare king standing safely beside it.
   function isInCheck(board, playerIdx) {
-    const royalType = royalTypeFor(playerIdx)
     const royals = []
     for (const pos of allPositions()) {
       const cell = getCell(board, pos)
-      if (cell && cell.type === royalType && cell.owner === playerIdx) royals.push(pos)
+      if (cell && cell.owner === playerIdx && isRoyal(cell.type, playerIdx)) royals.push(pos)
     }
     if (royals.length === 0) return false
     return royals.every(pos => isSquareAttacked(board, pos, playerIdx))
@@ -1567,6 +1585,17 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       },
     }
   }
+  // Whether a seat already has a piece of this type on the file of `pos`.
+  function ownOnFile(board, type, seat, pos) {
+    const cols = topology.cols
+    for (const other of allPositions()) {
+      if (other % cols !== pos % cols) continue
+      const cell = getCell(board, other)
+      if (cell && cell.type === type && cell.owner === seat) return true
+    }
+    return false
+  }
+
   if (config.drops && !actions.drop) {
     actions.drop = {
       skipsCheckFilter: true,
@@ -1606,21 +1635,29 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
             if (region && !region(pos)) continue
             if (typeRegion && !typeRegion(pos)) continue
             if (getCell(slice.board, pos) !== null) continue
-            if (type === (config.pawnType || 'pawn') && promoRows.has(pos)) continue
+            // A pawn with movement of its own (Chennis's, declared from
+            // Fairy-Stockfish's custom piece) is not the crazyhouse pawn, and
+            // the end ranks are open to it.
+            if (type === (config.pawnType || 'pawn') && pieceConfigs[type]?.movement === 'pawn' && promoRows.has(pos)) continue
             // Delirious Bughouse: "Pawns may be placed only from the Second to
             // the Sixth lines", counted from the player's own side.
             if (type === (config.pawnType || 'pawn') && config.pawnDropRanks) {
               const rank = rankFromOwnEdge(pos, playerIdx)
               if (rank < config.pawnDropRanks[0] || rank > config.pawnDropRanks[1]) continue
             }
+            // Mansindam (Fairy-Stockfish `dropNoDoubled = p`): "Two or more
+            // of your own unpromoted Pawns cannot be placed on the same file."
+            if (Array.isArray(config.dropNoDoubled) && config.dropNoDoubled.includes(type) && ownOnFile(slice.board, type, playerIdx, pos)) continue
             moves.push({ action: 'drop', type, to: pos })
+            const face = config.flip?.drop === 'either' && flipPartner && flipPartner[type]
+            if (face) moves.push({ action: 'drop', type: face, hand: type, to: pos })
           }
         }
         return moves.filter(m => dropIsLegal(slice.board, m, playerIdx))
       },
       apply(move, { board, hands, playerIdx }) {
         board[move.to] = { type: move.type, owner: dropOwner(playerIdx, move.to) }
-        const idx = hands[playerIdx].indexOf(move.type)
+        const idx = hands[playerIdx].indexOf(move.hand ?? move.type)
         if (idx !== -1) hands[playerIdx].splice(idx, 1)
         return { board, hands, halfmoveClock: 0 }
       },
@@ -1687,7 +1724,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     let enPassantPawn = null
     let halfmoveClock = slice.halfmoveClock + 1
 
-    if (getCell(board, move.to) !== null || piece.type === (config.pawnType || 'pawn')) {
+    if (getCell(board, move.to) !== null || (pawnResetsQuiet && piece.type === (config.pawnType || 'pawn'))) {
       halfmoveClock = 0
     }
 
@@ -1700,7 +1737,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // Chess: "If a Dragon on the board is captured, it is gone permanently".
     if (hands && config.drops && config.capturesTo !== 'none') {
       const captured = move.captured != null ? getCell(slice.board, move.captured) : getCell(slice.board, move.to)
-      if (captured && captured.owner !== playerIdx && captured.type !== royalTypeFor(captured.owner)) {
+      if (captured && captured.owner !== playerIdx && !isRoyal(captured.type, captured.owner)) {
         hands[config.capturesTo === 'owner' ? captured.owner : handReceiving(playerIdx)].push(handTypeFor(captured))
         // "Promoted Pawns are returned to the player that promoted the pawn,
         // to be inserted again" - so a promotion adds a piece to the game.
@@ -2037,6 +2074,17 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // partner, so the one question the player is asked on arrival is which face
   // is up. `inPlace` adds turning the counter over without moving as a move.
   // A promotion already names what the piece becomes, so it is not doubled.
+  //
+  //     flip:
+  //       pairs: [[rook, pawn], [bishop, soldier], [knight, mayor], [cannon, ferz]]
+  //       always: true
+  //       drop: either
+  //
+  // Chennis: "after each move, the piece changes to its counterpart piece", so
+  // with `always` a paired piece's every move turns it over and there is no
+  // choice to ask. `drop: either` - "you can drop that piece onto the board on
+  // any open square as either side of the piece" - offers each drop as both
+  // faces; the hand keeps the piece as it was captured.
   const flipPartner = (() => {
     const pairs = config.flip && config.flip.pairs
     if (!Array.isArray(pairs)) return null
@@ -2051,7 +2099,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     const out = []
     for (const m of moves) {
       if (m.promotion || m.castle || m.action) { out.push(m); continue }
-      out.push({ ...m, becomes: piece.type }, { ...m, becomes: partner })
+      if (config.flip.always) out.push({ ...m, becomes: partner })
+      else out.push({ ...m, becomes: piece.type }, { ...m, becomes: partner })
     }
     if (config.flip.inPlace) out.push({ from: pos, to: pos, becomes: partner })
     return out
@@ -2259,7 +2308,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     const found = []
     for (const pos of allPositions()) {
       const cell = getCell(board, pos)
-      if (cell && cell.type === royalTypeFor(cell.owner)) found[cell.owner] = pos
+      if (cell && isRoyal(cell.type, cell.owner)) found[cell.owner] = pos
     }
     const a = found[0], b = found[1]
     if (a === undefined || b === undefined) return null
@@ -2299,7 +2348,14 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // quiet stretch decided on material:
   //
   //     quietLimit: { plies: 100, decide: material }
+  //
+  // `plies: 0` is no limit at all: Mansindam has "no 50-move rule".
+  //
+  // `resets: capture` restarts the count on captures alone, where a pawn move
+  // is no reset: Chak's draw is "if no capture has been made in the last 50
+  // moves" (pychess.org/variants/chak).
   const quietPlies = config.quietLimit?.plies ?? 100
+  const pawnResetsQuiet = config.quietLimit?.resets !== 'capture'
   function quietOutcome(slice) {
     if (config.quietLimit?.decide !== 'material') return 'draw'
     const counts = [0, 0]
@@ -2467,7 +2523,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (config.bareKing === 'draw' && seatCount() === 2) {
       const bare = seat => !allPositions().some(pos => {
         const cell = getCell(slice.board, pos)
-        return cell && cell.owner === seat && cell.type !== royalTypeFor(seat)
+        return cell && cell.owner === seat && !isRoyal(cell.type, seat)
       })
       return bare(0) || bare(1) ? 'draw' : null
     }
@@ -2475,7 +2531,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     const next = 1 - mover
     const army = seat => allPositions().filter(pos => {
       const cell = getCell(slice.board, pos)
-      return cell && cell.owner === seat && cell.type !== royalTypeFor(seat)
+      return cell && cell.owner === seat && !isRoyal(cell.type, seat)
     })
     const moverArmy = army(mover)
     const nextBare = army(next).length === 0
@@ -2492,6 +2548,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   function checkWinConditionOnly(slice, playerIdx) {
     const faceoff = faceoffLoser(slice.board, playerIdx)
     if (faceoff !== null) return faceoff
+    const repeated = repetitionOutcome(slice)
+    if (repeated !== null) return repeated
     const lost = lostWithout(slice)
     if (lost !== null) return lost
     const goal = goalReached(slice, playerIdx)
@@ -2501,7 +2559,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (!config.winCondition) return null
     const result = config.winCondition(slice, { currentPlayer: playerIdx, config })
     if (result !== null && result !== undefined) return result
-    if (slice.halfmoveClock >= quietPlies) return quietOutcome(slice)
+    if (quietPlies > 0 && slice.halfmoveClock >= quietPlies) return quietOutcome(slice)
     return null
   }
 
@@ -2512,6 +2570,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
 
     const faceoff = faceoffLoser(slice.board, playerIdx)
     if (faceoff !== null) return faceoff
+    const repeated = repetitionOutcome(slice)
+    if (repeated !== null) return repeated
 
     const lost = lostWithout(slice)
     if (lost !== null) return lost
@@ -2574,7 +2634,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       return 'draw'
     }
 
-    if (slice.halfmoveClock >= quietPlies) return quietOutcome(slice)
+    if (quietPlies > 0 && slice.halfmoveClock >= quietPlies) return quietOutcome(slice)
 
     return null
   }
@@ -2910,6 +2970,39 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // Wrapped at the boundary rather than edited into applyMove, which has
   // several return paths, and left pure: the counter is written onto the new
   // slice, never onto the one handed in.
+  // A position that may not occur a third time. Mansindam: "Neither White nor
+  // Black can repeat the same situation three times"; pychess-variants'
+  // variants.ini scores it `nFoldValue = win` for the side to move, so the
+  // player whose move made the repeat has lost.
+  //     repetition: { times: 3, repeater: loses }
+  // A position is the board, the hands and the side to move. Each one's count
+  // is kept on the slice, the starting position included.
+  function repetitionKey(board, hands, toMove) {
+    const cells = allPositions().map(pos => {
+      const cell = getCell(board, pos)
+      return cell ? `${cell.type}${cell.owner}` : ''
+    })
+    const held = (hands || []).map(h => [...(h || [])].sort().join(',')).join('|')
+    return `${toMove}/${cells.join('.')}/${held}`
+  }
+
+  function applyMoveCountingRepetitions(inner, move, slice, full) {
+    const result = inner(move, slice, full)
+    const state = result && result.state ? result.state : result
+    if (!state || !state.board || (result && result.continueTurn)) return result
+    const mover = full.__players.currentIndex
+    const seen = { ...(slice._seen || { [repetitionKey(slice.board, slice.hands, mover)]: 1 }) }
+    const key = repetitionKey(state.board, state.hands, (mover + 1) % seatCount())
+    seen[key] = (seen[key] || 0) + 1
+    const counted = { ...state, _seen: seen, _repeatedBy: seen[key] >= config.repetition.times ? mover : null }
+    return result && result.state ? { ...result, state: counted } : counted
+  }
+
+  function repetitionOutcome(slice) {
+    if (!config.repetition || slice._repeatedBy === null || slice._repeatedBy === undefined) return null
+    return config.repetition.repeater === 'loses' ? 1 - slice._repeatedBy : 'draw'
+  }
+
   function applyMoveCountingChecks(inner, move, slice, full) {
     const result = inner(move, slice, full)
     const state = result && result.state ? result.state : result
@@ -2937,11 +3030,10 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // The run is kept per side on the slice: the checking types of each move
   // that gave check, cleared by a move that did not.
   function checkersOf(board, defender) {
-    const royal = royalTypeFor(defender)
     const types = []
     for (const target of allPositions()) {
       const cell = getCell(board, target)
-      if (!cell || cell.owner !== defender || cell.type !== royal) continue
+      if (!cell || cell.owner !== defender || !isRoyal(cell.type, defender)) continue
       for (const pos of allPositions()) {
         const piece = getCell(board, pos)
         if (piece && piece.owner !== defender && pieceAttacks(pos, target, piece, board)) types.push(piece.type)
@@ -3012,19 +3104,17 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // seat it came from as `origin`, which is what keeps a captured pawn running
   // the way it always did.
   function hasRoyal(board, seat) {
-    const royal = royalTypeFor(seat)
     return allPositions().some(pos => {
       const cell = getCell(board, pos)
-      return cell && cell.type === royal && cell.owner === seat
+      return cell && cell.owner === seat && isRoyal(cell.type, seat)
     })
   }
 
   function checkGivenBy(board, seat, mover) {
-    const royal = royalTypeFor(seat)
     const owners = []
     for (const target of allPositions()) {
       const king = getCell(board, target)
-      if (!king || king.type !== royal || king.owner !== seat) continue
+      if (!king || king.owner !== seat || !isRoyal(king.type, seat)) continue
       for (const pos of allPositions()) {
         const piece = getCell(board, pos)
         if (!piece || piece.owner === seat) continue
@@ -3037,11 +3127,10 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
 
   function handOverArmy(board, seat, heir) {
     const next = cloneBoard(board)
-    const royal = royalTypeFor(seat)
     for (const pos of allPositions()) {
       const cell = getCell(next, pos)
       if (!cell || cell.owner !== seat) continue
-      setCell(next, pos, cell.type === royal
+      setCell(next, pos, isRoyal(cell.type, seat)
         ? null
         : { ...cell, owner: heir, origin: cell.origin !== undefined ? cell.origin : seat })
     }
@@ -3112,6 +3201,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // neither has to know the other exists.
     applyMove: [
       config.checkThreshold ? applyMoveCountingChecks : null,
+      config.repetition ? applyMoveCountingRepetitions : null,
       config.mateRequires ? applyMoveTrackingCheckRuns : null,
       drownSpec ? applyMoveDrowning : null,
       transferSpec ? applyMoveTransferring : null,

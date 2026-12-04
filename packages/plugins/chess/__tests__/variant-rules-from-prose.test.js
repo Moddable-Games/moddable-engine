@@ -607,3 +607,187 @@ describe('Turkish Great Chess II (Atranj)', () => {
     expect(king).toEqual(expect.arrayContaining([sq('d10'), sq('f9'), sq('f10')]))
   })
 })
+
+// Chak (engine#214), from pychess.org/variants/chak and its definition in
+// pychess-variants' and Fairy-Stockfish's variants.ini, which are identical.
+// Squares are named as on the board: a9 is index 0, i1 is 80.
+describe('Chak', () => {
+  const at = (s) => (9 - Number(s[1])) * 9 + (s.charCodeAt(0) - 97)
+  const name = (i) => String.fromCharCode(97 + (i % 9)) + (9 - Math.floor(i / 9))
+  const from = (g, s) => g.getLegalMoves().filter(m => m.from === at(s))
+  const targets = (g, s) => from(g, s).map(m => name(m.to) + (m.promotion ? '=' + m.promotion : '')).sort()
+
+  it('the Pawn steps forward or sideways; the Quetzal hops a piece to move', () => {
+    const g = game('chak')
+    expect(targets(g, 'e3')).toEqual(['d3', 'e4', 'f3'])
+    // f1 to e2 holds the Offering: past it the Quetzal may go any distance.
+    expect(targets(g, 'f1')).toEqual(['a6', 'b5', 'c4', 'd3'])
+  })
+
+  it('a Pawn that reaches the river must become a Warrior', () => {
+    const g = game('chak', '4k4/9/9/9/9/4P4/9/9/4K4')
+    expect(targets(g, 'e4')).toEqual(['d4', 'e5=warrior', 'f4'])
+  })
+
+  it('a Warrior may not go back behind the river', () => {
+    const g = game('chak', '4k4/9/9/9/4W4/9/9/9/4K4')
+    expect(targets(g, 'e5')).toEqual(['d6', 'e6', 'f6'])
+  })
+
+  it('the King becomes the Divine King at the river, which moves two and stays beyond it', () => {
+    const g = game('chak', '4k4/9/9/9/9/4K4/9/9/9')
+    expect(targets(g, 'e4').filter(t => t.includes('='))).toEqual(['d5=divineKing', 'e5=divineKing', 'f5=divineKing'])
+    const d = game('chak', '4k4/9/9/9/4D4/9/9/9/9')
+    const reach = targets(d, 'e5')
+    expect(reach).toContain('e7')
+    expect(reach).toContain('c7')
+    expect(reach.some(t => Number(t[1]) < 5)).toBe(false)
+  })
+
+  it('the Divine King is royal: it may not move into check', () => {
+    // The Serpent on a6 sweeps rank 6; the Divine King may pass over it to e7.
+    const g = game('chak', '4k4/9/9/r8/4D4/9/9/9/9')
+    const reach = targets(g, 'e5')
+    expect(reach.some(t => t[1] === '6')).toBe(false)
+    expect(reach).toContain('e7')
+  })
+
+  it('"Move your promoted king to the opponent\'s altar without being in check to win"', () => {
+    const g = game('chak', 'k8/9/4D4/9/9/9/9/9/9')
+    g.applyMove(from(g, 'e7').find(m => m.to === at('e8')))
+    expect(g.checkWin()).toBe(0)
+    const guarded = game('chak', 'k8/r8/4D4/9/9/9/9/9/9')
+    expect(targets(guarded, 'e7')).not.toContain('e8')
+  })
+
+  it('"A player with no legal moves loses"', () => {
+    // After the Serpent reaches i8, Black's King on a9 has no move and is not
+    // in check.
+    const g = game('chak', 'k8/9/8R/9/9/9/9/9/1R2K4')
+    g.applyMove(from(g, 'i7').find(m => m.to === at('i8')))
+    expect(g.checkWin()).toBe(0)
+  })
+
+  it('the fifty-move count runs on through Pawn moves: "no capture ... in the last 50 moves"', () => {
+    const g = game('chak')
+    g.applyMove(from(g, 'a3').find(m => m.to === at('a4')))
+    expect(g.getState().slice.halfmoveClock).toBe(1)
+  })
+})
+
+// Chennis (engine#214), from pychess.org/variants/chennis and its definition
+// in pychess-variants' and Fairy-Stockfish's variants.ini, which are identical.
+// Squares as on the board: a7 is index 0, g1 is 48.
+describe('Chennis', () => {
+  const at = (s) => (7 - Number(s[1])) * 7 + (s.charCodeAt(0) - 97)
+  const name = (i) => String.fromCharCode(97 + (i % 7)) + (7 - Math.floor(i / 7))
+  const from = (g, s) => g.getLegalMoves().filter(m => m.from === at(s))
+  const targets = (g, s) => from(g, s).map(m => name(m.to)).sort()
+
+  it('"after each move, the piece changes to its counterpart piece", with no choice', () => {
+    const g = game('chennis')
+    const moves = from(g, 'f2')
+    expect(moves).toHaveLength(1)
+    expect(moves[0].becomes).toBe('rook')
+    g.applyMove(moves[0])
+    expect(g.getState().slice.board[at('f3')].type).toBe('rook')
+  })
+
+  it('a King keeps to its court and the net, never the sidelines', () => {
+    // On the net, White's King may not cross into Black's court.
+    expect(targets(game('chennis', '2k4/7/7/4K2/7/7/7'), 'e4')).toEqual(['d3', 'd4', 'e3', 'f3', 'f4'])
+    // On b2 it may not step onto the a-file.
+    expect(targets(game('chennis', '2k4/7/7/7/7/1K5/7'), 'b2')).toEqual(['b1', 'b3', 'c1', 'c2', 'c3'])
+  })
+
+  it('a captured piece drops back as either side of its pair', () => {
+    // The Rook takes the Pawn on a5 (and turns into a Pawn itself); the Pawn
+    // goes into White's hand.
+    const g = game('chennis', '2k4/7/p6/7/7/7/R3K2')
+    g.applyMove(from(g, 'a1').find(m => m.to === at('a5')))
+    expect(g.getState().slice.hands[0]).toEqual(['pawn'])
+    g.applyMove(from(g, 'c7')[0])
+    const drops = g.getLegalMoves().filter(m => m.action === 'drop' && m.to === at('d3'))
+    expect(drops.map(m => m.type).sort()).toEqual(['pawn', 'rook'])
+    g.applyMove(drops.find(m => m.type === 'rook'))
+    const s = g.getState().slice
+    expect(s.board[at('d3')]).toMatchObject({ type: 'rook', owner: 0 })
+    expect(s.hands[0]).toEqual([])
+  })
+
+  it('a Pawn may be dropped on the far rank: it is not the crazyhouse pawn', () => {
+    const g = game('chennis', '2k4/7/p6/7/7/7/R3K2')
+    g.applyMove(from(g, 'a1').find(m => m.to === at('a5')))
+    g.applyMove(from(g, 'c7')[0])
+    const pawnDrops = g.getLegalMoves().filter(m => m.action === 'drop' && m.type === 'pawn').map(m => name(m.to))
+    expect(pawnDrops).toContain('a7')
+  })
+
+  it('the Cannon moves as a Rook and captures by hopping, as in Xiangqi', () => {
+    const g = game('chennis', '2k4/7/p6/7/P6/7/C3K2')
+    expect(targets(g, 'a1')).toEqual(['a2', 'a5', 'b1', 'c1', 'd1'])
+    expect(from(g, 'a1').find(m => m.to === at('a5')).becomes).toBe('ferz')
+  })
+})
+
+// Mansindam (engine#214), from pychess.org/variants/mansindam and its
+// definition in pychess-variants' variants.ini; Fairy-Stockfish's differs only
+// in the repetition result, recorded as a dispute in the rules file.
+describe('Mansindam', () => {
+  const at = (s) => (9 - Number(s[1])) * 9 + (s.charCodeAt(0) - 97)
+  const from = (g, s) => g.getLegalMoves().filter(m => m.from === at(s))
+  const move = (g, a, b) => {
+    const m = from(g, a).find(x => x.to === at(b))
+    expect(m).toBeDefined()
+    g.applyMove(m)
+    return m
+  }
+
+  it('"A piece is promoted when it moves to, from, or within the enemy camp"', () => {
+    const g = game('mansindam', '4k4/R8/9/9/1R7/9/9/9/4K4')
+    expect(from(g, 'a8').find(m => m.to === at('a5')).promotion).toBe('tiger')
+    expect(from(g, 'a8').find(m => m.to === at('a9')).promotion).toBe('tiger')
+    expect(from(g, 'b5').find(m => m.to === at('b7')).promotion).toBe('tiger')
+    expect(from(g, 'b5').find(m => m.to === at('b6')).promotion).toBeUndefined()
+  })
+
+  it('a captured promoted piece goes into hand unpromoted', () => {
+    const g = game('mansindam', '4k4/9/9/9/t8/9/9/9/R3K4')
+    move(g, 'a1', 'a5')
+    expect(g.getState().slice.hands[0]).toEqual(['rook'])
+  })
+
+  it('no second own Pawn on a file, and no Pawn drop on the last rank', () => {
+    const g = game('mansindam', '4k4/9/9/9/p8/9/4P4/9/R3K4')
+    move(g, 'a1', 'a5')
+    move(g, 'e9', 'd9')
+    const pawnDrops = g.getLegalMoves().filter(m => m.action === 'drop' && m.type === 'pawn')
+    expect(pawnDrops.length).toBeGreaterThan(0)
+    expect(pawnDrops.some(m => m.to % 9 === 4)).toBe(false)
+    expect(pawnDrops.some(m => m.to < 9)).toBe(false)
+  })
+
+  it('"The player whose King reaches last rank first wins"', () => {
+    const g = game('mansindam', '9/4K4/9/9/9/9/9/9/k8')
+    move(g, 'e8', 'e9')
+    expect(g.checkWin()).toBe(0)
+  })
+
+  it('the player who makes a position occur a third time loses', () => {
+    const g = game('mansindam', 'k8/9/9/9/9/9/9/9/8K')
+    const cycle = [['i1', 'h1'], ['a9', 'b9'], ['h1', 'i1'], ['b9', 'a9']]
+    for (let ply = 0; ply < 8; ply++) {
+      expect(g.checkWin()).toBe(null)
+      move(g, ...cycle[ply % 4])
+    }
+    // Black's eighth-ply move brought the start round the third time.
+    expect(g.checkWin()).toBe(0)
+  })
+
+  it('"There is no 50-move rule"', () => {
+    const g = game('mansindam', 'k8/9/9/9/9/9/9/9/8K')
+    const { slice } = g.getState()
+    g.loadState({ slice: { ...slice, halfmoveClock: 400 }, players: { currentIndex: 0 } })
+    expect(g.checkWin()).toBe(null)
+  })
+})

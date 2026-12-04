@@ -10,6 +10,32 @@
  *   Urdabegini    a King inside a target reticle: a piece that steps towards a
  *                 target, which is the enemy King in Turkish Great Chess II.
  *
+ * Chak (pychess.org/variants/chak):
+ *   Shaman        a Bishop marked on its four corners and its top and bottom
+ *                 edges: one step diagonally, or straight forward or back.
+ *   Warrior       the Pawn with the same marks: the promoted Pawn moves as the
+ *                 Shaman, and "the symbol used only differs slightly from the
+ *                 pawn's".
+ *   Quetzal       the Queen with a hurdle on each of its eight lines: it moves
+ *                 and captures along them only by hopping a piece first.
+ *   Offering      a stone on the altar: it neither moves nor captures.
+ *   DivineKing    the King with a halo: the promoted King, which pychess also
+ *                 draws as the King, slightly changed.
+ *
+ * Chennis (pychess.org/variants/chennis):
+ *   Soldier       the Pawn marked on its top and side edges: "one space
+ *                 forwards or one space sideways".
+ *   Cannon        the Rook with a hurdle on each of its four lines: it moves as
+ *                 the Rook and captures only by hopping a piece, as in Xiangqi.
+ *
+ * Mansindam (pychess.org/variants/mansindam), whose promoted pieces each gain
+ * "the additional ability to move as a non-royal King": the piece marked with
+ * the steps it did not have.
+ *   Archer        the Bishop with the four orthogonal steps (BW).
+ *   Tiger         the Rook with the four diagonal steps (RF).
+ *   Rhino         the Archbishop (Bishop and Knight) with the orthogonal steps (BNW).
+ *   Ship          the Chancellor (Rook and Knight) with the diagonal steps (RNF).
+ *
  * Keys name the piece rather than spend a letter: the set's single letters are
  * all taken once mce-fairy-complete extends it. Regenerated, never edited.
  *
@@ -46,6 +72,12 @@ function kingCross(black, onLight = false) {
     '<path d="M 22.5,11.63 L 22.5,6"/><path d="M 20,8 L 25,8"/></g>'
 }
 
+// The inside of one of the set's own pieces, to build a marked piece on.
+function glyph(key) {
+  const text = fs.readFileSync(path.join(OUT, `${key}.svg`), 'utf8')
+  return text.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')
+}
+
 const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">${body}</svg>\n`
 
 // Corner markers in the style of the set's Fers: a small triangle per corner
@@ -57,6 +89,66 @@ function corners(which, black) {
   }
   const fill = black ? '#fff' : '#000'
   return which.map(c => `<polygon points="${pts[c]}" style="fill:${fill};stroke:#000;stroke-width:0.5"/>`).join('')
+}
+
+// Markers at the middle of an edge, for orthogonal steps.
+function edges(which, black) {
+  const pts = { t: '19,2 26,2 22.5,6.5', b: '19,43 26,43 22.5,38.5', l: '2,19 2,26 6.5,22.5', r: '43,19 43,26 38.5,22.5' }
+  const fill = black ? '#fff' : '#000'
+  return which.map(c => `<polygon points="${pts[c]}" style="fill:${fill};stroke:#000;stroke-width:0.5"/>`).join('')
+}
+
+const small = (key) => `<g transform="translate(8,8) scale(0.65)">${glyph(key)}</g>`
+const FVW = (black) => corners(['tl', 'tr', 'bl', 'br'], black) + edges(['t', 'b'], black)
+
+function shaman(black) {
+  return svg(small(black ? 'bB' : 'wB') + FVW(black))
+}
+
+function warrior(black) {
+  return svg(small(black ? 'bP' : 'wP') + FVW(black))
+}
+
+// A small hurdle on each of the eight lines, just inside the edge.
+function quetzal(black) {
+  const at = [[22.5, 3.5], [22.5, 41.5], [3.5, 22.5], [41.5, 22.5], [4.5, 4.5], [40.5, 4.5], [4.5, 40.5], [40.5, 40.5]]
+  const fill = black ? '#000' : '#fff'
+  const hurdles = at.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" style="fill:${fill};stroke:#000;stroke-width:1"/>`).join('')
+  return svg(small(black ? 'bQ' : 'wQ') + hurdles)
+}
+
+function soldier(black) {
+  return svg(small(black ? 'bP' : 'wP') + edges(['t', 'l', 'r'], black))
+}
+
+function cannon(black) {
+  const at = [[22.5, 3.5], [22.5, 41.5], [3.5, 22.5], [41.5, 22.5]]
+  const fill = black ? '#000' : '#fff'
+  const hurdles = at.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" style="fill:${fill};stroke:#000;stroke-width:1"/>`).join('')
+  return svg(small(black ? 'bR' : 'wR') + hurdles)
+}
+
+const ALL_EDGES = ['t', 'b', 'l', 'r']
+const ALL_CORNERS = ['tl', 'tr', 'bl', 'br']
+const archer = (black) => svg(small(black ? 'bB' : 'wB') + edges(ALL_EDGES, black))
+const tiger = (black) => svg(small(black ? 'bR' : 'wR') + corners(ALL_CORNERS, black))
+const rhino = (black) => svg(small(black ? 'bA' : 'wA') + edges(ALL_EDGES, black))
+const ship = (black) => svg(small(black ? 'bC' : 'wC') + corners(ALL_CORNERS, black))
+
+function offering(black) {
+  const fill = black ? '#000' : '#fff'
+  const line = black ? '#fff' : '#000'
+  return svg(
+    `<circle cx="22.5" cy="22.5" r="14" style="fill:${fill};stroke:#000;stroke-width:1.5"/>` +
+    `<circle cx="22.5" cy="22.5" r="8" style="fill:none;stroke:${line};stroke-width:1.5"/>` +
+    `<circle cx="22.5" cy="22.5" r="2.5" style="fill:${line};stroke:none"/>`,
+  )
+}
+
+// The King under a halo ring round its cross.
+function divineKing(black) {
+  const halo = '<ellipse cx="22.5" cy="7.5" rx="6.5" ry="2.2" style="fill:none;stroke:#000;stroke-width:1.2"/>'
+  return svg(`<g transform="translate(0,2)">${kingBody(black)}${kingCross(black)}</g>${halo}`)
 }
 
 function berolinaPawn(black) {
@@ -91,6 +183,17 @@ const DRAWN = {
   BerolinaPawn: { draw: berolinaPawn, depicts: 'berolina' },
   Prince: { draw: prince, depicts: 'prince' },
   Urdabegini: { draw: urdabegini, depicts: 'urdabegini' },
+  Shaman: { draw: shaman, depicts: 'shaman' },
+  Warrior: { draw: warrior, depicts: 'warrior' },
+  Quetzal: { draw: quetzal, depicts: 'quetzal' },
+  Offering: { draw: offering, depicts: 'offering' },
+  DivineKing: { draw: divineKing, depicts: 'divineKing' },
+  Soldier: { draw: soldier, depicts: 'soldier' },
+  Cannon: { draw: cannon, depicts: 'cannon' },
+  Archer: { draw: archer, depicts: 'archer' },
+  Tiger: { draw: tiger, depicts: 'tiger' },
+  Rhino: { draw: rhino, depicts: 'rhino' },
+  Ship: { draw: ship, depicts: 'ship' },
 }
 
 const added = {}

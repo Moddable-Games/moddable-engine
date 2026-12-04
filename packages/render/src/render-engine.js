@@ -315,8 +315,14 @@ export function depictionMismatches(resolved, gallery, images) {
       const piece = symbolToPiece(String(symbol), vocabulary) || { type, owner: Number(owner), symbol }
       const key = pieceImageKey(piece, images)
       if (!key || !images[key]) continue
-      const shows = depicts[depictedLetter(key)]
-      if (shows && shows !== piece.type) out.push(`${symbol} as ${key} (${shows})`)
+      // A `fenMap` points the letter at another image: what it shows is what
+      // that image shows. Chak's Q is the Quetzal, drawn from `wQuetzal`.
+      const mapped = resolved.pieces.fenMap && resolved.pieces.fenMap[key]
+      const shows = depicts[depictedLetter(mapped || key)]
+      // `drawnAs` says a type is drawn as another piece on purpose: Byzantine
+      // Chess's pawn_down is a Pawn heading the other way round the ring.
+      const intended = resolved.pieces.drawnAs && resolved.pieces.drawnAs[piece.type]
+      if (shows && shows !== piece.type && shows !== intended) out.push(`${symbol} as ${key} (${shows})`)
     }
   }
   return out

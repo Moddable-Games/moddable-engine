@@ -62,6 +62,11 @@ export function createGameController(game, opts = {}) {
     return false
   }
 
+  // A drop is armed by the piece in hand. The piece may go down as another
+  // face (Chennis drops a captured Rook as a Rook or a Pawn): that drop names
+  // the hand piece as `hand` and the face as `type`.
+  const armedFor = (m) => (m.hand ?? m.type) === dropType
+
   function render() {
     if (destroyed) return
     if (onRender) {
@@ -78,16 +83,16 @@ export function createGameController(game, opts = {}) {
         const actionOnly = all.every(m => m.action && m.from === undefined)
         if (actionOnly) {
           movesForDisplay = dropType
-            ? all.filter(m => m.type === dropType)
+            ? all.filter(armedFor)
             : all
         } else if (!hasFrom) {
           // All moves are from-less placements — show all targets
           movesForDisplay = dropType
-            ? all.filter(m => m.type === dropType)
+            ? all.filter(armedFor)
             : all
         } else if (dropType) {
           // Drop armed: show targets for the armed type
-          movesForDisplay = all.filter(m => m.drop === dropType || m.type === dropType)
+          movesForDisplay = all.filter(m => m.drop === dropType || armedFor(m))
         }
       }
       onRender(game, {
@@ -112,9 +117,16 @@ export function createGameController(game, opts = {}) {
       const actionHits = moves.filter(m => m.action && m.from === undefined && String(m.to) === String(pos))
       if (actionHits.length > 0) {
         if (dropType) {
-          const match = actionHits.find(m => m.type === dropType)
-          if (match) { dropType = null; executeMove(match); return }
+          const matches = actionHits.filter(armedFor)
           dropType = null
+          if (matches.length === 1) { executeMove(matches[0]); return }
+          if (matches.length > 1 && onChoiceNeeded) {
+            onChoiceNeeded(matches.map(m => m.type), currentPlayer(), (chosen) => {
+              const match = matches.find(m => m.type === chosen)
+              if (match) executeMove(match)
+            })
+            return
+          }
           render()
           return
         }
@@ -204,7 +216,7 @@ export function createGameController(game, opts = {}) {
     if (destroyed || gameOver) return
     if (!isHuman(currentPlayer())) return
     const moves = getLegalMoves()
-    const hasActionType = moves.some(m => m.action && m.from === undefined && m.type === pieceType)
+    const hasActionType = moves.some(m => m.action && m.from === undefined && (m.hand ?? m.type) === pieceType)
     if (hasActionType) {
       dropType = pieceType
       selected = null
