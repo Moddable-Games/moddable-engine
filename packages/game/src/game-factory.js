@@ -33,7 +33,12 @@ export function createGame(definition, opts = {}) {
   // Who opens, for a plugin that keeps its own turn (a frontmatter
   // `firstPlayer`). The player system starts there; a plugin that tracks
   // `toMove` itself has to as well.
-  registry.provide('core.players', { names: definition.players.names, startIndex: definition.players.startIndex || 0 })
+  // `nextSeat` answers who plays after the turn a players slice records.
+  registry.provide('core.players', {
+    names: definition.players.names,
+    startIndex: definition.players.startIndex || 0,
+    nextSeat: (playersState) => playerSystem.peekNext(playersState),
+  })
 
   const pluginConfigs = {}
   for (const plugin of plugins) {

@@ -1011,3 +1011,122 @@ describe('Metamachy', () => {
     expect(targets(checked, 'g1').filter(to => distant('g1', to))).toEqual([])
   })
 })
+
+// Vierschach (engine#217), from Jörg Knappen's page,
+// chessvariants.com/multiplayer.dir/vierschach.html, as captured 2026-12-04.
+// Seats: 0 White A (south), 1 Black A (north), 2 Black B (east), 3 White B (west).
+describe('Vierschach', () => {
+  const F = 'abcdefghiklmno'
+  const at = (s) => (14 - Number(s.slice(1))) * 14 + F.indexOf(s[0])
+  const nm = (i) => F[i % 14] + (14 - Math.floor(i / 14))
+  const arm = (r, c) => (r < 3 || r > 10) && (c < 3 || c > 10)
+  // A position from { square: symbol }, voids counted like the setup string.
+  const position = (pieces) => {
+    const rows = []
+    for (let r = 0; r < 14; r++) {
+      const out = []
+      let run = 0
+      for (let c = 0; c < 14; c++) {
+        const p = pieces[F[c] + (14 - r)]
+        if (p && !arm(r, c)) { if (run) out.push(run); run = 0; out.push(p) } else run++
+      }
+      if (run) out.push(run)
+      rows.push(out.join(','))
+    }
+    return rows.join('/')
+  }
+  const play = (g, from, to) => {
+    const m = g.getLegalMoves().find(m => m.from === at(from) && m.to === at(to))
+    expect(m).toBeDefined()
+    g.applyMove(m)
+  }
+
+  it('"The Batting Order: White A -- Black A -- White B -- Black B"', () => {
+    const g = game('vierschach')
+    const seats = []
+    for (let k = 0; k < 5; k++) {
+      seats.push(g.getState().players.currentIndex)
+      const pawn = g.getLegalMoves().find(m => g.getState().slice.board[m.from].type === 'pawn')
+      g.applyMove(pawn)
+    }
+    expect(seats).toEqual([0, 1, 3, 2, 0])
+  })
+
+  it('"the first King can just be captured like any other piece", and its army plays on', () => {
+    const g = game('vierschach', position({ e1: 'rK', h2: 'rP', e10: 'yR', g14: 'yK', a7: 'bK', o7: 'gK' }))
+    // White A ignores the Rook on its King: no check while White B has a King.
+    play(g, 'h2', 'h3')
+    play(g, 'e10', 'e1')
+    expect(g.getState().slice.board[at('e1')]).toMatchObject({ type: 'rook', owner: 1 })
+    expect(g.checkWin()).toBe(null)
+    play(g, 'a7', 'a6')
+    play(g, 'o7', 'o6')
+    expect(g.getState().players.currentIndex).toBe(0)
+    play(g, 'h3', 'h4')
+  })
+
+  it('"to checkmate the second King of the other team"', () => {
+    // White A's King is gone. Black A's Rook comes to a10: White B's King on
+    // a4 cannot reach a5, b4 or b5, and White B plays next.
+    const g = game('vierschach', position({ h2: 'rP', d10: 'yR', b11: 'yR', g14: 'yK', a4: 'bK', o7: 'gK' }))
+    play(g, 'h2', 'h3')
+    play(g, 'd10', 'a10')
+    expect(g.checkWin()).toEqual({ team: [1, 2] })
+  })
+
+  it('"until the allied King is also taken": a team with no King has lost', () => {
+    // White B's last King on a4 stands attacked; White A, with no King, moves
+    // first and need not save it. Black A takes it.
+    const g = game('vierschach', position({ h2: 'rP', a10: 'yR', g14: 'yK', a4: 'bK', o7: 'gK' }))
+    play(g, 'h2', 'h3')
+    play(g, 'a10', 'a4')
+    expect(g.checkWin()).toEqual({ team: [1, 2] })
+  })
+
+  it('a King attacked while its partner\'s King stands is not mated', () => {
+    const g = game('vierschach', position({ h2: 'rP', e1: 'rK', d10: 'yR', b11: 'yR', g14: 'yK', a4: 'bK', o7: 'gK' }))
+    g.applyMove(g.getLegalMoves().find(m => m.from === at('e1')))
+    play(g, 'd10', 'a10')
+    // White B's King is in check, but White A's King still stands: not mate.
+    expect(g.checkWin()).toBe(null)
+  })
+
+  it('an army whose King has gone and that cannot move sits out its turns', () => {
+    const g = game('vierschach', position({ h2: 'rP', h4: 'yP', g14: 'yK', a7: 'bK', o7: 'gK' }))
+    play(g, 'h2', 'h3')
+    play(g, 'g14', 'g13')
+    play(g, 'a7', 'a6')
+    play(g, 'o7', 'o6')
+    expect(g.checkWin()).toBe(null)
+    expect(g.getState().players.eliminated).toContain(0)
+    expect(g.getState().players.currentIndex).toBe(1)
+  })
+
+  it('"Castling: Allowed in both directions", for all four armies', () => {
+    const g = game('vierschach', position({ d1: 'rR', g1: 'rK', l1: 'rR', d14: 'yR', g14: 'yK', l14: 'yR', a11: 'bR', a7: 'bK', a4: 'bR', o11: 'gR', o7: 'gK', o4: 'gR' }))
+    const castles = {}
+    for (let k = 0; k < 4; k++) {
+      const seat = g.getState().players.currentIndex
+      const moves = g.getLegalMoves()
+      castles[seat] = moves.filter(m => m.castle).map(m => nm(m.to)).sort()
+      g.applyMove(moves.find(m => !m.castle && g.getState().slice.board[m.from].type === 'king'))
+    }
+    expect(castles).toEqual({ 0: ['e1', 'i1'], 1: ['e14', 'i14'], 2: ['o5', 'o9'], 3: ['a5', 'a9'] })
+  })
+
+  it('White A\'s pawn on l2 is taken en passant by Black B\'s pawn on m4: "1. l2-l4 ... m4xl3 ep"', () => {
+    const g = game('vierschach', position({ l2: 'rP', m4: 'gP', e1: 'rK', g14: 'yK', a7: 'bK', o7: 'gK' }))
+    play(g, 'l2', 'l4')
+    play(g, 'g14', 'g13')
+    play(g, 'a7', 'a6')
+    play(g, 'm4', 'l3')
+    expect(g.getState().slice.board[at('l4')]).toBe(null)
+  })
+
+  it('"Pawns promote on the following fields (here for White A) a11, b11, c11 ..."', () => {
+    const g = game('vierschach', position({ b10: 'rP', e1: 'rK', g14: 'yK', a7: 'bK', o7: 'gK' }))
+    const promotions = g.getLegalMoves().filter(m => m.from === at('b10') && m.to === at('b11'))
+    expect(promotions.length).toBeGreaterThan(1)
+    expect(promotions.every(m => m.promotion)).toBe(true)
+  })
+})

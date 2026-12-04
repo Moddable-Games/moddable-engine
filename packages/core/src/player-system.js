@@ -217,9 +217,18 @@ export function createPlayerSystem(config) {
     return store.get(sliceName).turnActions
   }
 
+  // Who plays after the turn recorded in a players slice, without moving the
+  // turn on: the declared order, eliminated seats and interleaving included.
+  // A plugin judging a position for the seat about to move asks this rather
+  // than working the order out a second time.
+  function peekNext(state) {
+    return nextIndex(state).currentIndex
+  }
+
   return {
     sliceName,
     initState,
+    peekNext,
     current,
     getCurrentIndex,
     advance,

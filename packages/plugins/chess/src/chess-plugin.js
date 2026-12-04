@@ -8,7 +8,7 @@ export const CONFIG_KEYS = new Set([
   'actions', 'advancement', 'afterMove', 'alsoRoyal', 'bareKing', 'capturesTo', 'castling', 'checkThreshold', 'cols', 'demotionMap', 'doubleStep',
   'gating', 'initialHands', 'matedArmy',
   'dropFirst', 'dropMayNotCheck', 'dropRegion', 'dropRegions', 'dropZone', 'drops', 'custodial', 'dropsCompulsory', 'dropsFor', 'enPassant', 'hexPawnConfig', 'initState', 'moveApply', 'moveFilter', 'noCheck',
-  'dropNoDoubled', 'repetition', 'antiRoyal', 'pull', 'captureBy', 'kingFirstLeap', 'enPassantAlso',
+  'dropNoDoubled', 'repetition', 'antiRoyal', 'pull', 'captureBy', 'kingFirstLeap', 'enPassantAlso', 'teamRoyal', 'enPassantLasts',
   'onTurnEnd', 'pawnCaptureDirections', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
   'castlingFree', 'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'flip', 'kingLeap', 'mateRequires', 'initialSteps', 'loseWithout', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
@@ -623,6 +623,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
 
   function init(pluginConfig, { request }) {
     topology = request('core.topology')
+    nextSeatAfter = request('core.players')?.nextSeat || null
     // A hex board has a knight of its own. Asked of the board rather than
     // assumed from "not a grid", because a board of quadrilaterals is not a
     // grid either and its knight is the ordinary one.
@@ -798,6 +799,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       castlingRights: state.castlingRights,
       enPassantTarget: state.enPassantTarget,
       enPassantPawn: state.enPassantPawn,
+      enPassantSeat: state.enPassantSeat,
       enPassantBoards: state.enPassantBoards,
       halfmoveClock: state.halfmoveClock,
       fullmoveNumber: state.fullmoveNumber,
@@ -857,8 +859,10 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       }
     }
 
-    state.enPassantTarget = null
-    state.enPassantPawn = null
+    const kept = keptEnPassant(state, state.board, playerIdx)
+    state.enPassantTarget = kept.target
+    state.enPassantPawn = kept.pawn
+    state.enPassantSeat = kept.seat
     // The square a double step passed over, asked of the board as the game's
     // own move does. Index arithmetic (`cols * 2`) found it on a grid only, so
     // search never saw en passant on a hex board.
@@ -867,6 +871,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       if (crossed) {
         state.enPassantTarget = crossed
         state.enPassantPawn = move.to
+        state.enPassantSeat = playerIdx
       }
     }
     if (state.enPassantBoards) {
@@ -905,6 +910,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     state.castlingRights = undo.castlingRights
     state.enPassantTarget = undo.enPassantTarget
     state.enPassantPawn = undo.enPassantPawn
+    state.enPassantSeat = undo.enPassantSeat
     if (undo.enPassantBoards !== undefined) state.enPassantBoards = undo.enPassantBoards
     state.halfmoveClock = undo.halfmoveClock
     state.fullmoveNumber = undo.fullmoveNumber
@@ -1855,11 +1861,44 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return out
   }
 
+  // `teamRoyal: last`: a King is royal only as the last of its team's.
+  // Vierschach (Jörg Knappen, chessvariants.com/multiplayer.dir/vierschach.html):
+  // "To checkmate the second King of the other team (the first King can just
+  // be captured like any other piece). ... If one King of a team is captured,
+  // the remaining forces keep on playing until the allied King is also taken."
+  // Until then neither King of the team is in check, and a seat whose King has
+  // gone plays on. A team loses when it has no King, or when the seat holding
+  // its last King is to move, in check, with no move.
+  const teamRoyal = config.teamRoyal === 'last'
+  let nextSeatAfter = null
+  const teamOf = (seat) => (config.teams || []).find(team => team.includes(seat)) || [seat]
+
+  function teammateHasRoyal(board, seat) {
+    return teamOf(seat).some(mate => mate !== seat && hasRoyal(board, mate))
+  }
+
+  function teamRoyalOutcome(slice, full) {
+    const teams = config.teams || []
+    for (const team of teams) {
+      if (team.some(seat => hasRoyal(slice.board, seat))) continue
+      return { team: teams.find(other => other !== team) }
+    }
+    const next = nextSeatAfter ? nextSeatAfter(full.__players) : null
+    if (next === null || next === undefined) return null
+    const nextFull = { ...full, __players: { ...full.__players, currentIndex: next } }
+    if (getLegalMoves(slice, nextFull).length > 0) return null
+    // A seat with no King and nothing left that can move sits out.
+    if (!hasRoyal(slice.board, next)) return { eliminate: next }
+    if (isInCheck(slice.board, next)) return { team: teams.find(team => !team.includes(next)) }
+    return 'draw'
+  }
+
   // A player with more than one royal piece - Spartan Chess gives black two
   // kings - is only in check when every one of them is attacked. Stopping at
   // the first royal found, as this did, meant the second king was invisible:
   // black could be mated with a spare king standing safely beside it.
   function isInCheck(board, playerIdx) {
+    if (teamRoyal && teammateHasRoyal(board, playerIdx)) return false
     const royals = []
     for (const pos of allPositions()) {
       const cell = getCell(board, pos)
@@ -2034,6 +2073,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     let castlingRights = slice.castlingRights ? deepCopyCastling(slice.castlingRights) : null
     let enPassantTarget = null
     let enPassantPawn = null
+    let enPassantSeat = null
     let halfmoveClock = slice.halfmoveClock + 1
 
     if (getCell(board, move.to) !== null || (pawnResetsQuiet && piece.type === (config.pawnType || 'pawn'))) {
@@ -2141,7 +2181,14 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       if (crossed) {
         enPassantTarget = crossed
         enPassantPawn = move.to
+        enPassantSeat = playerIdx
       }
+    }
+    if (enPassantTarget === null) {
+      const kept = keptEnPassant(slice, board, playerIdx)
+      enPassantTarget = kept.target
+      enPassantPawn = kept.pawn
+      enPassantSeat = kept.seat
     }
 
     if (castlingRights) {
@@ -2186,6 +2233,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (config.enPassant) {
       newSlice.enPassantTarget = enPassantTarget
       newSlice.enPassantPawn = enPassantPawn
+      if (enPassantSeat !== null) newSlice.enPassantSeat = enPassantSeat
       if (slice.enPassantBoards) newSlice.enPassantBoards = withEnPassant(slice.enPassantBoards, planeOf(move.from), enPassantTarget, enPassantPawn)
     }
     if (hands) newSlice.hands = hands
@@ -2915,6 +2963,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       return unplaced.length ? { eliminate: unplaced } : null
     }
 
+    if (isMultiplayer && teamRoyal) return teamRoyalOutcome(slice, full)
+
     if (isMultiplayer) {
       // Every seat that has lost its royal goes at once. One mate can take two
       // Kings, and a seat left on the turn order with no King and no pieces
@@ -3067,6 +3117,24 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       if (crossed !== null) return crossed
     }
     return null
+  }
+
+  // `enPassantLasts: round`: with more than two at the table the chance to
+  // take en passant lasts until the seat that pushed moves again. Vierschach
+  // (Knappen): "White A pawn on l2, Black B pawn on m4. 1. l2-l4 ... m4xl3
+  // ep", with Black A and White B moving between. It ends early if the pawn
+  // is taken or the square it passed is filled. One push is remembered: a
+  // later one in the same round replaces it.
+  function keptEnPassant(slice, board, mover) {
+    const none = { target: null, pawn: null, seat: null }
+    if (config.enPassantLasts !== 'round') return none
+    const { enPassantTarget: target, enPassantPawn: pawn, enPassantSeat: seat } = slice
+    if (target === null || target === undefined || seat === undefined || seat === null) return none
+    if (seat === mover) return none
+    const victim = getCell(board, pawn)
+    if (!victim || victim.owner !== seat) return none
+    if ([].concat(target).some(cell => getCell(board, cell) !== null)) return none
+    return { target, pawn, seat }
   }
 
   function enPassantAt(slice, pos) {
