@@ -51,7 +51,13 @@ function isBoardMove(move) {
 // differing only in `remove`, so the interface silently took the first: the
 // player closed a mill and a piece they did not choose disappeared. Whichever
 // single field the candidates differ in is the question being asked.
-const NEVER_A_CHOICE = new Set(['from', 'to', 'action', 'coord', 'captures', 'wouldCapture'])
+//
+// A castling move carries `castle` and `rookFrom` beside `rookTo`, and an
+// ordinary King step to the same square carries none of them, so the two
+// differed in three fields and the interface took the first without asking.
+// Where the Rook lands is the question; that it is a castling, and which Rook,
+// follow from it.
+const NEVER_A_CHOICE = new Set(['from', 'to', 'action', 'coord', 'captures', 'wouldCapture', 'castle', 'rookFrom'])
 
 function disambiguatingKey(candidates) {
   const keys = new Set()

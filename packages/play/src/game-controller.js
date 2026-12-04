@@ -170,9 +170,9 @@ export function createGameController(game, opts = {}) {
       case 'choice': {
         if (onChoiceNeeded) {
           onChoiceNeeded(result.choices, currentPlayer(), (chosen) => {
-            const move = result.candidates.find(m => m[result.choiceKey] === chosen)
+            const move = result.candidates.find(m => (m[result.choiceKey] ?? null) === (chosen ?? null))
             if (move) executeMove(move)
-          })
+          }, result.choiceKey)
         } else {
           executeMove(result.candidates[0])
         }

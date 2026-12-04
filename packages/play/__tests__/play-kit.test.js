@@ -104,6 +104,31 @@ describe('play kit', () => {
       expect(result.choices).toEqual(['queen', 'rook'])
     })
 
+    // Archchess's free castling puts a King step and several castlings on one
+    // square. They differed in `castle`, `rookFrom` and `rookTo`, so no single
+    // question could be asked and the first move was taken unasked.
+    it('a King step and castlings to one square ask where the Rook lands', () => {
+      const model = getInteractionModel('move')
+      const moves = [
+        { from: 94, to: 95 },
+        { from: 94, to: 95, castle: true, rookFrom: 99, rookTo: 96 },
+        { from: 94, to: 95, castle: true, rookFrom: 99, rookTo: 98 },
+      ]
+      const result = model.handleClick(95, {
+        selected: 94, moves, playerIndex: 0, getOwnerAt: () => 0,
+      })
+      expect(result.type).toBe('choice')
+      expect(result.choiceKey).toBe('rookTo')
+      expect(result.choices).toEqual([undefined, 96, 98])
+    })
+
+    it('a flip asks which face is up', () => {
+      const model = getInteractionModel('move')
+      const moves = [{ from: 8, to: 1, becomes: 'bishop' }, { from: 8, to: 1, becomes: 'rook' }]
+      const result = model.handleClick(1, { selected: 8, moves, playerIndex: 0, getOwnerAt: () => 0 })
+      expect(result).toMatchObject({ type: 'choice', choiceKey: 'becomes', choices: ['bishop', 'rook'] })
+    })
+
     it('chain model refuses to abandon a capture in progress', () => {
       const model = getInteractionModel('chain')
       const result = model.handleClick(30, {

@@ -1077,13 +1077,27 @@ export function createPlaySession(options = {}) {
     }
   }
 
-  function showChoiceDialog(choices, player, resolve) {
+  // What a choice button says. A choice is whatever the candidate moves differ
+  // in: a piece type (promotion, a flip's `becomes`), or a cell (a mill's
+  // `remove`, free castling's `rookTo`). This read `choice[0]` of every choice,
+  // which threw on a cell number. A cell is named as the board names it, after
+  // the question: "Rook To: g1". A candidate without the field is "None".
+  function choiceLabel(choice, key) {
+    if (choice === null || choice === undefined) return 'None'
+    if (typeof choice === 'number') {
+      const id = cells && cells.toId(choice)
+      return `${humanise(String(key || '').replace(/([a-z])([A-Z])/g, '$1 $2'))}: ${id || choice}`
+    }
+    return humanise(choice)
+  }
+
+  function showChoiceDialog(choices, player, resolve, key) {
     const dialog = document.createElement('div')
     dialog.className = 'game-play-choice-dialog'
     for (const choice of choices) {
       const btn = document.createElement('button')
       btn.className = 'choice-btn'
-      btn.textContent = choice[0].toUpperCase() + choice.slice(1)
+      btn.textContent = choiceLabel(choice, key)
       btn.addEventListener('click', () => {
         dialog.remove()
         resolve(choice)
