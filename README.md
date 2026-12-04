@@ -176,6 +176,26 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 - A new table game starts from a family and a shape of play, taking its settings from a game the family already plays in that shape
 - An imported file is read against its family's rulebook, so a game that inherits its seats (a dominoes game's south and north) shows them instead of white and black
 - A grid can name its own files. Tamerlane's board reads Murray's a–k between its citadels, x9 and y2, on the board, in the move log, in FEN and on the create page; the Tali'a has a two-faced glyph of its own
+- Chaturaji is rebuilt from Murray's sources: a die names the piece that moves, Kings are taken, and a Sinhasana or Chaturaji win ends it
+- Tamerlane plays Murray's great chess: each Pawn promotes to its own piece, the Pawns' Pawn promotes three times, the King may once change places, and a King in the enemy citadel draws
+- Hostage Chess holds captured men in prisons and rescues them by exchange; Vierschach plays as teams; Metamachy's Princes double-step and are taken en passant
+- Chak, Chennis, Mansindam, Fanorona Chess, Anti-King II and Hole Chess play their own rules, with flip pieces, free castling, the King's leap and pieces that head for a target
+- Morris draws by repetition and by quiet moves, Asalto rebels may huff, and mancala plays on in rounds with burnt pits
+
+#### 2026-12-03
+- Twenty-nine chess variants whose slug differs from their key had been playing as standard chess in the browser; they play their own rules again
+- Every variant's rules were read against its engine block: hex pawns double-step and are taken en passant, castling travels the distance a variant declares, bare-king wins, stalemate outcomes follow each rulebook, Italian and Turkish draughts rules, xiangqi soldiers without a river, Toguz Korgool's tuzduk
+- Shogi variants play repetition, campmate and a second royal; ring pawns run round the board; promotion choices, limits and the en passant cells follow each variant
+- Fischer Random opens from a shuffled back rank
+
+#### 2026-12-02
+- A saved race game (Royal Ur, Senet, Pachisi, Chaupar, Nyout) loads back as the same position
+- Embeds show the hand beside or below the board, so drop variants can be played embedded
+- Board themes colour every grid board, shogi and xiangqi included
+- Hex map games open on the play page with their generator controls, not only when embedded
+- A piece set named in the URL is checked against what the variant draws, and falls back to the variant's own pieces where it has gaps
+- Skat and Schafkopf have a German card back of their own
+- `api/stats.json` publishes the topology count and names
 
 #### 2026-10-22
 - Embeds take `labels=0` for a bare board that fills its frame: no coordinates, no margin kept for them, no board padding
