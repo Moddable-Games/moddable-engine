@@ -36,6 +36,10 @@
  *   Rhino         the Archbishop (Bishop and Knight) with the orthogonal steps (BNW).
  *   Ship          the Chancellor (Rook and Knight) with the diagonal steps (RNF).
  *
+ * Chaturaji (Murray, A History of Chess, 1913, pp. 68-75):
+ *   Boat          a boat with a mast and two sails: the nauka, which "moves
+ *                 aslant two squares at a time".
+ *
  * Keys name the piece rather than spend a letter: the set's single letters are
  * all taken once mce-fairy-complete extends it. Regenerated, never edited.
  *
@@ -135,6 +139,22 @@ const tiger = (black) => svg(small(black ? 'bR' : 'wR') + corners(ALL_CORNERS, b
 const rhino = (black) => svg(small(black ? 'bA' : 'wA') + edges(ALL_EDGES, black))
 const ship = (black) => svg(small(black ? 'bC' : 'wC') + corners(ALL_CORNERS, black))
 
+// A hull on the water line, a mast, a mainsail and a jib, stroked as the set's
+// other men are.
+function boat(black) {
+  const fill = black ? '#000' : '#fff'
+  const line = black ? '#fff' : '#000'
+  return svg(
+    `<g style="fill:${fill};stroke:#000;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round">` +
+    '<path d="M 22.5,7 L 22.5,31"/>' +
+    '<path d="M 24,9 L 36.5,29 L 24,29 Z"/>' +
+    '<path d="M 21,13 L 11,29 L 21,29 Z"/>' +
+    '<path d="M 5.5,31 L 39.5,31 L 34,39.5 L 11,39.5 Z"/>' +
+    `<path d="M 9,35 L 36,35" style="fill:none;stroke:${line};stroke-width:1"/>` +
+    '</g>',
+  )
+}
+
 function offering(black) {
   const fill = black ? '#000' : '#fff'
   const line = black ? '#fff' : '#000'
@@ -199,6 +219,7 @@ const DRAWN = {
   Tiger: { draw: tiger, depicts: 'tiger' },
   Rhino: { draw: rhino, depicts: 'rhino' },
   Ship: { draw: ship, depicts: 'ship' },
+  Boat: { draw: boat, depicts: 'boat' },
 }
 
 const added = {}

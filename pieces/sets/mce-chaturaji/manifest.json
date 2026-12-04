@@ -1,0 +1,61 @@
+{
+  "id": "mce-chaturaji",
+  "name": "MCE Chaturaji",
+  "family": "chess",
+  "virtual": true,
+  "recolorable": true,
+  "baseSet": "mce-chess",
+  "prefixes": {
+    "r": "red",
+    "b": "black",
+    "y": "yellow",
+    "g": "green"
+  },
+  "owners": {
+    "red": {
+      "fill": "#d32f2f",
+      "stroke": "#000"
+    },
+    "black": {
+      "fill": "#3a3a3a",
+      "stroke": "#000"
+    },
+    "yellow": {
+      "fill": "#fdd835",
+      "stroke": "#000"
+    },
+    "green": {
+      "fill": "#2e7d32",
+      "stroke": "#000"
+    }
+  },
+  "depicts": {
+    "K": "king",
+    "E": "rook",
+    "H": "knight",
+    "B": "boat",
+    "P": "pawn"
+  },
+  "pieces": {
+    "rK": "wK.svg",
+    "rE": "wR.svg",
+    "rH": "wN.svg",
+    "rB": "wBoat.svg",
+    "rP": "wP.svg",
+    "bK": "wK.svg",
+    "bE": "wR.svg",
+    "bH": "wN.svg",
+    "bB": "wBoat.svg",
+    "bP": "wP.svg",
+    "yK": "wK.svg",
+    "yE": "wR.svg",
+    "yH": "wN.svg",
+    "yB": "wBoat.svg",
+    "yP": "wP.svg",
+    "gK": "wK.svg",
+    "gE": "wR.svg",
+    "gH": "wN.svg",
+    "gB": "wBoat.svg",
+    "gP": "wP.svg"
+  }
+}

@@ -2,6 +2,13 @@
 export const OWNER_PREFIXES = { r: 'red', b: 'blue', y: 'yellow', g: 'green', w: 'white' }
 export { OWNER_PREFIXES as FEN4_OWNERS }
 
+// Which owner a piece id's first letter names in a recolourable set. A set may
+// name its own: Chaturaji's armies are red, black, yellow and green, and `b`
+// is black there rather than blue.
+export function ownerForPrefix(setDef, prefix) {
+  return ((setDef && setDef.prefixes) || OWNER_PREFIXES)[prefix]
+}
+
 export function recolourSvgText(svgText, matchColor, fillColor) {
   return svgText.replaceAll(matchColor, fillColor)
 }
@@ -19,8 +26,7 @@ export async function recolourPieceSet(pieceSetId, gallery, fetchFn = fetch) {
 
   const fetches = []
   for (const [pieceId, filename] of Object.entries(setDef.pieces || {})) {
-    const ownerPrefix = pieceId[0]
-    const ownerName = OWNER_PREFIXES[ownerPrefix]
+    const ownerName = ownerForPrefix(setDef, pieceId[0])
     const ownerColors = owners[ownerName]
     if (!ownerColors) continue
 

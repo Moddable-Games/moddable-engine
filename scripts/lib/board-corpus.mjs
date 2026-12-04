@@ -15,7 +15,7 @@ import { readFileSync, readdirSync, existsSync } from 'fs'
 import { resolve, dirname, basename } from 'path'
 import { fileURLToPath } from 'url'
 import { parseFrontmatter } from '../../packages/schema/src/parse-frontmatter.js'
-import { FEN4_OWNERS, recolourSvgText } from '../../packages/render/index.js'
+import { ownerForPrefix, recolourSvgText } from '../../packages/render/index.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -218,8 +218,7 @@ export function embedPieceImages(svg, setDef) {
     inner = stripSvgBloat(inner)
 
     if (owners && fragment) {
-      const prefix = fragment[0]
-      const ownerName = FEN4_OWNERS[prefix]
+      const ownerName = ownerForPrefix(setDef, fragment[0])
       if (ownerName && owners[ownerName]) {
         inner = recolourSvgText(inner, setDef.recolourMatch || '#fff', owners[ownerName].fill)
       }

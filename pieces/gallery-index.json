@@ -2054,6 +2054,67 @@
     }
   },
   {
+    "id": "mce-chaturaji",
+    "name": "MCE Chaturaji",
+    "family": "chess",
+    "virtual": true,
+    "recolorable": true,
+    "baseSet": "mce-chess",
+    "prefixes": {
+      "r": "red",
+      "b": "black",
+      "y": "yellow",
+      "g": "green"
+    },
+    "owners": {
+      "red": {
+        "fill": "#d32f2f",
+        "stroke": "#000"
+      },
+      "black": {
+        "fill": "#3a3a3a",
+        "stroke": "#000"
+      },
+      "yellow": {
+        "fill": "#fdd835",
+        "stroke": "#000"
+      },
+      "green": {
+        "fill": "#2e7d32",
+        "stroke": "#000"
+      }
+    },
+    "depicts": {
+      "K": "king",
+      "E": "rook",
+      "H": "knight",
+      "B": "boat",
+      "P": "pawn"
+    },
+    "pieces": {
+      "rK": "wK.svg",
+      "rE": "wR.svg",
+      "rH": "wN.svg",
+      "rB": "wBoat.svg",
+      "rP": "wP.svg",
+      "bK": "wK.svg",
+      "bE": "wR.svg",
+      "bH": "wN.svg",
+      "bB": "wBoat.svg",
+      "bP": "wP.svg",
+      "yK": "wK.svg",
+      "yE": "wR.svg",
+      "yH": "wN.svg",
+      "yB": "wBoat.svg",
+      "yP": "wP.svg",
+      "gK": "wK.svg",
+      "gE": "wR.svg",
+      "gH": "wN.svg",
+      "gB": "wBoat.svg",
+      "gP": "wP.svg"
+    }
+  },
+  {
     "id": "mce-cross-race",
     "name": "MCE Cross Race",
     "family": "pachisi",
@@ -2209,6 +2270,7 @@
       "bArcher": "bArcher.svg",
       "bB": "bB.svg",
       "bBerolinaPawn": "bBerolinaPawn.svg",
+      "bBoat": "bBoat.svg",
       "bC": "bC.svg",
       "bCannon": "bCannon.svg",
       "bDivineKing": "bDivineKing.svg",
@@ -2242,6 +2304,7 @@
       "wArcher": "wArcher.svg",
       "wB": "wB.svg",
       "wBerolinaPawn": "wBerolinaPawn.svg",
+      "wBoat": "wBoat.svg",
       "wC": "wC.svg",
       "wCannon": "wCannon.svg",
       "wDivineKing": "wDivineKing.svg",
@@ -2292,7 +2355,8 @@
       "Tiger": "tiger",
       "Rhino": "rhino",
       "Ship": "ship",
-      "AntiKing": "antiking"
+      "AntiKing": "antiking",
+      "Boat": "boat"
     }
   },
   {

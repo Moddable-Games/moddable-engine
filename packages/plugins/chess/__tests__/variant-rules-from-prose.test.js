@@ -1228,3 +1228,172 @@ describe('Hostage Chess', () => {
     expect(k.getLegalMoves().every(m => m.from === at('c8'))).toBe(true)
   })
 })
+
+// Chaturaji (engine#217): Raghunandana's account in H. J. R. Murray, A History
+// of Chess (1913), pp. 68-75, with al-Biruni's piece values. Seats in turn
+// order: 0 red (south), 1 black (west), 2 yellow (north), 3 green (east).
+describe('Chaturaji', () => {
+  const at = (s) => (8 - Number(s[1])) * 8 + (s.charCodeAt(0) - 97)
+  const nm = (i) => String.fromCharCode(97 + i % 8) + (8 - Math.floor(i / 8))
+  const position = (pieces) => {
+    const rows = []
+    for (let r = 0; r < 8; r++) {
+      const out = []
+      let run = 0
+      for (let c = 0; c < 8; c++) {
+        const p = pieces[String.fromCharCode(97 + c) + (8 - r)]
+        if (p) { if (run) out.push(run); run = 0; out.push(p) } else run++
+      }
+      if (run) out.push(run)
+      rows.push(out.join(','))
+    }
+    return rows.join('/')
+  }
+  const throwing = (g, value) => g.applyMove({ action: 'throw', value })
+  const play = (g, from, to, extra = {}) => {
+    const m = g.getLegalMoves().find(m => m.from === at(from) && m.to === at(to) &&
+      Object.entries(extra).every(([k, v]) => m[k] === v))
+    expect(m).toBeDefined()
+    g.applyMove(m)
+  }
+  const piece = (g, sq) => g.getState().slice.board[at(sq)]
+  // Kings on their thrones and nothing else, plus what a test adds.
+  const kings = { d1: 'rK', a5: 'bK', e8: 'yK', h4: 'gK' }
+
+  it('"place the Elephant, then the Horse, then the Boat, and then four Pawns in front" (slokas 3-5)', () => {
+    const g = game('four-handed-chess')
+    const army = (squares) => squares.map(sq => [piece(g, sq)?.type, piece(g, sq)?.owner])
+    expect(army(['a1', 'b1', 'c1', 'd1', 'a2', 'd2'])).toEqual([['boat', 0], ['horse', 0], ['elephant', 0], ['king', 0], ['pawn', 0], ['pawn', 0]])
+    expect(army(['a8', 'a7', 'a6', 'a5', 'b8', 'b5'])).toEqual([['boat', 1], ['horse', 1], ['elephant', 1], ['king', 1], ['pawn', 1], ['pawn', 1]])
+    expect(army(['h8', 'g8', 'f8', 'e8', 'h7', 'e7'])).toEqual([['boat', 2], ['horse', 2], ['elephant', 2], ['king', 2], ['pawn', 2], ['pawn', 2]])
+    expect(army(['h1', 'h2', 'h3', 'h4', 'g1', 'g4'])).toEqual([['boat', 3], ['horse', 3], ['elephant', 3], ['king', 3], ['pawn', 3], ['pawn', 3]])
+  })
+
+  it('"On throwing 5, play Pawn or King; if 4, the Elephant; if 3, the Horse; if 2, then the Boat must move"', () => {
+    const g = game('four-handed-chess')
+    expect(g.getLegalMoves()).toEqual([{ action: 'throw' }])
+    throwing(g, 3)
+    expect([...new Set(g.getLegalMoves().map(m => nm(m.from)))]).toEqual(['b1'])
+    // The seat panel says what was thrown.
+    const plugin = g.raw.registry.getPlugins().find(p => p.sliceName === 'chess')
+    expect(plugin.describeSeat(g.getState().slice, 0)).toBe('0 points · threw 3: horse')
+    play(g, 'b1', 'c3')
+    // The turn goes round clockwise, to black on the west.
+    expect(g.getState().players.currentIndex).toBe(1)
+    throwing(g, 5)
+    const movers = new Set(g.getLegalMoves().map(m => piece(g, nm(m.from)).type))
+    expect([...movers].sort()).toEqual(['king', 'pawn'])
+    // The Boat "moves aslant two squares at a time".
+    const h = game('four-handed-chess', position({ ...kings, d4: 'rB', c3: 'bP' }))
+    throwing(h, 2)
+    expect(h.getLegalMoves().map(m => nm(m.to)).sort()).toEqual(['b2', 'b6', 'f2', 'f6'])
+  })
+
+  it('a throw no piece can use passes the turn', () => {
+    // At the start the Elephant is shut in.
+    const g = game('four-handed-chess')
+    throwing(g, 4)
+    expect(g.getState().players.currentIndex).toBe(1)
+    expect(g.getLegalMoves()).toEqual([{ action: 'throw' }])
+  })
+
+  it('"the King is not obliged to move when attacked, and ... is liable to capture"; captures score al-Biruni\'s values', () => {
+    const g = game('four-handed-chess', position({ ...kings, a2: 'rE', c2: 'rP' }))
+    // The Elephant on a2 attacks Black's King on a5, and Red may ignore it.
+    throwing(g, 5)
+    play(g, 'c2', 'c3')
+    throwing(g, 2)
+    throwing(g, 2)
+    throwing(g, 2)
+    throwing(g, 4)
+    play(g, 'a2', 'a5')
+    expect(piece(g, 'a5')).toMatchObject({ type: 'elephant', owner: 0 })
+    expect(g.getState().slice._points).toEqual([5, 0, 0, 0])
+    expect(g.checkWin()).toBe(null)
+    // Black, with no King, plays on.
+    expect(g.getState().players.currentIndex).toBe(1)
+  })
+
+  it('Sinhasana: "If a King enters the square of another King"; taking that King there is "a double stake"', () => {
+    // Green's King has left h4; Red's King on g3 steps onto Green's throne.
+    const g = game('four-handed-chess', position({ g3: 'rK', a5: 'bK', e8: 'yK', f6: 'gK' }))
+    throwing(g, 5)
+    play(g, 'g3', 'h4')
+    expect(g.checkWin()).toBe(0)
+    expect(g.getState().slice._victory).toEqual({ seat: 0, form: 'sinhasana', stake: 1 })
+    const h = game('four-handed-chess', position({ g3: 'rK', a5: 'bK', e8: 'yK', h4: 'gK' }))
+    throwing(h, 5)
+    play(h, 'g3', 'h4')
+    expect(h.getState().slice._victory).toEqual({ seat: 0, form: 'sinhasana', stake: 2 })
+  })
+
+  it('"If the King mounts his ally\'s throne, he gains a Sinhasana, and takes over the command of both armies"', () => {
+    // Red and Yellow are allies; Yellow's King has left e8.
+    const g = game('four-handed-chess', position({ d7: 'rK', a5: 'bK', c6: 'yK', h7: 'yP', f7: 'yP', h4: 'gK' }))
+    throwing(g, 5)
+    play(g, 'd7', 'e8')
+    expect(g.getState().slice._victory).toBeUndefined()
+    const players = g.getState().players
+    expect(players.eliminated).toContain(2)
+    expect(players.controlledBy).toEqual({ 2: 0 })
+    // Black and Green take their turns; then Red moves Yellow's men too.
+    throwing(g, 3)
+    throwing(g, 3)
+    expect(g.getState().players.currentIndex).toBe(0)
+    throwing(g, 5)
+    // Yellow's Pawn still runs south; the armies under one command do not
+    // take each other.
+    expect(g.getLegalMoves().some(m => m.from === at('h7') && m.to === at('h6'))).toBe(true)
+    expect(g.getLegalMoves().some(m => m.from === at('e8') && m.to === at('f7'))).toBe(false)
+  })
+
+  it('Chaturaji: "If you still keep your own King, and take the other Kings"; the last taken by an Elephant, a single stake', () => {
+    const start = { d1: 'rK', c3: 'rE', a5: 'bK', e8: 'yK', c6: 'gK' }
+    const g = game('four-handed-chess', position(start))
+    // Red has already taken Black's and Yellow's Kings with its King.
+    const taken = [{ type: 'king', owner: 1, byRoyal: true, onThrone: false }, { type: 'king', owner: 2, byRoyal: true, onThrone: false }]
+    const board = g.getState().slice.board.slice()
+    board[at('a5')] = null
+    board[at('e8')] = null
+    g.loadState({ slice: { ...g.getState().slice, board, _taken: [taken, [], [], []] }, players: { currentIndex: 0 } })
+    throwing(g, 4)
+    play(g, 'c3', 'c6')
+    expect(g.getState().slice._victory).toEqual({ seat: 0, form: 'chaturaji', stake: 1 })
+    expect(g.checkWin()).toBe(0)
+  })
+
+  it('Shatpada: "to the rank of the master-piece of the file", once it is lost, with no more than two Pawns', () => {
+    // Red's b-file Pawn: its master-piece is the Horse that started on b1.
+    const withHorse = game('four-handed-chess', position({ ...kings, b7: 'rP', b2: 'rH' }))
+    throwing(withHorse, 5)
+    expect(withHorse.getLegalMoves().some(m => m.from === at('b7'))).toBe(false)
+    const g = game('four-handed-chess', position({ ...kings, b7: 'rP' }))
+    throwing(g, 5)
+    expect(g.getLegalMoves().filter(m => m.from === at('b7')).map(m => m.promotion)).toEqual(['horse'])
+    // "if the player has three Pawns left ... he cannot take Shatpada".
+    const three = game('four-handed-chess', position({ ...kings, b7: 'rP', c3: 'rP', d3: 'rP' }))
+    throwing(three, 5)
+    expect(three.getLegalMoves().some(m => m.from === at('b7'))).toBe(false)
+    // "not allowed on the squares originally occupied by King or Elephant": a
+    // capture onto f8, Yellow's Elephant's square, cannot be made.
+    const barred = game('four-handed-chess', position({ ...kings, e7: 'rP', f8: 'yH' }))
+    throwing(barred, 5)
+    expect(barred.getLegalMoves().some(m => m.from === at('e7') && m.to === at('f8'))).toBe(false)
+  })
+
+  it('"if he has beside the Boat only one Pawn ... no square matters to him", and he may become any piece', () => {
+    const g = game('four-handed-chess', position({ a8: undefined, h7: 'rP', a3: 'rB', a5: 'bK', e8: 'yK', h4: 'gK' }))
+    throwing(g, 5)
+    const promotions = g.getLegalMoves().filter(m => m.from === at('h7') && m.to === at('h8')).map(m => m.promotion).sort()
+    expect(promotions).toEqual(['boat', 'elephant', 'horse', 'king'])
+  })
+
+  it('Vrihannauka: a Boat completing a square of the four Boats "obtains all four ships"', () => {
+    const g = game('four-handed-chess', position({ ...kings, b2: 'rB', c5: 'bB', d5: 'yB', c4: 'gB' }))
+    throwing(g, 2)
+    play(g, 'b2', 'd4')
+    for (const sq of ['c5', 'd5', 'c4']) expect(piece(g, sq)).toBe(null)
+    expect(piece(g, 'd4')).toMatchObject({ type: 'boat', owner: 0 })
+    expect(g.getState().slice._points[0]).toBe(6)
+  })
+})

@@ -95,7 +95,13 @@ export function definitionFromResolved(family, variant, resolved, registryCfg = 
   // from the standard position. The generator stands; a position the caller
   // asks for stands over both.
   if (typeof registryCfg.setup === 'function') pluginConfig.setup = registryCfg.setup
-  if (opts.position !== undefined) pluginConfig.setup = opts.position
+  // The variant's own arrangement is kept beside a position a caller opens
+  // from: rules that remember where pieces started (a King's throne, the
+  // piece a file's Pawn promotes to) read it, not the position.
+  if (opts.position !== undefined) {
+    if (typeof pluginConfig.setup === 'string') pluginConfig.arrangement = pluginConfig.setup
+    pluginConfig.setup = opts.position
+  }
 
   // Who opens and in what order seats move are the game's, not the plugin's,
   // and were dropped here: the page opened every game with the first seat and

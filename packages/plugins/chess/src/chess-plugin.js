@@ -8,7 +8,7 @@ export const CONFIG_KEYS = new Set([
   'actions', 'advancement', 'afterMove', 'alsoRoyal', 'bareKing', 'capturesTo', 'castling', 'checkThreshold', 'cols', 'demotionMap', 'doubleStep',
   'gating', 'initialHands', 'matedArmy',
   'dropFirst', 'dropMayNotCheck', 'dropRegion', 'dropRegions', 'dropZone', 'drops', 'custodial', 'dropsCompulsory', 'dropsFor', 'enPassant', 'hexPawnConfig', 'initState', 'moveApply', 'moveFilter', 'noCheck',
-  'dropNoDoubled', 'repetition', 'antiRoyal', 'pull', 'captureBy', 'kingFirstLeap', 'enPassantAlso', 'teamRoyal', 'enPassantLasts', 'hostage',
+  'dropNoDoubled', 'repetition', 'antiRoyal', 'pull', 'captureBy', 'kingFirstLeap', 'enPassantAlso', 'teamRoyal', 'enPassantLasts', 'hostage', 'throws', 'captureValues', 'victories', 'fileMasterPromotion', 'squareCapture', 'arrangement',
   'onTurnEnd', 'pawnCaptureDirections', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
   'castlingFree', 'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'flip', 'kingLeap', 'mateRequires', 'initialSteps', 'loseWithout', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
@@ -249,6 +249,198 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return rights
   }
 
+  // --- Four-handed dice chess ------------------------------------------------
+  // Chaturaji, after Raghunandana in Murray's A History of Chess (1913), pp.
+  // 68-75. Each piece of it is a key of its own.
+  //
+  // Where pieces stood at the start: the variant's arrangement, kept apart from
+  // a position the game opens from, since a King's throne and the piece a
+  // file's Pawn becomes are fixed by the arrangement.
+  let originBoard = null
+  let throwRng = null
+
+  function originsOf(seat) {
+    if (!originBoard) return []
+    return allPositions()
+      .map(pos => ({ pos, piece: getCell(originBoard, pos) }))
+      .filter(o => o.piece && o.piece.owner === seat)
+  }
+
+  // `throws`: a die names the piece that moves. "On throwing 5, play Pawn or
+  // King; if 4, the Elephant; if 3, the Horse; if 2, then the Boat must move."
+  //     throws: { faces: [2, 3, 4, 5], moves: { 5: [pawn, king], 4: [elephant], ... } }
+  // The throw is a move of its own, `{ action: 'throw' }` (a `value` plays that
+  // face). Neither source says what follows a throw no piece can use (Murray:
+  // "Did the player lose his turn, or could he throw again?"): the turn passes.
+  const throwSpec = config.throws || null
+  const thrownTypes = (value) => new Set((throwSpec.moves || {})[value] || [])
+
+  function applyMoveThrowing(inner, move, slice, full) {
+    if (move.action === 'throw') {
+      const faces = throwSpec.faces || [1, 2, 3, 4, 5, 6]
+      const value = move.value !== undefined
+        ? Number(move.value)
+        : faces[Math.floor((throwRng ? throwRng.next() : 0) * faces.length)]
+      // Each seat's last throw stays on show, a throw that passed the turn too.
+      const lastThrows = [...(slice._lastThrows || [])]
+      lastThrows[full.__players.currentIndex] = value
+      const thrown = { ...slice, _thrown: value, _lastThrows: lastThrows }
+      delete thrown._command
+      if (getLegalMoves(thrown, full).length === 0) return { ...thrown, _thrown: null }
+      return { state: thrown, continueTurn: true }
+    }
+    const result = inner(move, slice, full)
+    const state = result && result.state ? result.state : result
+    if (!state || !state.board) return result
+    const next = { ...state, _thrown: null }
+    return result && result.state ? { ...result, state: next } : next
+  }
+
+  // `squareCapture: boat`: "If a square is occupied, and on the four squares
+  // behind it the four Boats are collected, he who causes this to happen by
+  // his Boat obtains all four ships." A piece of that kind completing a 2 x 2
+  // square of them takes the others.
+  function applyMoveSquareCapture(inner, move, slice, full) {
+    const result = inner(move, slice, full)
+    const state = result && result.state ? result.state : result
+    if (!state || !state.board || move.from === undefined || !topology || topology.cols === undefined) return result
+    const moved = getCell(state.board, move.to)
+    if (!moved || moved.type !== config.squareCapture) return result
+    const cols = topology.cols
+    const r = Math.floor(move.to / cols), c = move.to % cols
+    const board = cloneBoard(state.board)
+    let took = false
+    for (const [dr, dc] of [[-1, -1], [-1, 0], [0, -1], [0, 0]]) {
+      const cells = [[r + dr, c + dc], [r + dr, c + dc + 1], [r + dr + 1, c + dc], [r + dr + 1, c + dc + 1]]
+      if (cells.some(([rr, cc]) => rr < 0 || cc < 0 || rr >= topology.rows || cc >= cols)) continue
+      const idx = cells.map(([rr, cc]) => rr * cols + cc)
+      if (!idx.every(i => getCell(board, i)?.type === config.squareCapture)) continue
+      for (const i of idx) {
+        if (i !== move.to && getCell(board, i).owner !== moved.owner) { setCell(board, i, null); took = true }
+      }
+    }
+    if (!took) return result
+    const next = { ...state, board }
+    return result && result.state ? { ...result, state: next } : next
+  }
+
+  // `captureValues` scores what each seat takes (al-Biruni: "The value of the
+  // King is 5, that of the Elephant 4, of the Horse 3, of the Rook 2, and of
+  // the Pawn 1"), and `victories` ends the game:
+  //   throne: { enemy: win, ally: command }  a King entering another King's
+  //       starting square. On an enemy's, Sinhasana: "If he takes the King when
+  //       he gains Sinhasana, he gains a double stake; otherwise it is a single
+  //       one." On an ally's, "takes over the command of both armies".
+  //   sweep: win  keeping one's own King and taking the other Kings, Chaturaji:
+  //       a double stake if one's own King took them, fourfold if "on their own
+  //       squares"; preferred over Sinhasana when a move gains both.
+  // With no pieces left the game is drawn (Kakakashtha). With no King left and
+  // no victory the sources say nothing; the game ends there and the most
+  // points win.
+  const victories = config.victories || null
+  const captureValues = config.captureValues || null
+
+  function applyMoveJudgingVictories(inner, move, slice, full) {
+    const result = inner(move, slice, full)
+    const state = result && result.state ? result.state : result
+    if (!state || !state.board || move.action === 'throw') return result
+    const mover = full.__players.currentIndex
+    const moving = move.from !== undefined ? getCell(slice.board, move.from) : null
+    const side = moving ? moving.owner : mover
+    const points = [...(slice._points || Array.from({ length: seatCount() }, () => 0))]
+    const taken = (slice._taken || Array.from({ length: seatCount() }, () => [])).map(list => [...list])
+    for (const pos of allPositions()) {
+      const before = getCell(slice.board, pos)
+      if (!before || before.owner === side) continue
+      const after = getCell(state.board, pos)
+      if (after && after.owner === before.owner && after.type === before.type) continue
+      points[mover] += (captureValues && captureValues[before.type]) || 0
+      const origin = originBoard ? getCell(originBoard, pos) : null
+      taken[mover].push({
+        type: before.type,
+        owner: before.owner,
+        byRoyal: !!moving && isRoyal(moving.type, side),
+        onThrone: !!origin && origin.owner === before.owner && isRoyal(origin.type, before.owner),
+      })
+    }
+    const next = { ...state, _points: points, _taken: taken }
+    delete next._command
+    if (victories) {
+      const royalTaken = taken[mover].filter(t => isRoyal(t.type, t.owner))
+      const others = Array.from({ length: seatCount() }, (_, s) => s).filter(s => s !== side)
+      const swept = victories.sweep && hasRoyal(state.board, side) &&
+        others.every(s => royalTaken.some(t => t.owner === s))
+      if (swept) {
+        const kings = others.map(s => royalTaken.find(t => t.owner === s))
+        const stake = kings.every(t => t.byRoyal && t.onThrone) ? 4 : kings.every(t => t.byRoyal) ? 2 : 1
+        next._victory = { seat: mover, form: 'chaturaji', stake }
+      } else if (victories.throne && moving && isRoyal(moving.type, side)) {
+        const throne = originBoard ? getCell(originBoard, move.to) : null
+        if (throne && throne.owner !== side && isRoyal(throne.type, throne.owner)) {
+          if (teamOf(side).includes(throne.owner)) {
+            if (victories.throne.ally === 'command' && !(full.__players.eliminated || []).includes(throne.owner)) {
+              next._command = { seat: throne.owner, to: side }
+            }
+          } else if (victories.throne.enemy === 'win') {
+            const tookKing = getCell(slice.board, move.to)
+            const stake = tookKing && tookKing.owner === throne.owner && isRoyal(tookKing.type, tookKing.owner) ? 2 : 1
+            next._victory = { seat: mover, form: 'sinhasana', stake }
+          }
+        }
+      }
+    }
+    return result && result.state ? { ...result, state: next } : next
+  }
+
+  function victoryOutcome(slice) {
+    if (slice._victory) return slice._victory.seat
+    if (slice._command) return { eliminate: slice._command.seat, controlTo: slice._command.to }
+    const pieces = allPositions().map(pos => getCell(slice.board, pos)).filter(Boolean)
+    if (pieces.length === 0) return 'draw'
+    if (!pieces.some(p => isRoyal(p.type, p.owner))) {
+      const points = slice._points || []
+      const best = Math.max(...points.map(n => n || 0))
+      const leaders = points.map((n, s) => (n || 0) === best ? s : -1).filter(s => s >= 0)
+      return leaders.length === 1 ? leaders[0] : 'draw'
+    }
+    return null
+  }
+
+  // `fileMasterPromotion`, Murray's reading of the Shatpada: a Pawn promotes on
+  // the edge it advances to, "to the rank of the master-piece of the file" -
+  // its own piece that started on the line it advances along - and only once
+  // that piece has been lost; "Probably in such a case it is debarred from
+  // moving to the 8th rank." Not on a corner, nor on a square where a piece
+  // named in `barredOrigins` started; not while the player has more Pawns
+  // than `pawnsAtMost`. A player left with only the pieces in `lastStand`
+  // "may promote this Pawn on any square of the opposite edge to the rank of
+  // any piece, King included".
+  const fileMaster = config.fileMasterPromotion || null
+
+  function fileMasterChoices(slice, seat, move) {
+    const pawnType = config.pawnType || 'pawn'
+    const mine = allPositions().map(pos => getCell(slice.board, pos)).filter(p => p && p.owner === seat)
+    const origins = originsOf(seat).filter(o => o.piece.type !== pawnType)
+    const stand = fileMaster.lastStand
+    if (Array.isArray(stand) && mine.length === stand.length &&
+        [...mine.map(p => p.type)].sort().join() === [...stand].sort().join()) {
+      return [...new Set(origins.map(o => o.piece.type))]
+    }
+    if (mine.filter(p => p.type === pawnType).length > (fileMaster.pawnsAtMost ?? Infinity)) return []
+    const cols = topology.cols
+    const r = Math.floor(move.to / cols), c = move.to % cols
+    if (fileMaster.corners === 'barred' && (r === 0 || r === topology.rows - 1) && (c === 0 || c === cols - 1)) return []
+    const startedHere = originBoard ? getCell(originBoard, move.to) : null
+    if (startedHere && (fileMaster.barredOrigins || []).includes(startedHere.type)) return []
+    const forward = pawnConfig.forwardDir[pawnSeatOf({ owner: seat }, seat)] || [0, 0]
+    const alongColumn = forward[0] !== 0
+    const master = origins.find(o => alongColumn ? o.pos % cols === c : Math.floor(o.pos / cols) === r)
+    if (!master) return []
+    const startedWith = origins.filter(o => o.piece.type === master.piece.type).length
+    const has = mine.filter(p => p.type === master.piece.type).length
+    return has < startedWith ? [master.piece.type] : []
+  }
+
   // A pawn arriving where it would promote: one move per piece it may become.
   // An empty choice list means it stays a pawn, which is not the same as being
   // unable to arrive - Breakthrough's pawns win by getting there.
@@ -256,6 +448,10 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // Fanorona Chess: "If a Pawn reaches the far rank, it promotes, changing
     // into any piece previously lost by that player. If there are no pieces
     // to promote to, the Pawn may not enter the back rank."
+    if (fileMaster) {
+      for (const promo of fileMasterChoices(slice, playerIdx, move)) moves.push({ ...move, promotion: promo })
+      return
+    }
     if (config.promotionChoices === 'hostage') {
       for (const promo of hostagePromotions(slice && slice.prisons, playerIdx)) moves.push({ ...move, promotion: promo })
       return
@@ -816,6 +1012,9 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     }
 
     pawnConfig = derivePawnConfig(topology, board)
+    const arrangement = pluginConfig.arrangement
+    originBoard = typeof arrangement === 'string' ? topology.parsePosition(arrangement, vocabulary) : board
+    throwRng = rng || null
 
     const state = {
       board,
@@ -1506,8 +1705,10 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     const { forwardDir, startCells, promotionCells, captureDirections, doubleStep } = pawnConfig
     const moveDirections = pawnConfig.moveDirections
     // Which way this pawn runs. A pawn that changes hands keeps its own
-    // direction, so a captured army's pawns do not turn round and walk home.
-    const seat = pawnSeatOf(getCell(slice.board, from), playerIdx)
+    // direction, so a captured army's pawns do not turn round and walk home,
+    // and a pawn of an army under another's command runs its owner's way.
+    const pawnHere = getCell(slice.board, from)
+    const seat = pawnSeatOf(pawnHere, pawnHere ? pawnHere.owner : playerIdx)
 
     // Brusky: "If an enemy man blocks a pawn from moving in one of its two
     // forward move directions, that pawn is automatically blocked from moving
@@ -2090,6 +2291,9 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return false
   }
 
+  // The throw is played by `applyMoveThrowing`; registered so it validates.
+  if (config.throws && !actions.throw) actions.throw = { skipsCheckFilter: true, generate: () => [], apply: () => ({}) }
+
   if (config.drops && !actions.drop) {
     actions.drop = {
       skipsCheckFilter: true,
@@ -2616,6 +2820,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     const playerIdx = full.__players.currentIndex
     if (captureBy.size) lostInPlay = slice._lost || null
     if (hostage) prisonsInPlay = slice.prisons || null
+    if (throwSpec && (slice._thrown === undefined || slice._thrown === null)) return [{ action: 'throw' }]
     // During the opening phase a player with pieces in hand places one; no
     // other move is on offer. Falling through to ordinary moves when the
     // placement list came back empty let a player who was stuck holding a
@@ -2664,6 +2869,22 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     let legal = config.noCheck
       ? movesFiltered
       : filterLegalMoves(movesFiltered, slice, playerIdx)
+
+    // "takes over the command of both armies": armies under one command do
+    // not take each other.
+    if (victories && victories.throne && victories.throne.ally === 'command') {
+      legal = legal.filter(m => {
+        const target = m.captured !== undefined && m.captured !== null ? m.captured : m.to
+        const victim = m.from !== undefined && target !== undefined ? getCell(slice.board, target) : null
+        return !victim || victim.owner === getCell(slice.board, m.from)?.owner || !mine(victim.owner)
+      })
+    }
+
+    // Only the piece the die names may move.
+    if (throwSpec) {
+      const named = thrownTypes(slice._thrown)
+      legal = legal.filter(m => m.from !== undefined && named.has(getCell(slice.board, m.from)?.type))
+    }
 
     if (config.noDoubleStepPastPawnInCheck && pawnConfig && isInCheck(slice.board, playerIdx)) {
       legal = legal.filter(m => !doubleStepPastPawn(m, slice.board, playerIdx))
@@ -3125,6 +3346,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     }
 
     if (isMultiplayer && teamRoyal) return teamRoyalOutcome(slice, full)
+    if (victories) return victoryOutcome(slice)
 
     if (isMultiplayer) {
       // Every seat that has lost its royal goes at once. One mate can take two
@@ -3758,6 +3980,9 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     applyMove: [
       config.pull ? applyMovePulling : null,
       hostage ? applyMoveTakingHostages : null,
+      config.squareCapture ? applyMoveSquareCapture : null,
+      victories || captureValues ? applyMoveJudgingVictories : null,
+      throwSpec ? applyMoveThrowing : null,
       config.promotionChoices === 'lost' || firstLeap ? applyMoveTrackingLosses : null,
       config.checkThreshold ? applyMoveCountingChecks : null,
       config.repetition ? applyMoveCountingRepetitions : null,
@@ -3781,6 +4006,22 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       })
       : undefined,
     checkWinConditionOnly,
+    // What the seat panel shows where a die is thrown or captures are scored:
+    // the seat's points, and the throw of the seat to move.
+    describeSeat: throwSpec || captureValues ? (slice, seat) => {
+      if (!slice) return null
+      const parts = []
+      if (captureValues) {
+        const points = (slice._points || [])[seat] || 0
+        parts.push(`${points} point${points === 1 ? '' : 's'}`)
+      }
+      const last = throwSpec && slice._lastThrows ? slice._lastThrows[seat] : undefined
+      if (last !== undefined && last !== null) {
+        const moved = [...thrownTypes(last)].join(' or ')
+        parts.push(`threw ${last}: ${moved}`)
+      }
+      return parts.length ? parts.join(' · ') : null
+    } : undefined,
     getVisibility,
     // Declared only by a variant that actually hides something: the registry
     // treats the presence of this function as "this slice holds a secret", and

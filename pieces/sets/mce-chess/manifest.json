@@ -14,6 +14,7 @@
     "bArcher": "bArcher.svg",
     "bB": "bB.svg",
     "bBerolinaPawn": "bBerolinaPawn.svg",
+    "bBoat": "bBoat.svg",
     "bC": "bC.svg",
     "bCannon": "bCannon.svg",
     "bDivineKing": "bDivineKing.svg",
@@ -47,6 +48,7 @@
     "wArcher": "wArcher.svg",
     "wB": "wB.svg",
     "wBerolinaPawn": "wBerolinaPawn.svg",
+    "wBoat": "wBoat.svg",
     "wC": "wC.svg",
     "wCannon": "wCannon.svg",
     "wDivineKing": "wDivineKing.svg",
@@ -97,6 +99,7 @@
     "Tiger": "tiger",
     "Rhino": "rhino",
     "Ship": "ship",
-    "AntiKing": "antiking"
+    "AntiKing": "antiking",
+    "Boat": "boat"
   }
 }
