@@ -315,7 +315,15 @@ function draw(slice, seat, ctx) {
   return afterDraw(capture(base, seat, top, null, ctx), seat, ctx)
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'scoring', label: 'Scoring', type: 'select', values: [{ value: 'yaku', label: 'Yaku (Koi-Koi)' }, { value: 'points', label: 'Card points (Hana-Awase)' }, { value: 'go-stop', label: 'Go-Stop' }], default: 'yaku' },
+  { key: 'rounds', label: 'Hands', type: 'number', min: 1, max: 24, default: 1 },
+  { key: 'chips.start', label: 'Chips to start', type: 'number', min: 1, max: 100000, default: 100, hint: 'Go-Stop only.' },
+]
+
 export const fishing = {
+  settings: SETTINGS,
   init(base, ctx) {
     const s = settings(ctx)
     // "Each player draws a single card - the player who draws a card from the

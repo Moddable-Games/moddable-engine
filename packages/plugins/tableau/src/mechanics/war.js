@@ -14,7 +14,13 @@ import { ordering } from '../cards.js'
 //     rankOrder: [2, 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K, A]   # low to high
 //     warFaceDown: 3
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'warFaceDown', label: 'Cards laid face down in a war', type: 'number', min: 0, max: 10, default: 3 },
+]
+
 export const war = {
+  settings: SETTINGS,
   init(base) {
     // Each pile is face down with its top at index 0.
     return { ...base, battle: null, finished: null, next: null }

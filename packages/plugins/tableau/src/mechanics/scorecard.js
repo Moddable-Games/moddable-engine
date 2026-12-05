@@ -105,7 +105,14 @@ function options(slice, seat, s) {
   return open.map(k => ({ value: k, points: categoryScore(s.categories[k], dice) }))
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'dice', label: 'Dice', type: 'number', min: 1, max: 10, default: 5 },
+  { key: 'rolls', label: 'Rolls a turn', type: 'number', min: 1, max: 10, default: 3 },
+]
+
 export const scorecard = {
+  settings: SETTINGS,
   init(base, ctx) {
     const s = settings(ctx)
     return {

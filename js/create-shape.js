@@ -10,7 +10,9 @@
 // "Other settings" as YAML.
 //
 // A setting:
-//   key, label, hint      the frontmatter key and how it is shown
+//   key, label, hint      the frontmatter key and how it is shown. A dotted
+//                         key (`chips.start`) is one field of a block whose
+//                         other fields stay under Other settings
 //   type                  select | suit | number | boolean | text | multi
 //   values                select and suit: [{ value, label }]; multi: names
 //   min, max              number
@@ -25,9 +27,31 @@ export function settingOptions(setting, suits = []) {
   return [...own, ...suits.map(s => ({ value: s, label: s.charAt(0).toUpperCase() + s.slice(1) }))]
 }
 
+// The value at a key, dotted keys reading into nested blocks.
+export function valueAt(block, key) {
+  let at = block
+  for (const part of key.split('.')) {
+    if (!at || typeof at !== 'object' || !(part in at)) return undefined
+    at = at[part]
+  }
+  return at
+}
+
+// A copy of the block with the key set, or left out when `value` is
+// undefined. A nested block emptied that way goes too.
+export function withValue(block, key, value) {
+  const [head, ...rest] = key.split('.')
+  const next = { ...(block || {}) }
+  const inner = rest.length ? withValue(next[head] && typeof next[head] === 'object' ? next[head] : {}, rest.join('.'), value) : value
+  if (inner === undefined || (rest.length && !Object.keys(inner).length)) delete next[head]
+  else next[head] = inner
+  return next
+}
+
 // What the control shows: the declared value, or the shape's default.
 function shown(setting, values) {
-  return setting.key in values ? values[setting.key] : setting.default
+  const value = valueAt(values, setting.key)
+  return value === undefined ? setting.default : value
 }
 
 function row(setting) {
@@ -61,7 +85,9 @@ function control(setting, value, suits, onChange) {
     const box = document.createElement('input')
     box.type = 'checkbox'
     box.checked = value === true
-    box.addEventListener('change', () => onChange(setting.key, box.checked ? true : undefined))
+    // Ticking back to the shape's default leaves the key out; the other way
+    // is written, false included where the default is true.
+    box.addEventListener('change', () => onChange(setting.key, box.checked === (setting.default === true) ? undefined : box.checked))
     label.append(box, ` ${setting.label}`)
     wrap.appendChild(label)
   } else if (setting.type === 'multi') {
@@ -98,7 +124,11 @@ function control(setting, value, suits, onChange) {
       sel.appendChild(o)
     }
     sel.value = current
-    sel.addEventListener('change', () => onChange(setting.key, sel.value === '' ? undefined : sel.value))
+    // Written as the option declares it, so a rank of 8 stays a number.
+    sel.addEventListener('change', () => {
+      const option = options.find(o => String(o.value) === sel.value)
+      onChange(setting.key, sel.value === '' ? undefined : (option ? option.value : sel.value))
+    })
     wrap.appendChild(sel)
   } else {
     const input = document.createElement('input')

@@ -61,7 +61,14 @@ function endHand(slice, winner, ctx) {
   return dealHand({ ...slice, scores, lastHand }, slice.hand + 1, ctx)
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'rummyDoubles', label: 'Going out in one turn scores double', type: 'boolean', default: false },
+  { key: 'target', label: 'Play to', type: 'number', min: 1, max: 10000, default: 100 },
+]
+
 export const laying = {
+  settings: SETTINGS,
   init(base, ctx) {
     return dealHand({ seed: ctx.seed || 1, scores: Array(ctx.seats).fill(0), finished: null, next: null }, 0, ctx)
   },

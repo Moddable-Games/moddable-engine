@@ -157,7 +157,15 @@ function housePlays(slice, ctx) {
   return startRound({ ...next, house, stacks, lastRound: { house, results }, round: next.round + 1 }, ctx)
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'hitSoft17', label: 'The dealer hits a soft 17', type: 'boolean', default: false },
+  { key: 'rounds', label: 'Rounds', type: 'number', min: 1, max: 100, default: 10 },
+  { key: 'chips.start', label: 'Chips to start', type: 'number', min: 1, max: 100000, default: 100 },
+]
+
 export const house = {
+  settings: SETTINGS,
   init(base, ctx) {
     const { start } = chipSettings(ctx)
     const stacks = Array(ctx.seats).fill(start)

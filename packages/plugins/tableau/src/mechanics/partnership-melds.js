@@ -214,7 +214,21 @@ function turnValue(slice, team, ctx) {
   return meldValue(slice.melds[team], ctx) - slice.turn.meldedAtStart
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'cardsEach', label: 'Cards each', type: 'number', min: 1, max: 20, default: 11 },
+  { key: 'target', label: 'Play to', type: 'number', min: 1, max: 100000, default: 5000 },
+  { key: 'canasta.size', label: 'Cards in a canasta', type: 'number', min: 3, max: 13, default: 7 },
+  { key: 'canasta.natural', label: 'A natural canasta scores', type: 'number', min: 0, max: 5000, default: 500 },
+  { key: 'canasta.mixed', label: 'A mixed canasta scores', type: 'number', min: 0, max: 5000, default: 300 },
+  { key: 'redThree.each', label: 'Each red three', type: 'number', min: 0, max: 5000, default: 100 },
+  { key: 'redThree.all', label: 'All four red threes', type: 'number', min: 0, max: 5000, default: 800 },
+  { key: 'goingOut.bonus', label: 'Going out', type: 'number', min: 0, max: 5000, default: 100 },
+  { key: 'goingOut.concealed', label: 'Going out concealed, extra', type: 'number', min: 0, max: 5000, default: 100 },
+]
+
 export const partnershipMelds = {
+  settings: SETTINGS,
   init(base, ctx) {
     return dealHand({ seed: ctx.seed || 1, scores: [0, 0], finished: null, next: null, hands: base.hands }, 0, ctx)
   },

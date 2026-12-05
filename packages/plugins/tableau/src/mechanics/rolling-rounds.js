@@ -98,7 +98,17 @@ function endRound(slice, ctx) {
   return freshRound(next, slice.round + 1)
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'dice', label: 'Dice', type: 'number', min: 1, max: 10, default: 3 },
+  { key: 'rounds', label: 'Rounds', type: 'number', min: 1, max: 20, default: 6 },
+  { key: 'bunco', label: 'Three of the round number score', type: 'number', min: 0, max: 100, default: 21 },
+  { key: 'threeOfAKind', label: 'Any other three of a kind scores', type: 'number', min: 0, max: 100, default: 5 },
+  { key: 'roundEnds', label: 'A round ends at', type: 'number', min: 1, max: 100, default: 21 },
+]
+
 export const rollingRounds = {
+  settings: SETTINGS,
   init(base, ctx) {
     const seats = ctx.seats - (ctx.seats % 4)
     const tables = []

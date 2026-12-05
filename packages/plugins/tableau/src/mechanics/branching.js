@@ -60,7 +60,16 @@ function plays(slice, seat, ctx) {
   return out
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'openingArms', label: 'Arms from the starting double', type: 'number', min: 1, max: 8, default: 4 },
+  { key: 'doubleToes', label: 'Toes on a double', type: 'number', min: 1, max: 6, default: 3 },
+  { key: 'blankDouble', label: 'The double blank counts', type: 'number', min: 0, max: 100, hint: 'Blank: its pips, nothing.' },
+  { key: 'afterStart', label: 'After the starting double', type: 'select', values: [{ value: 'holder', label: 'Its holder plays first' }, { value: 'next', label: 'The next player plays first' }], default: 'holder' },
+]
+
 export const branching = {
+  settings: SETTINGS,
   init(base, ctx) {
     return deal({ seed: ctx.seed || 1, totals: Array(ctx.seats).fill(0), finished: null, next: null }, 0, ctx)
   },

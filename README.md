@@ -170,6 +170,9 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 
 ## Changelog
 
+#### 2026-12-05
+- Every card, tile and dice game has rule controls on the create page: mahjong's scoring, dead wall and riichi, domino trains and spinners, blinds and chip stacks, cribbage, Canasta and gin bonuses, dice counts and targets. Controls can edit one field of a block (`blinds.big`) and leave the rest under Other settings
+
 #### 2026-12-04
 - The create page builds card, tile and dice games. A game played at a table loads without the board editor: the canvas shows the opening deal as the first seat sees it, the seat count offers what the game's deal allows, and "Try in Play" plays the draft at the card table. All 314 playable variants are now creatable
 - Trick-taking, climbing and patience games have controls for their rules (trumps, the target, combinations, building, free cells and the rest), each declared beside the code that reads it. Every other setting stays editable as YAML

@@ -8,7 +8,7 @@ import { MECHANICS } from '../src/mechanics/index.js'
 import { CONFIG_KEYS } from '../src/tableau-plugin.js'
 import { resolveVariantSync } from '../../../play/src/resolve-frontmatter.js'
 import { getDeckConfig } from '../../../component-deck/index.js'
-import { settingOptions } from '../../../../js/create-shape.js'
+import { settingOptions, valueAt, withValue } from '../../../../js/create-shape.js'
 import { variantFile } from '../../../../scripts/lib/creatable.mjs'
 
 const RULES_ROOT = process.env.MODDABLE_RULES_DIR || join(process.cwd(), '..', 'moddable-rules', 'games')
@@ -29,14 +29,26 @@ function shows(setting, value, suits) {
 }
 
 describe('shape settings', () => {
-  it('the shapes the issue starts from declare theirs', () => {
-    expect(DECLARING.map(([name]) => name)).toEqual(expect.arrayContaining(['trick-taking', 'climbing', 'patience']))
+  // engine#221: every shape of play has controls, not only the first three.
+  it('every shape of play declares its settings', () => {
+    expect(Object.keys(MECHANICS).filter(name => !(MECHANICS[name].settings || []).length)).toEqual([])
+  })
+
+  it('a dotted key reads and writes one field of a block, and an emptied block goes', () => {
+    const block = { chips: { start: 100, bets: [1, 2] }, rounds: 3 }
+    expect(valueAt(block, 'chips.start')).toBe(100)
+    expect(valueAt(block, 'blinds.big')).toBeUndefined()
+    expect(withValue(block, 'chips.start', 500)).toEqual({ chips: { start: 500, bets: [1, 2] }, rounds: 3 })
+    expect(withValue(block, 'blinds.big', 40)).toEqual({ ...block, blinds: { big: 40 } })
+    expect(withValue({ blinds: { big: 40 } }, 'blinds.big', undefined)).toEqual({})
+    expect(block.chips.start).toBe(100)
   })
 
   for (const [name, mechanic] of DECLARING) {
     it(`${name}: every declared key is one the plugin reads, declared once`, () => {
       const keys = mechanic.settings.map(s => s.key)
-      expect(keys.filter(k => !CONFIG_KEYS.has(k))).toEqual([])
+      // A dotted key is a field of a block the plugin reads.
+      expect(keys.filter(k => !CONFIG_KEYS.has(k.split('.')[0]))).toEqual([])
       expect(new Set(keys).size).toBe(keys.length)
     })
   }
@@ -55,14 +67,15 @@ describe('shape settings', () => {
       if (!mechanic?.settings) continue
       const suits = getDeckConfig(resolved.components?.deck?.type)?.suits || []
       for (const setting of mechanic.settings) {
-        if (!(setting.key in block)) continue
+        const value = valueAt(block, setting.key)
+        if (value === undefined) continue
         checked++
-        if (!shows(setting, block[setting.key], suits)) unshown.push(`${entry.family}/${slug} ${setting.key}: ${JSON.stringify(block[setting.key])}`)
+        if (!shows(setting, value, suits)) unshown.push(`${entry.family}/${slug} ${setting.key}: ${JSON.stringify(value)}`)
       }
     }
     expect(unshown).toEqual([])
-    // Hearts, Spades, Whist, Euchre, Bridge, Big 2, President, Klondike,
-    // FreeCell and Spider declare most of these between them.
-    expect(checked).toBeGreaterThan(30)
+    // Every table game declares some of these; across the 40 there are well
+    // over a hundred.
+    expect(checked).toBeGreaterThan(120)
   })
 })

@@ -27,7 +27,14 @@ function suitsOf(ctx) {
   return [...new Set(ctx.deck.map(card => card.suit))]
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'wild', label: 'Wild rank', type: 'select', values: [{ value: '', label: 'None' }, ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 'J', 'Q', 'K', 'A'].map(r => ({ value: r, label: String(r) }))], hint: 'Played on anything; its player names the suit to follow.' },
+  { key: 'starterSkips', label: 'A starter of this rank is buried', type: 'select', values: [{ value: '', label: 'None' }, ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 'J', 'Q', 'K', 'A'].map(r => ({ value: r, label: String(r) }))] },
+]
+
 export const shedding = {
+  settings: SETTINGS,
   init(base, ctx) {
     const s = settings(ctx)
     const hands = base.hands

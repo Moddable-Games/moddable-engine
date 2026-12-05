@@ -103,7 +103,22 @@ function score(slice, knocker, kind, ctx) {
   return dealHand({ ...slice, scores, boxes, shown }, slice.hand + 1, winner, ctx)
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'cardsEach', label: 'Cards each', type: 'number', min: 1, max: 20, default: 10 },
+  { key: 'knock', label: 'Knock with deadwood of at most', type: 'number', min: 0, max: 50, default: 10 },
+  { key: 'stockFloor', label: 'The hand is void with this many cards left in the stock', type: 'number', min: 0, max: 20, default: 2 },
+  { key: 'target', label: 'Play to', type: 'number', min: 1, max: 10000, default: 100 },
+  { key: 'bonuses.gin', label: 'Gin bonus', type: 'number', min: 0, max: 1000, default: 25 },
+  { key: 'bonuses.bigGin', label: 'Big gin bonus', type: 'number', min: 0, max: 1000, default: 31 },
+  { key: 'bonuses.undercut', label: 'Undercut bonus', type: 'number', min: 0, max: 1000, default: 25 },
+  { key: 'bonuses.game', label: 'Game bonus', type: 'number', min: 0, max: 1000, default: 100 },
+  { key: 'bonuses.box', label: 'Each hand won (box)', type: 'number', min: 0, max: 1000, default: 25 },
+  { key: 'bonuses.shutout', label: 'Shutout bonus', type: 'number', min: 0, max: 1000, default: 100 },
+]
+
 export const knocking = {
+  settings: SETTINGS,
   init(base, ctx) {
     return dealHand({ seed: ctx.seed || 1, scores: [0, 0], boxes: [0, 0], finished: null, next: null }, 0, 0, ctx)
   },

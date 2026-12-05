@@ -185,7 +185,15 @@ function settle(slice, ctx) {
   return nextHand({ ...slice, scores, lastHand }, ctx)
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'rounds', label: 'Deals each', type: 'number', min: 1, max: 20, default: 1 },
+  { key: 'trumpSuit', label: 'Trump suit in a partnership game', type: 'suit', default: 'hearts' },
+  { key: 'runAway', label: 'Cards of the called suit needed to run away', type: 'number', min: 1, max: 8, default: 4 },
+]
+
 export const calledPartner = {
+  settings: SETTINGS,
   init(base, ctx) {
     return deal({ seed: ctx.seed || 1, scores: [0, 0, 0, 0], finished: null, next: null }, 0, ctx)
   },

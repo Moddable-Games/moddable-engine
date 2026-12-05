@@ -171,7 +171,16 @@ function award(slice, tiers, ctx) {
   return dealHand(next, ctx)
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'chips.start', label: 'Chips to start', type: 'number', min: 1, max: 100000, default: 100 },
+  { key: 'blinds.small', label: 'Small blind', type: 'number', min: 1, max: 10000, default: 10 },
+  { key: 'blinds.big', label: 'Big blind', type: 'number', min: 1, max: 10000, default: 20 },
+  { key: 'blinds.doubleEvery', label: 'Blinds double every', type: 'number', min: 0, max: 100, default: 10, hint: 'Hands; 0 keeps them fixed.' },
+]
+
 export const holdem = {
+  settings: SETTINGS,
   init(base, ctx) {
     const { start } = chipSettings(ctx)
     return dealHand({ seed: ctx.seed || 1, hand: 0, button: 0, stacks: Array(ctx.seats).fill(start), finished: null }, ctx)

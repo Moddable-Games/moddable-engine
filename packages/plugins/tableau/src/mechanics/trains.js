@@ -88,7 +88,14 @@ function endTurn(slice, seat, ctx) {
   return { ...slice, started, owing: null, drew: null, runLength: 0, next: after(seat, ctx) }
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'publicTrain', label: 'A public train', type: 'boolean', default: true },
+  { key: 'afterStart', label: 'After the starting double', type: 'select', values: [{ value: 'holder', label: 'Its holder plays first' }, { value: 'next', label: 'The next player plays first' }], default: 'holder' },
+]
+
 export const trains = {
+  settings: SETTINGS,
   init(base, ctx) {
     return deal({ seed: ctx.seed || 1, totals: Array(ctx.seats).fill(0), finished: null, next: null }, 0, ctx)
   },

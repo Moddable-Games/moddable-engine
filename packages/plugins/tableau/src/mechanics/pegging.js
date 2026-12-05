@@ -170,7 +170,16 @@ function show(slice, ctx) {
   return deal({ ...next, lastShow: shown, lastStarter: slice.starter, lastCrib: slice.crib }, slice.hand + 1, ctx)
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'cardsEach', label: 'Cards each', type: 'number', min: 1, max: 10, default: 6 },
+  { key: 'toCrib', label: 'Cards each to the crib', type: 'number', min: 0, max: 4, default: 2 },
+  { key: 'cribFromDeck', label: 'Cards to the crib from the deck', type: 'number', min: 0, max: 4, default: 0 },
+  { key: 'target', label: 'Play to', type: 'number', min: 1, max: 1000, default: 121 },
+]
+
 export const pegging = {
+  settings: SETTINGS,
   init(base, ctx) {
     return deal({ seed: ctx.seed || 1, scores: Array(settings(ctx).sides).fill(0), finished: null, next: null }, 0, ctx)
   },

@@ -519,7 +519,34 @@ function liabilityFor(slice, seat, kind, by) {
   return slice.liable[seat]
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'scoring', label: 'Scoring', type: 'select', values: [{ value: 'hong-kong', label: 'Hong Kong' }, { value: 'riichi', label: 'Riichi' }, { value: 'taiwanese', label: 'Taiwanese' }, { value: 'zung-jung', label: 'Zung Jung' }, { value: 'red-book', label: 'Red Book (American)' }], default: 'hong-kong' },
+  { key: 'rounds', label: 'Wind rounds', type: 'number', min: 1, max: 4, default: 1 },
+  { key: 'handSize', label: 'Tiles in a hand', type: 'select', values: [{ value: 13, label: '13' }, { value: 16, label: '16' }], default: 13 },
+  { key: 'minimum', label: 'Least a winning hand scores', type: 'number', min: 0, max: 20, default: 3 },
+  { key: 'limit', label: 'Most a hand can score', type: 'number', min: 0, max: 100000, hint: '0 for no limit; blank for the scoring\'s own (Red Book 300).' },
+  { key: 'startingPoints', label: 'Points to start', type: 'number', min: 0, max: 100000, default: 0 },
+  { key: 'deadWall', label: 'Tiles in the dead wall', type: 'number', min: 0, max: 20, default: 0 },
+  { key: 'multipleWinners', label: 'More than one player may win on a discard', type: 'boolean', default: false },
+  { key: 'dealerKeeps', label: 'The dealer keeps the deal', type: 'select', values: [{ value: 'always', label: 'On winning or a draw' }, { value: 'tenpai', label: 'On winning, or a draw while waiting' }, { value: 'never', label: 'Never: the deal passes every hand' }], default: 'always' },
+  { key: 'swapCalling', label: 'A claimed tile may be discarded again at once', type: 'boolean', default: true },
+  { key: 'kongAfterClaim', label: 'A claimed pung may be made a kong', type: 'boolean', default: true },
+  { key: 'maxKongs', label: 'Kongs before the hand is drawn', type: 'number', min: 0, max: 8, default: 0, hint: '0: no limit.' },
+  { key: 'lastDiscard', label: 'The last discard may be claimed', type: 'select', values: [{ value: '', label: 'For anything' }, { value: 'win', label: 'Only to win' }] },
+  { key: 'readyOnOriginal', label: 'Bonus for being ready on the original deal', type: 'boolean', default: false },
+  { key: 'riichi', label: 'Riichi stake', type: 'number', min: 0, max: 10000, default: 0, hint: '0: no riichi.' },
+  { key: 'riichiWall', label: 'Riichi needs this many tiles left', type: 'number', min: 0, max: 20, default: 0 },
+  { key: 'furiten', label: 'Furiten: no win on a discard a player has passed', type: 'boolean', default: false },
+  { key: 'liability', label: 'A player who feeds a limit hand pays for it', type: 'boolean', default: false },
+  { key: 'counters', label: 'Each counter adds', type: 'number', min: 0, max: 10000, default: 0 },
+  { key: 'noten', label: 'Noten penalty, shared', type: 'number', min: 0, max: 10000, default: 0 },
+  { key: 'dealerBonus', label: "Dealer's bonus, tai", type: 'number', min: 0, max: 10, default: 0 },
+  { key: 'continuedDealBonus', label: 'Each continued deal adds, tai', type: 'number', min: 0, max: 10, default: 0 },
+]
+
 export const wall = {
+  settings: SETTINGS,
   init(base, ctx) {
     const cut = createRng((ctx.seed || 1) >>> 0).nextInt(0, 3)
     const start = settings(ctx).startingPoints

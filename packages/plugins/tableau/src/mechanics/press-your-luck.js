@@ -89,7 +89,18 @@ function endTurn(slice, seat, ctx, banked) {
   return base
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'dice', label: 'Dice', type: 'number', min: 1, max: 10, default: 6 },
+  { key: 'straight', label: 'A straight scores', type: 'number', min: 0, max: 10000, hint: 'Blank: no score for a straight.' },
+  { key: 'threePairs', label: 'Three pairs score', type: 'number', min: 0, max: 10000, hint: 'Blank: no score for three pairs.' },
+  { key: 'opening', label: 'Points needed to get on the board', type: 'number', min: 0, max: 10000, default: 0 },
+  { key: 'target', label: 'Play to', type: 'number', min: 1, max: 100000, default: 10000 },
+  { key: 'finalRound', label: 'The others get one last turn', type: 'boolean', default: true },
+]
+
 export const pressYourLuck = {
+  settings: SETTINGS,
   init(base, ctx) {
     const s = settings(ctx)
     return { ...base, seed: ctx.seed || 1, rollCount: 0, dice: Array(s.dice).fill(null), aside: 0, turn: 0, scores: Array(ctx.seats).fill(0), lastRound: null, farkled: null, finished: null, next: null }

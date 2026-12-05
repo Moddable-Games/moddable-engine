@@ -68,7 +68,14 @@ export function resolveRoll(slice, seat, dice, ctx) {
   return { ...next, next: slice.shooter }
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'shooters', label: 'Turns to shoot', type: 'number', min: 1, max: 20, default: 2 },
+  { key: 'chips.start', label: 'Chips to start', type: 'number', min: 1, max: 100000, default: 100 },
+]
+
 export const shooting = {
+  settings: SETTINGS,
   init(base, ctx) {
     const { start } = chipSettings(ctx)
     return comeOut({ seed: ctx.seed || 1, rolls: 0, stacks: Array(ctx.seats).fill(start), turns: Array(ctx.seats).fill(0), shooter: 0, hands: Array.from({ length: ctx.seats }, () => []), community: [], drawPile: [], finished: null }, ctx)

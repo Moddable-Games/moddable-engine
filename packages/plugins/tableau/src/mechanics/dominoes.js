@@ -139,7 +139,18 @@ function endOfHand(slice, winner, ctx) {
   return dealHand({ ...slice, scores, lastHand }, slice.hand + 1, ctx)
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'draw', label: 'Draw from the boneyard when unable to play', type: 'boolean', default: false },
+  { key: 'spinner', label: 'The first double opens four ways', type: 'boolean', default: false },
+  { key: 'scoreFives', label: 'Score open ends totalling a multiple of five', type: 'boolean', default: false },
+  { key: 'scoring.blocked', label: 'A blocked hand scores', type: 'select', values: [{ value: 'others', label: 'Every other hand' }, { value: 'others-minus-own', label: 'Every other hand, less its own' }], default: 'others', hint: 'Setting this scores the hands.' },
+  { key: 'scoring.roundTo', label: 'Hand scores rounded to the nearest', type: 'number', min: 1, max: 10 },
+  { key: 'target', label: 'Play to', type: 'number', min: 1, max: 1000, hint: 'Points; blank for a single hand.' },
+]
+
 export const dominoes = {
+  settings: SETTINGS,
   init(base, ctx) {
     return dealHand({ seed: ctx.seed || 1, scores: Array(ctx.seats).fill(0), finished: null, next: null }, 0, ctx)
   },

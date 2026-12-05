@@ -101,7 +101,14 @@ function settle(slice, ctx) {
   return startRound({ ...slice, stacks, lastRound: { dealer: d, own: slice.own, dealerTotal, kuppin, results: results.filter(Boolean) }, round: slice.round + 1 }, ctx)
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'rounds', label: 'Deals', type: 'number', min: 1, max: 50, default: 8 },
+  { key: 'chips.start', label: 'Chips to start', type: 'number', min: 1, max: 100000, default: 100 },
+]
+
 export const tableaus = {
+  settings: SETTINGS,
   init(base, ctx) {
     const { start } = chipSettings(ctx)
     return startRound({ seed: ctx.seed || 1, round: 0, stacks: Array(ctx.seats).fill(start), hands: Array.from({ length: ctx.seats }, () => []), community: [], drawPile: [], finished: null }, ctx)

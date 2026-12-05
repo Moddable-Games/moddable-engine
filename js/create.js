@@ -15,7 +15,7 @@ import { buildExtrasPanel } from './create-extras.js'
 import { artUrl, buildArtworkPicker } from './create-artwork.js'
 import { getConfigKeys, getPlugin, createGameForFamily, definitionFromResolved, findFamilyPlugin, settingsFor } from '../packages/play/index.js'
 import { getDeckConfig } from '../packages/component-deck/index.js'
-import { buildShapePanel } from './create-shape.js'
+import { buildShapePanel, withValue } from './create-shape.js'
 import { tableLayout } from './card-table.js'
 import { splitCellId, fileNames, intersectionIndex } from '../packages/core/index.js'
 
@@ -952,9 +952,7 @@ function renderShape(panel, heading) {
   $('rules-group').hidden = !settings.length
   buildShapePanel(panel, { settings, values: state.extra?.plugin || {}, suits }, (key, value) => {
     state.extra = state.extra || emptyExtra()
-    state.extra.plugin = { ...(state.extra.plugin || {}) }
-    if (value === undefined) delete state.extra.plugin[key]
-    else state.extra.plugin[key] = value
+    state.extra.plugin = withValue(state.extra.plugin, key, value)
     renderExtras()
     render()
     updateInfoText()
@@ -990,7 +988,8 @@ function renderExtras() {
     configKeys: getConfigKeys(state.family),
     controlledKeys: [...(FAMILY_RULES[state.family] || []).map(f => f.key), 'playerCount', 'advancement'],
     // A table game's shape controls show these keys of the plugin block.
-    ownedKeys: shapeOf().settings.map(s => s.key),
+    // A dotted key is one field of a block, so the block stays here.
+    ownedKeys: shapeOf().settings.map(s => s.key).filter(k => !k.includes('.')),
   }, (block, key, value) => {
     state.extra = state.extra || emptyExtra()
     state.extra[block] = { ...(state.extra[block] || {}) }

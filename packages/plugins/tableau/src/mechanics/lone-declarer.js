@@ -205,7 +205,14 @@ function settle(slice, ctx, nullTaken = false) {
   return nextHand({ ...slice, scores, lastHand }, ctx)
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'rounds', label: 'Deals each', type: 'number', min: 1, max: 20, default: 1 },
+  { key: 'grandBase', label: 'Grand base value', type: 'number', min: 1, max: 100, default: 24 },
+]
+
 export const loneDeclarer = {
+  settings: SETTINGS,
   init(base, ctx) {
     return deal({ seed: ctx.seed || 1, scores: [0, 0, 0], finished: null, next: null }, 0, ctx)
   },

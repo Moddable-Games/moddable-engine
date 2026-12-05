@@ -49,7 +49,14 @@ function nextAlive(counts, from) {
   return from
 }
 
+// The settings the create page draws controls for (engine#221).
+const SETTINGS = [
+  { key: 'dicePerPlayer', label: 'Dice each', type: 'number', min: 1, max: 10, default: 5 },
+  { key: 'faces', label: 'Faces on a die', type: 'number', min: 2, max: 20, default: 6 },
+]
+
 export const bluffing = {
+  settings: SETTINGS,
   init(base, ctx) {
     const s = settings(ctx)
     return roll({ seed: ctx.seed || 1, round: 0, counts: Array(ctx.seats).fill(s.each), community: [], drawPile: [], finished: null, reveal: null, next: 0 }, ctx)
