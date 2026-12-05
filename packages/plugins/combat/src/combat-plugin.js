@@ -656,8 +656,103 @@ export function createCombatPlugin(variantConfig = {}, context = {}) {
     // A side with nothing it can do has lost; where Flags are played, only to
     // a side whose own Flag is home, and otherwise it is a draw.
     if (!playMoves(s, s.toMove).length) s.winner = !flags || flags.home(s.flags, seat) ? seat : 'draw'
+    else if (dead(s)) {
+      s.winner = 'draw'
+      s.events.push({ kind: 'dead' })
+    }
     return s
   }
+
+  // --- dead positions -------------------------------------------------------------
+  //
+  // A side wins only while its own Flag is home, so a side that can never get
+  // its own Flag back can never win. When that is true of both sides, nothing
+  // either side does can end the game, and it is drawn at once. The check
+  // over-estimates what a side can do (it ignores where pieces stand and
+  // whether they can reach one another), so a position it calls dead is dead;
+  // one it lets go on may still be dead, and is left to the players. Pieces
+  // never return to the board, so what a side has can only shrink.
+
+  // Every result a fight between these two types could have, anywhere on the
+  // board. A result that rests on ranged support could be any.
+  const resultsMemo = new Map()
+  function results(attackerType, attackerOwner, defenderType) {
+    const key = `${attackerType}|${attackerOwner}|${defenderType}`
+    if (resultsMemo.has(key)) return resultsMemo.get(key)
+    const out = new Set()
+    const attacker = { type: attackerType, owner: attackerOwner }
+    const defender = { type: defenderType, owner: 1 - attackerOwner }
+    const supported = config.combat.some(rule => rule.result === 'support' &&
+      (rule.attacker === undefined || isA(attackerType, rule.attacker)) &&
+      (rule.defender === undefined || isA(defenderType, rule.defender)))
+    if (supported) for (const r of ['attacker', 'defender', 'both', 'neither']) out.add(r)
+    for (let to = 0; !supported && to < topology.rows * topology.cols; to++) {
+      if (blocked.has(to)) continue
+      for (const from of neighbours(to)) {
+        const { result } = decide({}, attacker, defender, from, to)
+        if (result !== 'support') out.add(result)
+      }
+    }
+    resultsMemo.set(key, out)
+    return out
+  }
+
+  // Whether an attacker of this type could ever fight a defender of that one.
+  // Where a piece attacks after arriving, one that is brought down on arrival
+  // beside the defender never gets to attack it, unless it could take it.
+  function canFight(attackerType, attackerOwner, defenderType) {
+    if (moverType(attackerType) === 'none' || isA(attackerType, config.noAttack)) return false
+    if (config.attack !== 'arrival') return true
+    const spec = config.proximity.find(p => isA(defenderType, p.type))
+    if (!spec || spec.needsSupport || isA(attackerType, spec.spares)) return true
+    return [...results(attackerType, attackerOwner, defenderType)].some(takes)
+  }
+
+  // Whether `seat` could ever again hold its own Flag.
+  function canRegainFlag(s, seat) {
+    const flag = s.flags[seat]
+    if (flags.home(s.flags, seat)) return true
+    const holder = flag.state === 'carried' ? s.board[flag.cell] : null
+    if (holder?.owner === seat) return true
+    // Still on the Base it was taken from: a carrier lost there leaves it home.
+    if (flag.cell === flags.bases[seat]) return true
+    const types = (owner) => new Set(Object.values(s.board).filter(p => p.owner === owner).map(p => p.type))
+    const own = types(seat), enemy = types(1 - seat)
+    const ownMobile = [...own].filter(t => moverType(t) !== 'none')
+    // A Flag passes only to a piece that moves.
+    if (!ownMobile.length) return false
+    // A Flag left on a square with nothing to say who may lift it, or one this
+    // side can lift.
+    if (flag.state === 'loose' && (!flag.mined || ownMobile.some(flags.canRecover))) return true
+    if (ownMobile.some(flags.canRecover)) return true
+    const enemyMobile = [...enemy].filter(t => moverType(t) !== 'none')
+    if (flag.state === 'loose' && !enemyMobile.some(flags.canRecover)) return false
+    // Rules that leave a Flag on a square for anyone: a piece forfeit, or one
+    // driven back with nowhere to go.
+    if (Object.values(config.entry).some(rule => rule.own === 'transit' || rule.enemy === 'transit') || config.repel) return true
+    // Otherwise an enemy piece holds it, or one may pick it up and hand it on to
+    // any other that moves. This side gets it back by beating the holder with
+    // a piece that moves, or by both going down, leaving it for anyone.
+    const holders = new Set(enemyMobile)
+    if (holder) holders.add(holder.type)
+    for (const carrier of holders) {
+      for (const piece of own) {
+        const moves = moverType(piece) !== 'none'
+        if (canFight(piece, seat, carrier)) {
+          const r = results(piece, seat, carrier)
+          if ((moves && r.has('attacker')) || r.has('both')) return true
+        }
+        if (canFight(carrier, 1 - seat, piece)) {
+          const r = results(carrier, 1 - seat, piece)
+          if ((moves && r.has('defender')) || r.has('both')) return true
+        }
+      }
+    }
+    return false
+  }
+
+  // Neither side can ever win.
+  const dead = (s) => !!flags && !canRegainFlag(s, 0) && !canRegainFlag(s, 1)
 
   // What a seat may know: its own pieces, and of the other side's only those
   // shown in combat. A covered piece keeps its owner and whether it has moved,
@@ -1074,6 +1169,7 @@ export function createCombatPlugin(variantConfig = {}, context = {}) {
         if (e.kind === 'repelled') text += `; ${pieceName(e.type)} driven back to ${cellName(e.to)}`
         if (e.kind === 'forfeit') text += `; ${pieceName(e.type)} on ${cellName(e.at)} forfeit`
         if (e.kind === 'aground') text += `; ${pieceName(e.type)} runs aground`
+        if (e.kind === 'dead') text += '; neither side can get its own Flag back'
       }
       if (next.winner === 'draw') return `${text} - drawn`
       return next.winner !== null && next.winner !== undefined ? `${text} - ${seatName(next.winner)} wins` : text

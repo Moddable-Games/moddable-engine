@@ -129,4 +129,31 @@ describe('Dover Patrol', () => {
     const blown = apply(mined, { from: at(4, 4), to: at(3, 4) })
     expect(blown.flags[RED]).toEqual({ cell: at(3, 4), state: 'loose', mined: true })
   })
+
+  // Each side's Mine Layer holds the other's Flag. Only a Destroyer sinks a
+  // Mine Layer; anything else closing on it is blown up, and a Flag left by a
+  // ship blown up can be lifted only by a Mine Sweeper. Neither side has
+  // either, so neither can get its own Flag back, and neither can win.
+  const standoff = (extra = []) => {
+    const flags = [{ cell: at(2, 6), state: 'carried', mined: false }, { cell: at(8, 6), state: 'carried', mined: false }]
+    return { ...position([
+      [8, 6, 'mine-layer', BLUE], [8, 3, 'flagship', BLUE], [10, 5, 'mine', BLUE],
+      [2, 6, 'mine-layer', RED], [1, 1, 'mine', RED], [5, 0, 'mine', RED], ...extra,
+    ], flags) }
+  }
+
+  it('a position neither side can ever win is drawn', () => {
+    const next = apply(standoff(), { from: at(8, 3), to: at(7, 3) })
+    expect(next.winner).toBe('draw')
+    expect(plugin.describeMove({ from: at(8, 3), to: at(7, 3) }, standoff(), next)).toMatch(/neither side can get its own Flag back - drawn/)
+  })
+
+  it('the same position plays on while a Destroyer is left to sink the Mine Layer', () => {
+    expect(apply(standoff([[11, 7, 'destroyer', BLUE]]), { from: at(8, 3), to: at(7, 3) }).winner).toBeNull()
+  })
+
+  it('plays on while a side still has a Mine Sweeper to lift a Flag', () => {
+    const slice = standoff([[11, 7, 'mine-sweeper', BLUE]])
+    expect(apply(slice, { from: at(8, 3), to: at(7, 3) }).winner).toBeNull()
+  })
 })

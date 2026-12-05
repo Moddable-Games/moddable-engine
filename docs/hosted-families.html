@@ -160,7 +160,7 @@
       <tr><td><code>terrain</code></td><td>Sea and river squares, each type&#39;s element, and the fights across a coast or from a river</td></tr>
       <tr><td><code>table</code></td><td>A value table read attacker by defender, its symbols explained by a <code>key</code></td></tr>
       <tr><td><code>walls</code></td><td>Lines along square edges, as corner polylines, that nothing crosses or attacks across</td></tr>
-      <tr><td><code>flags</code></td><td>Each side&#39;s Base and side of the board: Flags taken, carried, handed on, left adrift, and won by bringing both home</td></tr>
+      <tr><td><code>flags</code></td><td>Each side&#39;s Base and side of the board: Flags taken, carried, handed on, left adrift, and won by bringing both home. A game is drawn once neither side can ever get its own Flag back, judged from the pieces each side has left</td></tr>
       <tr><td><code>goal.occupy</code>, <code>goal.drawWithout</code></td><td>Squares a type wins by reaching (optionally <code>via: river</code>); types whose loss on both sides draws</td></tr>
       <tr><td><code>combat</code></td><td>Exceptions to rank, first match wins: <code>{{ attacker, defender, result }}</code> with <code>attacker</code>, <code>defender</code>, <code>both</code> or <code>neither</code></td></tr>
       <tr><td><code>equal</code></td><td>What equal ranks do (both fall by default)</td></tr>

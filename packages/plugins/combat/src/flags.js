@@ -11,6 +11,9 @@
 //   { cell, state: base | carried | loose, mined }
 // A carried Flag's cell is its carrier's. Everything about the Flags is
 // public: "its whereabouts are known to all".
+//
+// A side that can never again hold its own Flag can never win; when neither
+// side can, combat-plugin.js draws the game (dead positions).
 export function createFlags(spec, { cellOf, topology }) {
   if (!spec) return null
   const bases = (spec.base || []).map(cellOf)
