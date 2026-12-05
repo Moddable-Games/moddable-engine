@@ -808,6 +808,12 @@ export function createPlaySession(options = {}) {
         return cell
       })
       visibleSlice = { ...slice, board }
+    } else {
+      // A plugin that keeps secrets says what each seat may see (engine#155):
+      // L'Attaque's ranks are its owner's alone. The board drawn is the one
+      // the viewing seat has, never the whole slice.
+      const plugin = pluginFor()
+      if (typeof plugin?.projectForSeat === 'function') visibleSlice = plugin.projectForSeat(slice, fogViewSide)
     }
     const setup = boardToSetup(visibleSlice, resolvedBoard.topology)
     const rendered = { ...resolvedBoard, setup }

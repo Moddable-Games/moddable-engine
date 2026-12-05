@@ -2327,7 +2327,7 @@
     "topology": "grid",
     "svg": "svgs/lattaque--standard.svg",
     "rulesUrl": "lattaque/variants/standard/index.html",
-    "playable": false
+    "playable": true
   },
   {
     "family": "lattaque",

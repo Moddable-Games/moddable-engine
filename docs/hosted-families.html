@@ -88,6 +88,7 @@
     <li><a href="#families">Which family uses which</a></li>
     <li><a href="#chess-keys">Chess plugin keys</a></li>
     <li><a href="#draughts-keys">Draughts plugin keys</a></li>
+    <li><a href="#combat-keys">Combat plugin keys</a></li>
     <li><a href="#topology-keys">Topology keys</a></li>
   </ul>
 </nav>
@@ -112,6 +113,7 @@
       <tr><td>Draughts</td><td>Fanorona</td></tr>
       <tr><td>Race</td><td>Royal Game of Ur, Senet, Nyout, Pachisi, Chaupar</td></tr>
       <tr><td>Hop</td><td>Halma, Stern-Halma, Asalto</td></tr>
+      <tr><td>Combat</td><td>L&#39;Attaque</td></tr>
     </tbody>
   </table>
 
@@ -138,6 +140,23 @@
     <tbody>
       <tr><td><code>captureMethods</code></td><td><code>[approach, withdrawal]</code>: capture a whole line by moving toward or away from it (Fanorona)</td></tr>
       <tr><td><code>chain</code></td><td><code>{{ optional, revisit, repeatDirection }}</code>: a capture chain with a memory of where it has been</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="combat-keys">Combat plugin keys</h2>
+  <p>Each side&#39;s pieces are shown to their owner and covered to the other side; a fight shows both pieces to both sides, and the survivor stays shown.</p>
+  <table class="docs-table">
+    <thead><tr><th>Key</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>army</code>, <code>ranks</code></td><td>How many of each type a side has, and the rank each fights at</td></tr>
+      <tr><td><code>movement</code></td><td><code>ride</code> any distance down a clear line, or <code>none</code>; a type not named steps one cell</td></tr>
+      <tr><td><code>combat</code></td><td>Exceptions to rank, first match wins: <code>{{ attacker, defender, result }}</code> with <code>attacker</code>, <code>defender</code>, <code>both</code> or <code>neither</code></td></tr>
+      <tr><td><code>equal</code></td><td>What equal ranks do (both fall by default)</td></tr>
+      <tr><td><code>rangedAttack</code></td><td>Types that attack the first piece down a clear line, staying where they stand</td></tr>
+      <tr><td><code>goal.capture</code></td><td>Types whose capture wins at once; a side with nothing that can move also loses</td></tr>
+      <tr><td><code>impassable</code></td><td>Cells no piece enters or crosses</td></tr>
+      <tr><td><code>deploy.rows</code></td><td>Each side&#39;s rows: its army is dealt there, rearranged by swaps, and play starts when both are ready</td></tr>
+      <tr><td><code>values</code></td><td>What a type is worth to the AI, where its rank says otherwise</td></tr>
     </tbody>
   </table>
 

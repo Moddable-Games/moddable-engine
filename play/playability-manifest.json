@@ -2190,6 +2190,16 @@
     "creatable": true
   },
   {
+    "family": "lattaque",
+    "familyLabel": "L'Attaque",
+    "variant": "standard",
+    "key": "standard",
+    "label": "L'Attaque (Standard)",
+    "group": "Other",
+    "playable": true,
+    "creatable": true
+  },
+  {
     "family": "mahjong",
     "familyLabel": "Mahjong",
     "variant": "american-classic",

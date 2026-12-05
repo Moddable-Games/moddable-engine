@@ -32,6 +32,7 @@ import { createChessPlugin } from '../../plugins/chess/index.js'
 import { createTableauPluginFor } from '../../plugins/tableau/index.js'
 import { createRacePlugin } from '../../plugins/race/index.js'
 import { createHopPlugin } from '../../plugins/hop/index.js'
+import { createCombatPlugin } from '../../plugins/combat/index.js'
 import { createStandard52Deck } from '../../component-deck/index.js'
 import GENERATED_DEFAULTS from '../../../play/family-defaults.json' with { type: 'json' }
 import { applySettings } from './game-settings.js'
@@ -81,8 +82,8 @@ const PLUGIN_FACTORIES = {
 //
 // Some plugins play only the families that name them and are no family of
 // their own: the race games share one, and the hopping games (Halma,
-// Stern-Halma) another.
-const HOSTED_PLUGINS = { race: createRacePlugin, hop: createHopPlugin }
+// Stern-Halma) another, and the hidden-rank combat games (L'Attaque) a third.
+const HOSTED_PLUGINS = { race: createRacePlugin, hop: createHopPlugin, combat: createCombatPlugin }
 for (const [family, entry] of Object.entries(GENERATED_DEFAULTS)) {
   const host = PLUGIN_FACTORIES[entry.plugin] || HOSTED_PLUGINS[entry.plugin]
   if (!entry.plugin || PLUGIN_FACTORIES[family] || !host) continue

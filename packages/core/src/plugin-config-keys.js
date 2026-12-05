@@ -54,8 +54,12 @@ export const COMMON_PLUGIN_KEYS = new Set([
 // either a typo or a rule declared in content that the engine silently ignores.
 export function unknownConfigKeys(variantConfig, knownKeys) {
   const known = knownKeys instanceof Set ? knownKeys : new Set(knownKeys || [])
+  // A key beginning with an underscore is the resolver's own note about where
+  // the config came from (`_variantMeta`, `_variantBody`), carried alongside
+  // it; no plugin reads one, and warning about them filled every play page's
+  // console with a misspelling nobody made.
   return Object.keys(variantConfig || {}).filter(k =>
-    !known.has(k) && !COMMON_PLUGIN_KEYS.has(k) && !PLATFORM_KEYS.has(k))
+    !k.startsWith('_') && !known.has(k) && !COMMON_PLUGIN_KEYS.has(k) && !PLATFORM_KEYS.has(k))
 }
 
 export function warnUnknownConfigKeys(family, variantConfig, knownKeys) {

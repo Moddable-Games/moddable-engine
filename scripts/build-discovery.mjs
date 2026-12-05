@@ -429,8 +429,10 @@ const htmlPatches = [
   {
     file: 'docs/plugins.html',
     replacements: [
-      [/The engine has \d+ built-in plugins covering [^.]*\./g, `The engine has ${pluginNames.length} built-in plugins: ${pluginProse}. Families without a plugin of their own name one of these in their rulebook; see <a href="hosted-families.html">Families on Shared Plugins</a>.`],
-      [/(content=")\d+ plugin families covering [^"]*(")/g, `$1${pluginNames.length} plugins playing ${stats.playableFamilies} families, from chess and go to race, hopping and card games.$2`],
+      // Each pattern matches the sentence it writes, so the count follows the
+      // plugins on every run rather than only the first.
+      [/The engine has \d+ built-in plugins(?: covering [^.]*|: [^.]*)\. Families without a plugin of their own name one of these in their rulebook; see <a href="hosted-families\.html">Families on Shared Plugins<\/a>\.|The engine has \d+ built-in plugins covering [^.]*\./g, `The engine has ${pluginNames.length} built-in plugins: ${pluginProse}. Families without a plugin of their own name one of these in their rulebook; see <a href="hosted-families.html">Families on Shared Plugins</a>.`],
+      [/(content=")\d+ (?:plugin families covering|plugins playing) [^"]*(")/g, `$1${pluginNames.length} plugins playing ${stats.playableFamilies} families, from chess and go to race, hopping and card games.$2`],
     ],
   },
   {

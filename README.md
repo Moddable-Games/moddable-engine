@@ -171,6 +171,10 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 ## Changelog
 
 #### 2026-12-05
+- L'Attaque plays: a combat plugin deals each side's 36 pieces into its own rows, lets each player rearrange them by swaps before declaring ready, and resolves fights by rank with the Spy, Mine, Sapper and Scout exceptions read from frontmatter. The other side's pieces are drawn covered, from a new piece set of rank tokens, and its AI plays from what its own seat can see
+- A game with hidden pieces draws only what the viewing seat may see. Phantom Go no longer shows the opponent's stones
+- The play page's console no longer warns about config keys nobody wrote
+- The plugins page counts its plugins on every rebuild instead of staying at fourteen
 - Every card, tile and dice game has rule controls on the create page: mahjong's scoring, dead wall and riichi, domino trains and spinners, blinds and chip stacks, cribbage, Canasta and gin bonuses, dice counts and targets. Controls can edit one field of a block (`blinds.big`) and leave the rest under Other settings
 
 #### 2026-12-04

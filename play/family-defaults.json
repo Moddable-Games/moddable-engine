@@ -2753,6 +2753,214 @@
       }
     }
   },
+  "lattaque": {
+    "plugin": "combat",
+    "default": {
+      "title": "L'Attaque (Standard)",
+      "slug": "standard",
+      "parent": "lattaque",
+      "engine": {
+        "topology": {
+          "type": "grid",
+          "rows": 10,
+          "cols": 9
+        },
+        "players": [
+          "blue",
+          "red"
+        ],
+        "plugins": {
+          "lattaque": {
+            "army": {
+              "commander": 1,
+              "brigadier": 1,
+              "colonel": 2,
+              "commandant": 2,
+              "captain": 4,
+              "lieutenant": 4,
+              "sergeant": 4,
+              "sapper": 4,
+              "scout": 8,
+              "spy": 1,
+              "flag": 1,
+              "mine": 4
+            },
+            "ranks": {
+              "commander": 10,
+              "brigadier": 9,
+              "colonel": 8,
+              "commandant": 7,
+              "captain": 6,
+              "lieutenant": 5,
+              "sergeant": 4,
+              "sapper": 3,
+              "scout": 2,
+              "spy": 1,
+              "flag": 0,
+              "mine": 11
+            },
+            "movement": {
+              "scout": "ride",
+              "flag": "none",
+              "mine": "none"
+            },
+            "rangedAttack": [
+              "scout"
+            ],
+            "combat": [
+              {
+                "attacker": "spy",
+                "defender": "commander",
+                "result": "attacker"
+              },
+              {
+                "attacker": "sapper",
+                "defender": "mine",
+                "result": "attacker"
+              },
+              {
+                "attacker": "scout",
+                "defender": "scout",
+                "result": "neither"
+              }
+            ],
+            "goal": {
+              "capture": [
+                "flag"
+              ]
+            },
+            "impassable": [
+              [
+                4,
+                2
+              ],
+              [
+                4,
+                4
+              ],
+              [
+                4,
+                6
+              ],
+              [
+                5,
+                2
+              ],
+              [
+                5,
+                4
+              ],
+              [
+                5,
+                6
+              ]
+            ],
+            "deploy": {
+              "rows": [
+                [
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              ]
+            },
+            "values": {
+              "spy": 6,
+              "mine": 5,
+              "flag": 0
+            },
+            "vocabulary": {
+              "commander": {
+                "symbols": {
+                  "0": "C",
+                  "1": "c"
+                }
+              },
+              "brigadier": {
+                "symbols": {
+                  "0": "B",
+                  "1": "b"
+                }
+              },
+              "colonel": {
+                "symbols": {
+                  "0": "O",
+                  "1": "o"
+                }
+              },
+              "commandant": {
+                "symbols": {
+                  "0": "M",
+                  "1": "m"
+                }
+              },
+              "captain": {
+                "symbols": {
+                  "0": "A",
+                  "1": "a"
+                }
+              },
+              "lieutenant": {
+                "symbols": {
+                  "0": "L",
+                  "1": "l"
+                }
+              },
+              "sergeant": {
+                "symbols": {
+                  "0": "G",
+                  "1": "g"
+                }
+              },
+              "sapper": {
+                "symbols": {
+                  "0": "P",
+                  "1": "p"
+                }
+              },
+              "scout": {
+                "symbols": {
+                  "0": "S",
+                  "1": "s"
+                }
+              },
+              "spy": {
+                "symbols": {
+                  "0": "Y",
+                  "1": "y"
+                }
+              },
+              "flag": {
+                "symbols": {
+                  "0": "F",
+                  "1": "f"
+                }
+              },
+              "mine": {
+                "symbols": {
+                  "0": "X",
+                  "1": "x"
+                }
+              },
+              "hidden": {
+                "symbols": {
+                  "0": "H",
+                  "1": "h"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
   "nyout": {
     "plugin": "race",
     "default": {

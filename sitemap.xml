@@ -105,6 +105,10 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://engine.moddable.games/families/lattaque/</loc>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://engine.moddable.games/families/mahjong/</loc>
     <priority>0.9</priority>
   </url>
@@ -354,6 +358,10 @@
   </url>
   <url>
     <loc>https://engine.moddable.games/play/?game=landlords-game</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://engine.moddable.games/play/?game=lattaque</loc>
     <priority>0.8</priority>
   </url>
   <url>

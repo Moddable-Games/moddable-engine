@@ -57,6 +57,9 @@ const MINIMUM_PLAYABLE = {
   go: 10,
   hex: 8,
   'landlords-game': 1,
+  // Hidden ranks that meet in combat, played by the combat plugin its
+  // rulebook names (engine#222).
+  lattaque: 1,
   mancala: 6,
   // Played with components rather than on a board, through the tableau
   // plugin (engine#176, #184): Big 2, President, War, Whist, Hearts, Spades,

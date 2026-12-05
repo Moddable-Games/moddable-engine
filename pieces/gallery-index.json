@@ -6087,5 +6087,43 @@
     "pieces": {
       "german": "german.svg"
     }
+  },
+  {
+    "id": "mce-lattaque",
+    "name": "MCE L'Attaque",
+    "family": "lattaque",
+    "author": "Mark Smalley",
+    "license": "MIT",
+    "licenseUrl": "https://opensource.org/licenses/MIT",
+    "source": "https://github.com/Moddable-Games/moddable-engine",
+    "format": "svg",
+    "pieces": {
+      "wCommander": "wCommander.svg",
+      "wBrigadier": "wBrigadier.svg",
+      "wColonel": "wColonel.svg",
+      "wCommandant": "wCommandant.svg",
+      "wCaptain": "wCaptain.svg",
+      "wLieutenant": "wLieutenant.svg",
+      "wSergeant": "wSergeant.svg",
+      "wSapper": "wSapper.svg",
+      "wScout": "wScout.svg",
+      "wSpy": "wSpy.svg",
+      "wFlag": "wFlag.svg",
+      "wMine": "wMine.svg",
+      "wHidden": "wHidden.svg",
+      "bCommander": "bCommander.svg",
+      "bBrigadier": "bBrigadier.svg",
+      "bColonel": "bColonel.svg",
+      "bCommandant": "bCommandant.svg",
+      "bCaptain": "bCaptain.svg",
+      "bLieutenant": "bLieutenant.svg",
+      "bSergeant": "bSergeant.svg",
+      "bSapper": "bSapper.svg",
+      "bScout": "bScout.svg",
+      "bSpy": "bSpy.svg",
+      "bFlag": "bFlag.svg",
+      "bMine": "bMine.svg",
+      "bHidden": "bHidden.svg"
+    }
   }
 ]
