@@ -49,7 +49,7 @@ moddable-engine/
       go/                ← 10 variants (capture-go, gomoku, renju)
       hex/               ← 8 variants (standard + Y, bridge rollout policy)
       backgammon/        ← 8 variants (dice, bar, bear-off, cube, hit/pin/block, sessions)
-      landlords-game/    ← 1 variant (1904 patent, dice roll, circuit win)
+      landlords-game/    ← 4 variants (1904 patent; 1906 rules with Monarch of the World and the Single Tax)
       mancala/           ← 6 variants (kalah, oware, congkak, sungka)
       morris/            ← 7 variants (concentric-rings graph, mill removal)
       shogi/             ← 13 variants (fromConfig-driven, rule hooks)
@@ -171,6 +171,8 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 ## Changelog
 
 #### 2026-12-05
+- The Landlord's Game plays under the 1906 Economic Game Company rules: green cards dealt and bought, auctions in which the lander has the first option, houses with section rents and the Tax Table, railroad monopolies and the Municipal Cinch, Speculation with its Broker, Luxury, the red Chance pack, Jail counted from Shelter, the official pass, the Poor House, and the end at a fifth wages
+- Monarch of the World and the Single Tax play on the same rules: the Landlord holding every lot with no wages, and a vote that turns land rent into a fund buying out the franchises, building Free Colleges and raising wages, with Natural Opportunity spaces for players who cannot pay
 - Dover Patrol, Aviation and Tri-Tactics play on the combat plugin, each with its own piece set. A piece may move and then attack (or answer "No attack"); harbour walls, Flags carried home, mines that blow up arrivals, anti-aircraft guns fired by Searchlights and Balloons, Troop Carriers driven back to their Aerodrome, land and sea with rivers, and Tri-Tactics' Value Table are all read from frontmatter
 - Ships are dealt onto sea and land pieces onto land, and the AI keeps its own mines out of its harbour mouth when it sets up
 - The combat AI plays to a finish: it brings captured Flags home, clears its own ships out of a crowded harbour, and is drawn forward the longer nobody has fought

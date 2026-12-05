@@ -2267,7 +2267,7 @@
     "topology": "track",
     "svg": "svgs/landlords-game--1906-commercial.svg",
     "rulesUrl": "landlords-game/variants/1906-commercial/index.html",
-    "playable": false
+    "playable": true
   },
   {
     "family": "landlords-game",
@@ -2277,7 +2277,7 @@
     "topology": "track",
     "svg": "svgs/landlords-game--monarch-of-the-world.svg",
     "rulesUrl": "landlords-game/variants/monarch-of-the-world/index.html",
-    "playable": false
+    "playable": true
   },
   {
     "family": "landlords-game",
@@ -2297,7 +2297,7 @@
     "topology": "track",
     "svg": "svgs/landlords-game--single-tax.svg",
     "rulesUrl": "landlords-game/variants/single-tax/index.html",
-    "playable": false
+    "playable": true
   },
   {
     "family": "lattaque",

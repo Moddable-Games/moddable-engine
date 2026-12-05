@@ -45,10 +45,10 @@
   <div class="family-hero-inner">
     <span class="hero-symbol">&#x1F3E0;</span>
     <h1>The Landlord's Game</h1>
-    <p class="hero-lede"><span data-stat="variants">1</span> variant of Lizzie Magie's 1904 patent. Roll dice, circle a 40-space board, buy numbered lots, pay rent to your opponents, and race to be the first to complete five circuits.</p>
+    <p class="hero-lede"><span data-stat="variants">4</span> variant of Lizzie Magie's 1904 patent. Roll dice, circle a 40-space board, buy numbered lots, pay rent to your opponents, and race to be the first to complete five circuits.</p>
     <div class="hero-meta">
       <div class="hero-meta-item">
-        <span class="hero-meta-value" data-stat="variants">1</span>
+        <span class="hero-meta-value" data-stat="variants">4</span>
         <span class="hero-meta-label">Variants</span>
       </div>
       <div class="hero-meta-item">
@@ -93,6 +93,26 @@
     <div class="showcase-board">
       <iframe src="../../play/?embed=1&family=landlords-game&variant=1904-original" loading="lazy" title="The Landlord's Game (1904)"></iframe>
       <p class="board-caption">1904 Patent — 40 spaces, dice, lots, rent, five circuits to win</p>
+    </div>
+  </div>
+
+  <div class="showcase-pair">
+    <div class="showcase-code">
+      <h3>1906 Commercial <a href="https://rules.moddable.games/landlords-game/variants/1906-commercial/" class="rules-link" target="_blank" rel="noopener">Rules</a></h3>
+      <p class="showcase-desc">The Economic Game Company edition. Title Deeds dealt and bought, auctions in which the lander has the first option, houses and section rents, the Municipal Cinch and railroad monopolies, Speculation, Luxury and the red Chance pack. Monarch of the World and the Single Tax play under the same rules, the Single Tax buying out the franchises and building Free Colleges as land rent fills the Public Treasury.</p>
+      <pre><code>plugins:
+  landlords-game:
+    rules: 1906
+    startingCash: { 2: 600, 3: 500, 4: 400 }
+    deal: 24
+    houses: { cost: 100, rent: 10, max: 3, sectionDoubling: true }
+    franchises: { fee: 5, cinch: 25 }
+    railroads: { 1: 5, 2: 10, 3: 20, 4: 50 }
+    endAfterWages: 5</code></pre>
+    </div>
+    <div class="showcase-board">
+      <iframe src="../../play/?embed=1&family=landlords-game&variant=1906-commercial" loading="lazy" title="The Landlord's Game (1906)"></iframe>
+      <p class="board-caption">1906 Commercial: auctions, houses, Chance and Speculation, five wages to end</p>
     </div>
   </div>
 </section>

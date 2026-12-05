@@ -1,18 +1,20 @@
 import { warnUnknownConfigKeys, readTokenPositions } from '../../../core/index.js'
 import BOARDS from '../../../../data/landlords-game-boards.json' with { type: 'json' }
+import { createRules1906, KEYS_1906 } from './rules-1906.js'
 
 export const CONFIG_KEYS = new Set([
   'board', 'circuits', 'content', 'dice', 'jailFine', 'legacy', 'luxuryValue',
   'playerCount', 'positions', 'setup', 'startingCash', 'ticketsDrawn', 'wages',
+  ...KEYS_1906,
 ])
 
 // The Landlord's Game, Elizabeth Magie 1904, from US Patent 748,626 - the
 // board Monopoly was traced from thirty years later.
 //
-// This models the 1904 ruleset, which is the one with complete rules and no
-// card decks: two dice, wages for reaching or passing MOTHER EARTH, and a rule
-// per space type. The later boards use Chance decks and broker spaces that are
-// not transcribed, so they are declared unsupported rather than approximated.
+// This file models the 1904 ruleset: two dice, wages for reaching or passing
+// MOTHER EARTH, and a rule per space type. The 1906 Economic Game Company
+// rules, with their auctions, houses, Chance pack and the Single Tax, are a
+// game of their own in rules-1906.js, chosen by `rules: 1906`.
 //
 // Not modelled, and declared in the corpus rather than silently missing:
 // borrowing against property, player-to-player loans, the rules for a second
@@ -42,6 +44,10 @@ export function createLandlordsPlugin(variantConfig = {}, context = {}) {
   const jailPos = spaces.find(s => s.type === 'jail' || /^JAIL$/i.test(s.name))?.pos ?? null
 
   const at = pos => spaces.find(s => s.pos === pos) || null
+
+  // The 1906 Economic Game Company rules, and the two variants played under
+  // them, are a game of their own (rules-1906.js).
+  if (String(config.rules) === '1906') return createRules1906(config, spaces, { readTokenPositions })
 
   // The dice come from the seeded generator the game was built with, so a game
   // replays identically from its seed. Captured at init because applyMove is

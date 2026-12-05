@@ -2190,6 +2190,36 @@
     "creatable": true
   },
   {
+    "family": "landlords-game",
+    "familyLabel": "The Landlord's Game",
+    "variant": "1906-commercial",
+    "key": "1906-commercial",
+    "label": "1906 Commercial Edition",
+    "group": "Other",
+    "playable": true,
+    "creatable": true
+  },
+  {
+    "family": "landlords-game",
+    "familyLabel": "The Landlord's Game",
+    "variant": "monarch-of-the-world",
+    "key": "monarch-of-the-world",
+    "label": "Monarch of the World",
+    "group": "Other",
+    "playable": true,
+    "creatable": true
+  },
+  {
+    "family": "landlords-game",
+    "familyLabel": "The Landlord's Game",
+    "variant": "single-tax",
+    "key": "single-tax",
+    "label": "Single Tax",
+    "group": "Other",
+    "playable": true,
+    "creatable": true
+  },
+  {
     "family": "lattaque",
     "familyLabel": "L'Attaque",
     "variant": "aviation",

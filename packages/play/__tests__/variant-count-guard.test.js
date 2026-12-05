@@ -56,7 +56,9 @@ const MINIMUM_PLAYABLE = {
   fanorona: 1,
   go: 10,
   hex: 8,
-  'landlords-game': 1,
+  // The 1904 patent, then the 1906 rules with Monarch of the World and the
+  // Single Tax (engine#186).
+  'landlords-game': 4,
   // Hidden ranks that meet in combat, played by the combat plugin its
   // rulebook names (engine#222).
   // Standard, then Dover Patrol, Aviation and Tri-Tactics on the same plugin.

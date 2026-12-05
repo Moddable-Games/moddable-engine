@@ -754,7 +754,7 @@
           "name": "TIMBERLAND",
           "location": "inner-bottom-right",
           "wages": 40,
-          "rent": 10,
+          "rent": 0,
           "reentry": 1,
           "reentryName": "WAYBACK",
           "flavour": "Margin of Cultivation / No Man's Land"
