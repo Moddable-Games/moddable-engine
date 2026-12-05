@@ -5,16 +5,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>L'Attaque — Moddable Engine</title>
-<meta name="description" content="L'Attaque: 1 playable variant from one engine. Hidden-rank warfare — the original family that spawned Stratego.">
+<meta name="description" content="L'Attaque: 4 playable variants from one engine. Hidden-rank warfare — the original family that spawned Stratego.">
 <meta property="og:title" content="L'Attaque — Moddable Engine">
-<meta property="og:description" content="L'Attaque: 1 playable variant from one engine. Hidden-rank warfare — the original family that spawned Stratego.">
+<meta property="og:description" content="L'Attaque: 4 playable variants from one engine. Hidden-rank warfare — the original family that spawned Stratego.">
 <meta property="og:image" content="https://engine.moddable.games/og/homepage.png?v=1.0.48">
 <meta property="og:url" content="https://engine.moddable.games/families/lattaque/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Moddable Engine">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="L'Attaque — Moddable Engine">
-<meta name="twitter:description" content="L'Attaque: 1 playable variant from one engine. Hidden-rank warfare — the original family that spawned Stratego.">
+<meta name="twitter:description" content="L'Attaque: 4 playable variants from one engine. Hidden-rank warfare — the original family that spawned Stratego.">
 <meta name="twitter:image" content="https://engine.moddable.games/og/homepage.png?v=1.0.48">
 <meta name="theme-color" content="#0a0d2a">
 <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
@@ -49,7 +49,7 @@
     <p class="hero-lede">Hidden-rank warfare — the original family that spawned Stratego. Hidden-information strategy where pieces have hidden ranks. Higher rank defeats lower when pieces meet. Win conditions vary by variant: capture the Flag, land on the Aerodrome, or get Flags to your Base.</p>
     <div class="hero-meta">
       <div class="hero-meta-item">
-        <span class="hero-meta-value" data-stat="variants">1</span>
+        <span class="hero-meta-value" data-stat="variants">4</span>
         <span class="hero-meta-label">Variants</span>
       </div>
       <div class="hero-meta-item">
@@ -107,10 +107,48 @@
       <p class="board-caption">L'Attaque (Standard)</p>
     </div>
   </div>
+
+  <div class="showcase-pair">
+    <div class="showcase-code">
+      <h3>Aviation <a href="https://rules.moddable.games/lattaque/variants/aviation/" class="rules-link" target="_blank" rel="noopener">Rules</a></h3>
+      <p class="showcase-desc">Hidden-information aerial warfare game by H.P. Gibson &amp; Sons. 42 pieces per player: 32 numbered flying units plus 10 unnumbered Auxiliaries (Searchlights, Observation Balloons, Anti-Aircraft Guns). The Searchlight + Gun ranging system is unique: Searchlights reveal hidden pieces and enable AAA Guns to engage at range. Troop Carriers move only diagonally; are driven back (not removed) when attacked by a piece of value 5 or higher; win by reaching the opponent's Aerodrome.</p>
+      <pre><code>engine:
+  topology:
+    type: grid
+    rows: 11
+    cols: 8
+  players: [blue, red]
+  plugin: combat
+  plugins:
+    lattaque:
+      attack: arrival
+      army:
+        tsf-squadron: 1
+        ssf-squadron: 1
+        bomber-squadron: 1
+        tsf-flight: 2
+        ssf-flight: 2
+        airship: 3
+        troop-carrier: 2
+        two-seater: 3
+        single-seater: 3
+        bomber: 8
+        reconnaissance: 6
+        searchlight: 3
+        balloon: 3
+        aa-gun-3: 2
+        aa-gun-4: 1
+  # …</code></pre>
+    </div>
+    <div class="showcase-board">
+      <iframe src="../../play/?embed=1&amp;family=lattaque&amp;variant=aviation" loading="lazy" title="Aviation"></iframe>
+      <p class="board-caption">Aviation</p>
+    </div>
+  </div>
 </section>
 
 <section class="family-cta">
-  <h2>Play All <span data-stat="variants">1</span> Variant</h2>
+  <h2>Play All <span data-stat="variants">4</span> Variants</h2>
   <p>Every L'Attaque variant is playable against the AI or another player.</p>
   <div class="cta-actions">
     <a href="../../play/?family=lattaque" class="btn btn--primary">Play L'Attaque</a>

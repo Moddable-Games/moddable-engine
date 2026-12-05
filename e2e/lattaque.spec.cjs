@@ -19,3 +19,25 @@ test("L'Attaque shows Red's pieces covered and deploys on Ready", async ({ page 
   await expect(page.getByRole('button', { name: 'Ready' })).toHaveCount(0, { timeout: 20000 })
   expect((await pieces()).filter(p => p.startsWith('b') && p !== 'bHidden.svg')).toEqual([])
 })
+
+// The three sister games play on the same plugin, each with its own pieces.
+for (const { variant, pieces, prefix } of [
+  { variant: 'dover-patrol', pieces: 80, prefix: 'mce-dover-patrol' },
+  { variant: 'aviation', pieces: 84, prefix: 'mce-aviation' },
+  { variant: 'tri-tactics', pieces: 112, prefix: 'mce-tri-tactics' },
+]) {
+  test(`${variant} deals its own pieces, covers Red's, and plays after Ready`, async ({ page }) => {
+    await page.goto(`${BASE}/play/?family=lattaque&variant=${variant}`, { waitUntil: 'networkidle' })
+    const hrefs = () => page.locator('#game-play-root svg image').evaluateAll(els => els.map(e => e.getAttribute('href') || ''))
+    await expect.poll(async () => (await hrefs()).length, { timeout: 15000 }).toBe(pieces)
+    const drawn = await hrefs()
+    expect(drawn.every(h => h.includes(prefix))).toBe(true)
+    const names = drawn.map(h => h.split('/').pop())
+    expect(names.filter(n => n === 'bHidden.svg')).toHaveLength(pieces / 2)
+    expect(names.filter(n => n.startsWith('b') && n !== 'bHidden.svg')).toEqual([])
+
+    await page.getByRole('button', { name: 'Ready' }).click()
+    await expect(page.getByRole('button', { name: 'Ready' })).toHaveCount(0, { timeout: 20000 })
+    await expect(page.locator('#game-play-root')).toContainText('Blue to move', { timeout: 20000 })
+  })
+}

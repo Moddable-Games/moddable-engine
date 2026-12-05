@@ -742,6 +742,13 @@ function renderOverlays(overlays, ctx) {
   const { rows, tileSize, ox, oy } = ctx
   const parts = []
   for (const o of overlays) {
+    // A line along square edges (a harbour wall): `corners` are grid corners,
+    // [row, col] from the board's top-left corner.
+    if (Array.isArray(o.corners) && o.corners.length >= 2) {
+      const d = o.corners.map(([r, c], i) => `${i === 0 ? 'M' : 'L'}${ox + c * tileSize},${oy + r * tileSize}`).join(' ')
+      parts.push(`<path d="${d}" fill="none" stroke="${o.stroke || '#3a3a3a'}" stroke-width="${o.width || 4}" stroke-linecap="round" stroke-linejoin="round"/>`)
+      continue
+    }
     if (!o.path || o.path.length < 2) continue
     const points = o.path.map(alg => {
       const col = alg.charCodeAt(0) - 97

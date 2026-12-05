@@ -2192,9 +2192,39 @@
   {
     "family": "lattaque",
     "familyLabel": "L'Attaque",
+    "variant": "aviation",
+    "key": "aviation",
+    "label": "Aviation",
+    "group": "Other",
+    "playable": true,
+    "creatable": true
+  },
+  {
+    "family": "lattaque",
+    "familyLabel": "L'Attaque",
+    "variant": "dover-patrol",
+    "key": "dover-patrol",
+    "label": "Dover Patrol",
+    "group": "Other",
+    "playable": true,
+    "creatable": true
+  },
+  {
+    "family": "lattaque",
+    "familyLabel": "L'Attaque",
     "variant": "standard",
     "key": "standard",
     "label": "L'Attaque (Standard)",
+    "group": "Other",
+    "playable": true,
+    "creatable": true
+  },
+  {
+    "family": "lattaque",
+    "familyLabel": "L'Attaque",
+    "variant": "tri-tactics",
+    "key": "tri-tactics",
+    "label": "Tri-Tactics",
     "group": "Other",
     "playable": true,
     "creatable": true

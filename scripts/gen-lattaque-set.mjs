@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Draws our own L'Attaque pieces (engine#222).
+ * Draws our own pieces for L'Attaque and its three sister games (engine#222).
  *
  * L'Attaque's pieces are standing cardboard tokens, each showing its owner the
  * rank it fights at and showing the other side only its back. No set in the
@@ -8,8 +8,8 @@
  * the rank and a short name, and a covered back for a piece the viewer may not
  * see. The Flag and the Mine have no rank to fight at and carry an emblem.
  *
- * Keys are the side's prefix (`w` for the first seat, Blue; `b` for Red) and
- * the type: wCommander, bHidden.
+ * One set per game. Keys are the side's prefix (`w` for the first seat, Blue;
+ * `b` for Red) and the type: wCommander, bHidden.
  *
  * Usage: node scripts/gen-lattaque-set.mjs
  */
@@ -19,28 +19,55 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SET_ID = 'mce-lattaque'
-const OUT = path.join(ROOT, 'pieces', 'sets', SET_ID)
-
 const SIDES = {
   w: { fill: '#1f4e8c', shade: '#0f2c54', panel: '#e8eef7' },
   b: { fill: '#a8322a', shade: '#5e1712', panel: '#f7eae8' },
 }
 
-// Rank, then the short name printed under it.
-const PIECES = {
-  Commander: ['10', 'C-in-C'],
-  Brigadier: ['9', 'Brigadier'],
-  Colonel: ['8', 'Colonel'],
-  Commandant: ['7', 'Cmdt'],
-  Captain: ['6', 'Captain'],
-  Lieutenant: ['5', 'Lieut'],
-  Sergeant: ['4', 'Sergeant'],
-  Sapper: ['3', 'Sapper'],
-  Scout: ['2', 'Scout'],
-  Spy: ['1', 'Spy'],
-  Flag: [null, 'Flag'],
-  Mine: [null, 'Mine'],
+// One set per game, since a type's rank is the game's own (a Destroyer is 4
+// in Dover Patrol and 1 in Tri-Tactics). Each piece: the mark printed large
+// (its rank, a short code, or null for an emblem), then the name under it.
+const SETS = {
+  'mce-lattaque': {
+    name: "MCE L'Attaque",
+    pieces: {
+      Commander: ['10', 'C-in-C'], Brigadier: ['9', 'Brigadier'], Colonel: ['8', 'Colonel'],
+      Commandant: ['7', 'Cmdt'], Captain: ['6', 'Captain'], Lieutenant: ['5', 'Lieut'],
+      Sergeant: ['4', 'Sergeant'], Sapper: ['3', 'Sapper'], Scout: ['2', 'Scout'], Spy: ['1', 'Spy'],
+      Flag: [null, 'Flag'], Mine: [null, 'Mine'],
+    },
+  },
+  'mce-dover-patrol': {
+    name: 'MCE Dover Patrol',
+    pieces: {
+      Flagship: ['10', 'Flagship'], ViceFlagship: ['9', 'Vice-Flag'], BattleSquadron: ['8', 'Battle Sqn'],
+      Battleship: ['7', 'Battleship'], BattleCruiser: ['6', 'B. Cruiser'], LightCruiser: ['5', 'L. Cruiser'],
+      Destroyer: ['4', 'Destroyer'], AuxiliaryCruiser: ['3', 'Aux. Cruiser'], MotorTorpedoBoat: ['2', 'M.T.B.'],
+      PatrolVessel: ['1', 'Patrol'], MineLayer: ['ML', 'Mine Layer'], MineSweeper: ['MS', 'Sweeper'],
+      Submarine: ['SM', 'Submarine'], FlyingBoat: ['FB', 'Flying Boat'], Mine: [null, 'Mine'],
+    },
+  },
+  'mce-aviation': {
+    name: 'MCE Aviation',
+    pieces: {
+      TsfSquadron: ['10', 'T.S.F. Sqn'], SsfSquadron: ['9', 'S.S.F. Sqn'], BomberSquadron: ['8', 'Bomber Sqn'],
+      TsfFlight: ['7', 'T.S. Flight'], SsfFlight: ['6', 'S.S. Flight'], Airship: ['5', 'Airship'],
+      TroopCarrier: ['4½', 'Troops'], TwoSeater: ['4', 'Two-Seater'], SingleSeater: ['3', 'Single-Seat'],
+      Bomber: ['2', 'Bomber'], Reconnaissance: ['1', 'Recon'], Searchlight: ['SL', 'Searchlight'],
+      Balloon: ['OB', 'Balloon'], AaGun3: ['AA3', 'A.A. 3 mile'], AaGun4: ['AA4', 'A.A. 4 mile'], AaGun5: ['AA5', 'A.A. 5 mile'],
+    },
+  },
+  'mce-tri-tactics': {
+    name: 'MCE Tri-Tactics',
+    pieces: {
+      Battalion: ['1', 'Battalion'], Brigade: ['2', 'Brigade'], Division: ['3', 'Division'],
+      ArmyCorps: ['4', 'Army Corps'], Army: ['5', 'Army'], AaGun: ['AA', 'A.A. Gun'],
+      FieldArtillery: ['FA', 'Field Art.'], HeavyArtillery: ['HA', 'Heavy Art.'], Recon: ['1', 'Recon'],
+      Bomber: ['2', 'Bomber'], TwoSeatFighter: ['3', 'Two-Seat'], FlyingBoat: ['FB', 'Flying Boat'],
+      Submarine: ['SM', 'Submarine'], Destroyer: ['1', 'Destroyer'], Cruiser: ['2', 'Cruiser'],
+      Battleship: ['3', 'Battleship'], AircraftCarrier: ['4', 'Carrier'], Searchlight: ['SL', 'Searchlight'],
+    },
+  },
 }
 
 const FONT = 'font-family="Helvetica, Arial, sans-serif" text-anchor="middle"'
@@ -68,8 +95,12 @@ function face(side, rank, label, type) {
   let mark
   if (type === 'Flag') mark = flagEmblem(colours)
   else if (type === 'Mine') mark = mineEmblem(colours)
-  else mark = `<text x="50" y="${rank.length > 1 ? 54 : 56}" ${FONT} font-size="${rank.length > 1 ? 34 : 40}" font-weight="700" fill="${colours.shade}">${rank}</text>`
-  const size = label.length > 8 ? 9.5 : 11
+  else {
+    // One character large, two a little smaller, three smaller again.
+    const big = rank.length > 2 ? 26 : rank.length > 1 ? 34 : 40
+    mark = `<text x="50" y="${rank.length > 2 ? 52 : rank.length > 1 ? 54 : 56}" ${FONT} font-size="${big}" font-weight="700" fill="${colours.shade}">${rank}</text>`
+  }
+  const size = label.length > 10 ? 8.5 : label.length > 8 ? 9.5 : 11
   return body(colours, panel + mark + `<text x="50" y="76" ${FONT} font-size="${size}" font-weight="600" fill="${colours.shade}">${label}</text>`)
 }
 
@@ -84,34 +115,37 @@ function back(side) {
     `<circle cx="50" cy="50" r="11" fill="${panel}" stroke="${shade}" stroke-width="2.5"/>`)
 }
 
-fs.mkdirSync(OUT, { recursive: true })
-const pieces = {}
-for (const side of Object.keys(SIDES)) {
-  for (const [type, [rank, label]] of Object.entries(PIECES)) {
-    const key = `${side}${type}`
-    fs.writeFileSync(path.join(OUT, `${key}.svg`), face(side, rank, label, type))
-    pieces[key] = `${key}.svg`
-  }
-  fs.writeFileSync(path.join(OUT, `${side}Hidden.svg`), back(side))
-  pieces[`${side}Hidden`] = `${side}Hidden.svg`
-}
-
-// The gallery entry, kept in step with what was drawn.
 const INDEX = path.join(ROOT, 'pieces', 'gallery-index.json')
 const index = JSON.parse(fs.readFileSync(INDEX, 'utf8'))
-const entry = {
-  id: SET_ID,
-  name: "MCE L'Attaque",
-  family: 'lattaque',
-  author: 'Mark Smalley',
-  license: 'MIT',
-  licenseUrl: 'https://opensource.org/licenses/MIT',
-  source: 'https://github.com/Moddable-Games/moddable-engine',
-  format: 'svg',
-  pieces,
+
+for (const [id, set] of Object.entries(SETS)) {
+  const out = path.join(ROOT, 'pieces', 'sets', id)
+  fs.mkdirSync(out, { recursive: true })
+  const pieces = {}
+  for (const side of Object.keys(SIDES)) {
+    for (const [type, [rank, label]] of Object.entries(set.pieces)) {
+      const key = `${side}${type}`
+      fs.writeFileSync(path.join(out, `${key}.svg`), face(side, rank, label, type))
+      pieces[key] = `${key}.svg`
+    }
+    fs.writeFileSync(path.join(out, `${side}Hidden.svg`), back(side))
+    pieces[`${side}Hidden`] = `${side}Hidden.svg`
+  }
+  // The gallery entry, kept in step with what was drawn.
+  const entry = {
+    id,
+    name: set.name,
+    family: 'lattaque',
+    author: 'Mark Smalley',
+    license: 'MIT',
+    licenseUrl: 'https://opensource.org/licenses/MIT',
+    source: 'https://github.com/Moddable-Games/moddable-engine',
+    format: 'svg',
+    pieces,
+  }
+  const at = index.findIndex(s => s.id === id)
+  if (at >= 0) index[at] = entry
+  else index.push(entry)
+  console.log(`${Object.keys(pieces).length} pieces in pieces/sets/${id}`)
 }
-const at = index.findIndex(s => s.id === SET_ID)
-if (at >= 0) index[at] = entry
-else index.push(entry)
 fs.writeFileSync(INDEX, JSON.stringify(index, null, 2) + '\n')
-console.log(`${Object.keys(pieces).length} pieces in pieces/sets/${SET_ID}`)

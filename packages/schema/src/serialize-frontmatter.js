@@ -21,27 +21,38 @@ function writeEntry(key, value, lines, pad) {
     // An empty block is written `{}`. A bare `key:` reads back as nothing, and
     // `plugins: { xiangqi: {} }` is how a variant names its family.
     if (Object.keys(value).length === 0) {
-      lines.push(`${pad}${key}: {}`)
+      lines.push(`${pad}${keyOf(key)}: {}`)
       return
     }
-    lines.push(`${pad}${key}:`)
+    lines.push(`${pad}${keyOf(key)}:`)
     for (const [k, v] of Object.entries(value)) writeEntry(k, v, lines, pad + '  ')
   } else {
-    lines.push(`${pad}${key}: ${scalar(value)}`)
+    lines.push(`${pad}${keyOf(key)}: ${scalar(value)}`)
   }
+}
+
+// A key YAML would read as something else is quoted: `#` starts a comment, so
+// a value table's `#: neither` read back as nothing at all; `&` and `*` are
+// anchors and aliases, and the rest open other syntax.
+function keyOf(key) {
+  const k = String(key)
+  if (k === '' || /^[#&*!|>%@`"'?,[\]{}-]/.test(k) || k.includes(': ') || k.includes(' #') || k !== k.trim()) {
+    return `"${k.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+  }
+  return k
 }
 
 function writeArray(key, arr, lines, pad) {
   if (arr.length === 0) {
-    lines.push(`${pad}${key}: []`)
+    lines.push(`${pad}${keyOf(key)}: []`)
     return
   }
   // A list of plain values reads best on one line: `players: [white, black]`.
   if (arr.every(item => !isPlainObject(item) && !Array.isArray(item) && flowSafe(item))) {
-    lines.push(`${pad}${key}: ${flow(arr)}`)
+    lines.push(`${pad}${keyOf(key)}: ${flow(arr)}`)
     return
   }
-  lines.push(`${pad}${key}:`)
+  lines.push(`${pad}${keyOf(key)}:`)
   for (const item of arr) writeItem(item, lines, pad + '  ')
 }
 
@@ -79,7 +90,7 @@ function flow(value) {
   if (isPlainObject(value)) {
     const inner = Object.entries(value)
       .filter(([, v]) => v !== null && v !== undefined)
-      .map(([k, v]) => `${k}: ${flow(v)}`)
+      .map(([k, v]) => `${keyOf(k)}: ${flow(v)}`)
     return `{${inner.join(', ')}}`
   }
   return scalar(value)

@@ -59,7 +59,8 @@ const MINIMUM_PLAYABLE = {
   'landlords-game': 1,
   // Hidden ranks that meet in combat, played by the combat plugin its
   // rulebook names (engine#222).
-  lattaque: 1,
+  // Standard, then Dover Patrol, Aviation and Tri-Tactics on the same plugin.
+  lattaque: 4,
   mancala: 6,
   // Played with components rather than on a board, through the tableau
   // plugin (engine#176, #184): Big 2, President, War, Whist, Hearts, Spades,

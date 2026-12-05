@@ -7,8 +7,8 @@
     {
       "path": "/api/pieces/index.json",
       "type": "json",
-      "description": "Piece gallery — 128 SVG sets across chess, shogi, xiangqi, Go, draughts, backgammon",
-      "count": 128
+      "description": "Piece gallery — 131 SVG sets across chess, shogi, xiangqi, Go, draughts, backgammon",
+      "count": 131
     },
     {
       "path": "/api/boards/index.json",

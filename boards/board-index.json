@@ -2307,7 +2307,7 @@
     "topology": "grid",
     "svg": "svgs/lattaque--aviation.svg",
     "rulesUrl": "lattaque/variants/aviation/index.html",
-    "playable": false
+    "playable": true
   },
   {
     "family": "lattaque",
@@ -2317,7 +2317,7 @@
     "topology": "grid",
     "svg": "svgs/lattaque--dover-patrol.svg",
     "rulesUrl": "lattaque/variants/dover-patrol/index.html",
-    "playable": false
+    "playable": true
   },
   {
     "family": "lattaque",
@@ -2337,7 +2337,7 @@
     "topology": "grid",
     "svg": "svgs/lattaque--tri-tactics.svg",
     "rulesUrl": "lattaque/variants/tri-tactics/index.html",
-    "playable": false
+    "playable": true
   },
   {
     "family": "mahjong",

@@ -1,6 +1,6 @@
 {
   "generated": "2026-12-05",
-  "pieces": 128,
+  "pieces": 131,
   "boards": 335,
   "boardFamilies": 34,
   "tiles": 11,
@@ -9,7 +9,7 @@
     "standard": 1116,
     "variants": 715
   },
-  "playableVariants": 315,
+  "playableVariants": 318,
   "playableFamilies": 31,
   "playableByFamily": {
     "agon": 1,
@@ -27,7 +27,7 @@
     "halma": 2,
     "hex": 8,
     "landlords-game": 1,
-    "lattaque": 1,
+    "lattaque": 4,
     "mahjong": 5,
     "mancala": 8,
     "morris": 7,
@@ -104,7 +104,7 @@
     "halma": 2,
     "hex": 8,
     "landlords-game": 1,
-    "lattaque": 1,
+    "lattaque": 4,
     "mahjong": 5,
     "mancala": 8,
     "morris": 7,

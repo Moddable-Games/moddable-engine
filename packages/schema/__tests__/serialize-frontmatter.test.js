@@ -63,3 +63,10 @@ describe('serializeFrontmatter over the rules corpus', () => {
     expect(differ).toEqual([])
   })
 })
+
+describe('keys YAML would read as something else', () => {
+  it('quotes them, so they read back as the same keys', () => {
+    const meta = { key: { '.': 'neither', X: 'both', '#': 'neither', '&': { coast: ['bomber'] }, '*': 'x', '+': 'y' }, flowed: [{ '#': 1, a: 2 }] }
+    expect(roundTrip(meta)).toEqual(meta)
+  })
+})
