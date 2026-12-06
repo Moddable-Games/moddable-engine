@@ -1,3 +1,5 @@
+export const HISTORY_SCHEMA = 1
+
 export function createHistory() {
   let entries = []
   let cursor = -1
@@ -43,12 +45,18 @@ export function createHistory() {
     return [...entries]
   }
 
+  // A history outlives the engine that wrote it (a session spans a deploy),
+  // and each entry holds whole states. One written in another shape is
+  // refused, not read as if it were this one (engine#177).
   function toJSON() {
-    return JSON.stringify({ entries, cursor })
+    return JSON.stringify({ schema: HISTORY_SCHEMA, entries, cursor })
   }
 
   function fromJSON(str, store) {
     const data = JSON.parse(str)
+    if (data.schema !== HISTORY_SCHEMA) {
+      throw new Error(`This history was written as schema ${data.schema}; this engine reads schema ${HISTORY_SCHEMA}`)
+    }
     entries = data.entries
     cursor = data.cursor
     if (cursor >= 0) {

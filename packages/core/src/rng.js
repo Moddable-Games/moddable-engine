@@ -51,10 +51,22 @@ export function createRng(seed) {
     seedState(seed)
   }
 
+  // Where the generator has got to, so a stored game resumes drawing the same
+  // dice and shuffles it would have drawn. This is as secret as the deck: a
+  // client holding it can compute every card still to come (engine#177).
+  function getState() {
+    return [...s]
+  }
+
+  function setState(state) {
+    if (!Array.isArray(state) || state.length !== 4) throw new Error('rng.setState needs the four words getState returned')
+    s = state.map(n => n >>> 0)
+  }
+
   if (seed === undefined) {
     seed = (Math.random() * 4294967296) >>> 0
   }
   seedState(seed)
 
-  return { next, nextInt, nextChoice, shuffle, getSeed, fromSeed }
+  return { next, nextInt, nextChoice, shuffle, getSeed, fromSeed, getState, setState }
 }

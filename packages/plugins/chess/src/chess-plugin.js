@@ -64,6 +64,16 @@ function resolvePromotionChoices(raw) {
   return raw
 }
 
+// A board keyed by cell id (the hex boards) leaves an empty cell out rather
+// than holding null. Put back as `undefined` after a trial move, such a cell
+// became a key that JSON then drops, so the board a legal-move search left
+// behind was not the board it was given, and a game stored and resumed between
+// moves drifted from the same game played without a break (engine#177).
+function putBack(board, pos, piece) {
+  if (piece === undefined && !Array.isArray(board)) delete board[pos]
+  else board[pos] = piece
+}
+
 export function createChessPlugin(variantConfig = {}, context = {}) {
   const defPlayers = context.definition?.players
   const derivedPlayerCount = defPlayers ? (defPlayers.names || defPlayers).length : 2
@@ -1396,16 +1406,16 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   }
 
   function searchUnmakeMove(state, move, undo) {
-    state.board[move.from] = undo.fromPiece
-    state.board[move.to] = undo.toPiece
+    putBack(state.board, move.from, undo.fromPiece)
+    putBack(state.board, move.to, undo.toPiece)
     if (move.castle) {
-      state.board[move.rookFrom] = undo.rookFromPiece
-      state.board[move.rookTo] = undo.rookToPiece
+      putBack(state.board, move.rookFrom, undo.rookFromPiece)
+      putBack(state.board, move.rookTo, undo.rookToPiece)
     }
     if (undo.capturedPos !== undefined && undo.capturedPos !== null) {
-      state.board[undo.capturedPos] = undo.capturedPiece
+      putBack(state.board, undo.capturedPos, undo.capturedPiece)
     }
-    if (move.pulled !== undefined) state.board[move.pulled] = undo.pulledPiece
+    if (move.pulled !== undefined) putBack(state.board, move.pulled, undo.pulledPiece)
     state.castlingRights = undo.castlingRights
     state.enPassantTarget = undo.enPassantTarget
     state.enPassantPawn = undo.enPassantPawn
@@ -3197,16 +3207,16 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       const pulledPiece = move.pulled !== undefined ? board[move.pulled] : undefined
       if (move.pulled !== undefined) board[move.pulled] = null
       const inCheck = isInCheck(board, playerIdx)
-      if (move.pulled !== undefined) board[move.pulled] = pulledPiece
+      if (move.pulled !== undefined) putBack(board, move.pulled, pulledPiece)
       if (move.relocate !== undefined) board[move.relocate] = null
-      board[move.from] = fromPiece
-      board[move.to] = toPiece
+      putBack(board, move.from, fromPiece)
+      putBack(board, move.to, toPiece)
       if (move.castle) {
-        board[move.rookFrom] = rookFrom
-        board[move.rookTo] = rookTo
+        putBack(board, move.rookFrom, rookFrom)
+        putBack(board, move.rookTo, rookTo)
       }
       if (capturedPos !== undefined && capturedPos !== null) {
-        board[capturedPos] = capturedPiece
+        putBack(board, capturedPos, capturedPiece)
       }
       return !inCheck
     })
@@ -3723,18 +3733,85 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // `hidden` lists the squares the seat cannot see. That is not a leak - the
   // player can see where the fog is - and without it a renderer cannot tell an
   // empty square from an obscured one.
+  //
+  // The rest of the slice can name the hidden half too (engine#177): the
+  // opponent's castling rights say whether his King or Rooks have moved, an
+  // en-passant square says his Pawn just made a double step, and the halfmove
+  // clock resets on each of his Pawn moves. A seat keeps its own rights and an
+  // en-passant square only when it can see the Pawn that made it.
   function projectForSeat(slice, seat) {
     if (!config.visibility) return slice
     const knowledge = getVisibility(slice, null, seat)
     if (!knowledge) return slice
-    const board = Array.isArray(slice.board) ? slice.board.slice() : slice.board
+    const board = Array.isArray(slice.board) ? slice.board.slice() : { ...slice.board }
     const hidden = []
     for (const [pos, known] of knowledge) {
       if (known === 'known') continue
       hidden.push(pos)
       if (Array.isArray(board)) board[pos] = null
+      else delete board[pos]
     }
-    return { ...slice, board, hidden }
+    const view = { ...slice, board, hidden, halfmoveClock: null }
+    if (slice.castlingRights) view.castlingRights = { [seat]: slice.castlingRights[seat] }
+    const pawn = slice.enPassantPawn
+    if (pawn !== null && pawn !== undefined && knowledge.get(pawn) !== 'known') {
+      view.enPassantTarget = null
+      view.enPassantPawn = null
+    }
+    return view
+  }
+
+  // What a seat may try (engine#177). The legal list is worked out on the
+  // master board: a Rook's moves stop at a hidden piece and a Pawn's captures
+  // exist only where one stands, so the list draws the hidden half. A seat is
+  // offered instead what its own board allows, and the referee answers a try
+  // the master board refuses with "Illegal move".
+  //
+  // Its own board with the hidden squares empty gives every move the master
+  // board can allow except Pawn captures, since a ray on the master board is a
+  // prefix of the same ray on an emptier one. The Pawn captures come from the
+  // same board with a stand-in opponent on every hidden square: a Pawn may
+  // try a capture wherever it cannot see.
+  function legalMovesForSeat(slice, seat, full) {
+    const view = projectForSeat(slice, seat)
+    const players = { ...(full?.__players || {}), currentIndex: seat }
+    const seen = new Map()
+    const offer = m => {
+      const tried = triedAs(m)
+      const key = JSON.stringify(tried)
+      if (!seen.has(key)) seen.set(key, tried)
+    }
+    // Handed a state made from the view alone, so nothing downstream can read
+    // the master board by another route.
+    for (const m of getLegalMoves(view, { __players: players, chess: view })) offer(m)
+    if (pawnConfig) {
+      const opponent = (seat + 1) % Math.max(2, config.playerCount || 2)
+      const filled = Array.isArray(view.board) ? view.board.slice() : { ...view.board }
+      for (const pos of view.hidden) filled[pos] = { type: 'pawn', owner: opponent }
+      const filledSlice = { ...view, board: filled }
+      const viewBoard = buildViewBoard(filled, seat)
+      for (const pos of allPositions()) {
+        const piece = getCell(view.board, pos)
+        if (!piece || piece.owner !== seat || pieceConfigs[piece.type]?.movement !== 'pawn') continue
+        for (const m of generateMovesForPiece(pos, filledSlice, seat, viewBoard)) offer(m)
+      }
+    }
+    return [...seen.values()]
+  }
+
+  // A move as a seat tries it: which piece, where to, and what it becomes.
+  // What it would capture is the referee's to say.
+  function triedAs(m) {
+    const tried = { from: m.from, to: m.to }
+    if (m.promotion) tried.promotion = m.promotion
+    if (m.castle) tried.castle = m.castle
+    return tried
+  }
+
+  // The legal move a try stands for, or null when the referee turns it down.
+  function matchMove(tried, legal) {
+    return legal.find(m => m.from === tried.from && m.to === tried.to
+      && (m.promotion || null) === (tried.promotion || null)) || null
   }
 
   function positionKey(slice, playerIndex) {
@@ -4200,6 +4277,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // treats the presence of this function as "this slice holds a secret", and
     // 140 chess variants hide nothing at all.
     projectForSeat: config.visibility ? projectForSeat : undefined,
+    legalMovesForSeat: config.visibility ? legalMovesForSeat : undefined,
+    matchMove: config.visibility ? matchMove : undefined,
     positionKey,
     isInCheck,
     searchMakeMove,

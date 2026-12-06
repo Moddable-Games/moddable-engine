@@ -462,6 +462,26 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
     return { ...slice, board, announcements, lastPlaced, previousStates: undefined }
   }
 
+  // What a seat may try (engine#177). The legal list is worked out on the
+  // master board, so it leaves out every point an opponent's hidden stone
+  // fills, and annotates captures with the stones they would take: both name
+  // what the seat cannot see. "A player places a stone on their own board. The
+  // referee checks legality on the master board ... If illegal, the player
+  // tries again." So a seat is offered every point empty on its own board, and
+  // a try on a taken point is answered "Illegal move".
+  function legalMovesForSeat(slice, seat) {
+    const board = projectForSeat(slice, seat).board
+    const moves = config.allowPass === false ? [] : [{ action: 'pass' }]
+    for (let i = 0; i < board.length; i++) if (board[i] === null) moves.push({ coord: i })
+    return moves
+  }
+
+  // The legal move a try stands for, or null when the referee turns it down.
+  function matchMove(tried, legal) {
+    if (tried.action === 'pass') return legal.find(m => m.action === 'pass') || null
+    return legal.find(m => m.coord === tried.coord) || null
+  }
+
   // What a seat is told of a move (engine#224). A seat sees its own moves in
   // full. Of the opponent's it hears what the referee says: "The referee
   // announces passes to both players", and captures with the stones taken.
@@ -533,6 +553,8 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
     // Go holds none.
     projectForSeat: hiddenSpec ? projectForSeat : undefined,
     describeMoveForSeat: hiddenSpec ? describeMoveForSeat : undefined,
+    legalMovesForSeat: hiddenSpec ? legalMovesForSeat : undefined,
+    matchMove: hiddenSpec ? matchMove : undefined,
   }
 }
 

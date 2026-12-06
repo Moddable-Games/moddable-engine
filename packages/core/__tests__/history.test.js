@@ -70,6 +70,14 @@ describe('history', () => {
     expect(store2.get('game')).toEqual({ value: 1 })
   })
 
+  test('a history written in another shape is refused, not misread', () => {
+    history.record({ type: 'inc' }, store.getAll(), store.getAll())
+    const written = JSON.parse(history.toJSON())
+    expect(written.schema).toBe(1)
+    const old = JSON.stringify({ entries: written.entries, cursor: written.cursor })
+    expect(() => createHistory().fromJSON(old, createStore({}))).toThrow(/schema undefined/)
+  })
+
   test('new record after undo discards forward history', () => {
     const s0 = store.getAll()
     store.set('game', { value: 1 })

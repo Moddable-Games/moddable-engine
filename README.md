@@ -175,6 +175,11 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 - Houses and Improvements are drawn on the Landlord's Game board in their owner's colour, and are written into the position so a saved game keeps them
 - The 1932 board's left side is corrected to $75 land rent, read from the board photograph
 - Phantom Go no longer gives away where the opponent played: his moves show as "?" in the move list (or as the stones he captured, which the referee announces to both), his point is not highlighted, and the view sent to each seat carries neither his last point nor the earlier master boards
+- Sessions across devices: `startGame`, `applyMove`, `seatView` and `hashView` let a server hold a game and play it for players on separate devices. A move is refused when the wrong seat sends it, a snapshot from another engine schema is refused rather than misread, and each seat is sent only what it may see, with no seed to work out a shuffle from. Every playable variant resumes exactly from a stored snapshot between any two moves
+- Phantom Go, Kriegspiel, Dark Chess and Fog of War offer each player the moves their own board allows, and a try the master board refuses is answered "Illegal move" with the turn kept. The list of legal moves used to be worked out on the master board, so which points could be played showed where the opponent's pieces stood
+- In Kriegspiel, Dark Chess and Fog of War a player is no longer shown the opponent's castling rights, an en-passant square from a Pawn they cannot see, or the halfmove clock. The opponent's moves show as "?" in the move list
+- An embedded game that hides something sends the host page the viewing player's view, not the whole game
+- On a hex chess board, working out the legal moves no longer leaves empty-cell markers behind in the position
 
 #### 2026-12-05
 - The Landlord's Game plays under the 1906 Economic Game Company rules: green cards dealt and bought, auctions in which the lander has the first option, houses with section rents and the Tax Table, railroad monopolies and the Municipal Cinch, Speculation with its Broker, Luxury, the red Chance pack, Jail counted from Shelter, the official pass, the Poor House, and the end at a fifth wages

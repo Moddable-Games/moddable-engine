@@ -2,7 +2,7 @@ export { CoordinateProtocol, assertImplements } from './src/coordinate-protocol.
 export { createStore } from './src/state-store.js'
 export { createPipeline } from './src/move-pipeline.js'
 export { createPlayerSystem } from './src/player-system.js'
-export { createHistory } from './src/history.js'
+export { createHistory, HISTORY_SCHEMA } from './src/history.js'
 export { createEventBus } from './src/event-bus.js'
 export { createRng } from './src/rng.js'
 export { XorShift128, createSeededRng, seededRandom } from './src/xorshift.js'

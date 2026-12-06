@@ -17,6 +17,7 @@ export function createGameController(game, opts = {}) {
   const onChoiceNeeded = opts.onChoiceNeeded || null
   const onPendingAction = opts.onPendingAction || null
   const onPendingActionEnd = opts.onPendingActionEnd || null
+  const onIllegal = opts.onIllegal || null
   const onAnimateMove = opts.onAnimateMove || null
 
   const aiPickMove = opts.aiPickMove || null
@@ -49,8 +50,23 @@ export function createGameController(game, opts = {}) {
     return game.currentPlayer()
   }
 
-  function getLegalMoves() {
+  // The true list, from the master board: what the AI chooses from and what
+  // decides that a game is over.
+  function trueLegalMoves() {
     return game.getLegalMoves()
+  }
+
+  // What a person at the board is offered. A game that hides the opponent's
+  // pieces works out its legal moves on the master board, so offering those
+  // would show where his pieces stand (engine#177). Such a game offers tries
+  // instead, and a try the master board refuses is answered "Illegal move".
+  function getLegalMoves() {
+    const plugin = findPlugin()
+    if (plugin && typeof plugin.legalMovesForSeat === 'function' && isHuman(currentPlayer())) {
+      const seat = getPlayerIndex()
+      return plugin.legalMovesForSeat(game.getState(plugin.sliceName), seat, game.store.getAll()) || []
+    }
+    return trueLegalMoves()
   }
 
   function getLegalMovesFrom(pos) {
@@ -319,8 +335,19 @@ export function createGameController(game, opts = {}) {
     return names.indexOf(currentPlayer())
   }
 
-  function executeMove(move) {
+  function executeMove(tried) {
     const player = currentPlayer()
+    let move = tried
+    const plugin = findPlugin()
+    if (plugin && typeof plugin.matchMove === 'function') {
+      move = plugin.matchMove(tried, trueLegalMoves())
+      if (!move) {
+        selected = null
+        if (onIllegal) onIllegal(tried, player)
+        render()
+        return false
+      }
+    }
     if (onBeforeMove) onBeforeMove(move, player)
     const result = game.execute(move)
 
@@ -398,7 +425,7 @@ export function createGameController(game, opts = {}) {
       if (slice && slice.phase && slice.phase !== 'play') return
     }
 
-    const moves = getLegalMoves()
+    const moves = trueLegalMoves()
 
     if (plugin && plugin.checkWin) {
       const outcome = plugin.checkWin(game.getState(plugin.sliceName), game.store.getAll())
@@ -434,7 +461,7 @@ export function createGameController(game, opts = {}) {
       move = aiPickMove(game, { difficulty: aiDifficulty })
     }
     if (!move) {
-      const moves = getLegalMoves()
+      const moves = trueLegalMoves()
       if (moves.length > 0) {
         move = moves[Math.floor(Math.random() * moves.length)]
       }
@@ -550,7 +577,9 @@ export function createGameController(game, opts = {}) {
     setFlipped,
     setSelected,
     getState,
-    getLegalMoves,
+    // The true list: the page asks it for notation, which names a move by
+    // what else could have gone to the same square.
+    getLegalMoves: trueLegalMoves,
     currentPlayer,
     render,
     destroy,

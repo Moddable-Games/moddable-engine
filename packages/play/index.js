@@ -51,6 +51,15 @@ export {
   AI_DIFFICULTIES,
 } from './src/sdk.js'
 
+// Sessions across a network boundary, with a server holding authority (engine#177).
+export {
+  startGame,
+  applyMove,
+  seatView,
+  hashView,
+  SNAPSHOT_SCHEMA,
+  SessionError,
+} from './src/session.js'
 export { registerMctsDefault } from './src/mcts-registry.js'
 
 export {

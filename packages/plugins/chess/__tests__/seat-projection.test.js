@@ -91,3 +91,76 @@ describe('a variant that hides nothing is untouched', () => {
     expect(game.viewForSeat(0).chess).toEqual(game.raw.store.get('chess'))
   })
 })
+
+// engine#177: a seat view crosses to a client, so everything in it counts, not
+// only the board, and so does the list of moves it is offered.
+describe('what else a hidden seat is shown', () => {
+  const pluginOf = g => g.raw.registry.getPlugins().find(p => p.sliceName === 'chess')
+
+  function playOn(game, plies, step = 13) {
+    for (let i = 0; i < plies; i++) {
+      const moves = game.getLegalMoves()
+      if (!moves.length || game.checkWin() !== null) return
+      game.applyMove(moves[(i * step + 1) % moves.length])
+    }
+  }
+
+  it('keeps its own castling rights and not the opponent\'s, and no halfmove clock', () => {
+    const game = createGameForVariant('chess', 'kriegspiel')
+    playOn(game, 4)
+    const view = game.viewForSeat(1).chess
+    expect(Object.keys(view.castlingRights)).toEqual(['1'])
+    expect(view.halfmoveClock).toBeNull()
+  })
+
+  it('is not told the opponent just made a double step it cannot see', () => {
+    const game = createGameForVariant('chess', 'kriegspiel')
+    const double = game.getLegalMoves().find(m => m.from === 52 && m.to === 36)
+    game.applyMove(double)
+    expect(game.raw.store.get('chess').enPassantTarget).not.toBeNull()
+    expect(game.viewForSeat(1).chess.enPassantTarget).toBeNull()
+    expect(game.viewForSeat(0).chess.enPassantTarget).not.toBeNull()
+  })
+
+  for (const variant of ['kriegspiel', 'dark-chess', 'fog-of-war']) {
+    it(`${variant}: every legal move is among the seat's tries, so none is denied it`, () => {
+      for (const seed of [1, 2, 3]) {
+        const game = createGameForVariant('chess', variant, { rngSeed: seed })
+        const plugin = pluginOf(game)
+        for (let i = 0; i < 40; i++) {
+          const legal = game.getLegalMoves()
+          if (!legal.length || game.checkWin() !== null) break
+          const seat = game.getState().players.currentIndex
+          const tries = plugin.legalMovesForSeat(game.getState().slice, seat, game.raw.store.getAll())
+          for (const move of legal) expect(plugin.matchMove(move, tries)).not.toBeNull()
+          game.applyMove(legal[(i * 13 + seed) % legal.length])
+        }
+      }
+    })
+
+    it(`${variant}: the tries are the same whatever stands on the squares the seat cannot see`, () => {
+      const game = createGameForVariant('chess', variant, { rngSeed: 4 })
+      playOn(game, 10)
+      const plugin = pluginOf(game)
+      const seat = game.getState().players.currentIndex
+      const slice = game.getState().slice
+      const hidden = plugin.projectForSeat(slice, seat).hidden
+      // Another master board the seat cannot tell from this one: each hidden
+      // square changed only where the seat's view stays the same (in fog of
+      // war a piece on a hidden square can give a Pawn a capture to see).
+      const seen = JSON.stringify(plugin.projectForSeat(slice, seat))
+      const shuffled = { ...slice, board: slice.board.slice() }
+      const enemy = (seat + 1) % 2
+      let changed = 0
+      hidden.forEach((pos, i) => {
+        const was = shuffled.board[pos]
+        shuffled.board[pos] = was ? null : { type: i % 2 ? 'knight' : 'rook', owner: enemy }
+        if (JSON.stringify(plugin.projectForSeat(shuffled, seat)) === seen) changed++
+        else shuffled.board[pos] = was
+      })
+      expect(changed).toBeGreaterThan(5)
+      const full = game.raw.store.getAll()
+      expect(plugin.legalMovesForSeat(shuffled, seat, full)).toEqual(plugin.legalMovesForSeat(slice, seat, full))
+    })
+  }
+})

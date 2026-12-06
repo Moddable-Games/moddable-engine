@@ -354,6 +354,11 @@ export function createPlaySession(options = {}) {
       },
       onGameEnd: handleGameEnd,
       onChoiceNeeded: showChoiceDialog,
+      // A try the referee turns down (Phantom Go, Kriegspiel): the board is
+      // unchanged and the same player tries again.
+      onIllegal: (move, player) => {
+        if (onStatus) onStatus({ text: `Illegal move. ${capitalize(player)} to move`, gameOver: false })
+      },
       onBeforeMove: (move, player) => {
         const slice = game.getState().slice
         sliceSnapshot = slice
@@ -366,7 +371,7 @@ export function createPlaySession(options = {}) {
         // A game that hides moves says what the viewing seat is told of this
         // one (engine#224): Phantom Go's referee announces a capture but never
         // the point played.
-        const told = toldOfMove(move)
+        const told = toldOfMove(move, player)
         const notation = told ? told.notation : moveToNotation(move, player)
         moveHistory.push({ move, player, notation, seen: told ? told.seen : true })
         const isCapture = move.capture || (move.captures && move.captures.length > 0) || move.enPassant || move.pulled !== undefined
@@ -379,7 +384,8 @@ export function createPlaySession(options = {}) {
         if (isCapture && onCapture) onCapture(move)
         if (isCapture && move.to !== undefined) captureBurst(move.to)
         if (onStatus) onStatus({ text: `${capitalize(game.currentPlayer())} to move`, gameOver: false, lastMove: notation })
-        if (embed) embed.post('move', { move, state: summarise() })
+        // A move the viewing seat was not shown goes to the host as it was told.
+        if (embed) embed.post('move', { move: told && !told.seen ? { told: notation } : move, state: summarise() })
       },
       onAnimateMove: (move, state, done) => {
         const variantCfg = getVariantConfig(family, variant) || {}
@@ -787,13 +793,20 @@ export function createPlaySession(options = {}) {
     }
   }
 
+  // What the page tells a host page about the game. The host is another
+  // site, so a game that hides something sends the viewing seat's view and
+  // never the master board (engine#177).
   function summarise() {
     const state = game.getState()
+    const plugin = pluginFor()
+    const slice = game.hasHiddenState() && typeof plugin?.projectForSeat === 'function'
+      ? plugin.projectForSeat(state.slice, fogViewSide)
+      : state.slice
     return {
       family,
       variant,
       currentPlayer: state.currentPlayer,
-      slice: state.slice,
+      slice,
     }
   }
 
@@ -880,7 +893,9 @@ export function createPlaySession(options = {}) {
         paintHighlight(overlay, cells.bbox(selected, container), boardTheme.highlight)
       }
 
-      const board = slice.board || []
+      // The board the viewing seat has: a ring marks a capture, and drawn from
+      // the master board it ringed every hidden stone a try would land on.
+      const board = visibleSlice.board || []
       const seenTargets = new Set()
       for (const m of legalMoves) {
         const target = clickCellOf(m)
@@ -1405,10 +1420,14 @@ export function createPlaySession(options = {}) {
 
   // `{ notation, seen }` when the plugin limits what the viewing seat learns
   // of a move, or null when the seat sees it whole.
-  function toldOfMove(move) {
+  // A game that hides state and does not say what its moves tell is taken to
+  // tell nothing, as a session does (engine#177).
+  function toldOfMove(move, playerName) {
     let plugin = null
     try { plugin = pluginFor() } catch { return null }
-    if (!plugin || typeof plugin.describeMoveForSeat !== 'function') return null
+    if (!plugin || !game.hasHiddenState()) return null
+    if (playerNames().indexOf(playerName) === fogViewSide) return null
+    if (typeof plugin.describeMoveForSeat !== 'function') return { notation: '?', seen: false }
     const told = plugin.describeMoveForSeat(move, sliceSnapshot, game.getState().slice, fogViewSide)
     if (!told) return null
     const named = (told.cells || []).map(cell => cells.toId(cell) || String(cell))
