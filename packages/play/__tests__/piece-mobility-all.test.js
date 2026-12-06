@@ -51,8 +51,9 @@ const KNOWN_INERT = {
   // until promoted, which is what makes their promotions (Buddhist Spirit and
   // Teaching King) the strongest pieces in the game.
   'maka-dai-dai-shogi': ['dark_spirit'],
-
-
+  // "The Offering does not move or capture" (Chak's rules): it stays on its
+  // altar until it is captured.
+  chak: ['offering'],
 }
 
 let rulesAvailable = true
