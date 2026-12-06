@@ -41,7 +41,7 @@ export const KEYS_1906 = [
   'endAfterWages', 'bidSteps', 'monarch', 'singleTax', 'corners',
 ]
 
-export function createRules1906(config, spaces, { readTokenPositions } = {}) {
+export function createRules1906(config, spaces, { readTokenPositions, readTrackHoldings } = {}) {
   const size = spaces.length
   const at = (pos) => spaces.find(s => s.pos === pos) || null
   const nameOf = (pos) => {
@@ -944,7 +944,15 @@ export function createRules1906(config, spaces, { readTokenPositions } = {}) {
       for (const { pos, seat } of readTokenPositions ? readTokenPositions(config.setup) : []) {
         if (seat < s.positions.length && at(pos)) s.positions[seat] = pos
       }
+      for (const { pos, seat, count } of readTrackHoldings ? readTrackHoldings(config.setup) : []) {
+        if (seat < s.positions.length && at(pos)) s.houses[pos] = { owner: seat, count }
+      }
       return s
+    },
+
+    // The houses, for the board to draw (`pos-6:h1x2`).
+    trackHoldings(slice) {
+      return Object.entries(slice?.houses || {}).map(([pos, h]) => ({ pos: Number(pos), seat: h.owner, count: h.count }))
     },
 
     getLegalMoves(slice) {

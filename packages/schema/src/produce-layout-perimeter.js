@@ -97,6 +97,54 @@ function tokenElements(els, tokens, images) {
   return out
 }
 
+// What players own on a space (houses), drawn from the set's `h<seat>` piece
+// in a row along one edge of the space, beneath any token standing there.
+function holdingElements(els, holdings, images) {
+  if (!holdings || !holdings.length || !images) return []
+  const rects = new Map()
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+  for (const entry of els) {
+    const attrs = entry?.attrs
+    const square = attrs?.['data-sq']
+    if (!square || attrs.x === undefined || attrs.width === undefined) continue
+    if (!rects.has(square)) rects.set(square, attrs)
+    const x = Number(attrs.x), y = Number(attrs.y), w = Number(attrs.width), h = Number(attrs.height)
+    minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x + w); maxY = Math.max(maxY, y + h)
+  }
+  const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2
+  const bySquare = new Map()
+  for (const held of holdings) {
+    if (!images[`h${held.seat}`] || !rects.has(held.square)) continue
+    if (!bySquare.has(held.square)) bySquare.set(held.square, [])
+    for (let i = 0; i < held.count; i++) bySquare.get(held.square).push(held.seat)
+  }
+  const out = []
+  for (const [square, seats] of bySquare) {
+    const a = rects.get(square)
+    const x = Number(a.x), y = Number(a.y), w = Number(a.width), h = Number(a.height)
+    const size = Math.max(6, Math.min(w, h) * 0.22)
+    const gap = size * 1.05
+    // A space on the top or bottom row reads upright and has room along the
+    // edge facing the board's centre. A space on either side has its name
+    // across its whole width, so the row goes along its top edge instead.
+    const dy = midY - (y + h / 2)
+    const onRow = Math.abs(dy) > Math.abs(midX - (x + w / 2))
+    seats.forEach((seat, i) => {
+      const cx = x + w / 2 + (i - (seats.length - 1) / 2) * gap
+      const cy = onRow && dy > 0 ? y + h - size * 0.7 : y + size * 0.7
+      out.push({
+        op: 'element',
+        tag: 'image',
+        attrs: {
+          href: images[`h${seat}`], x: (cx - size / 2).toFixed(1), y: (cy - size / 2).toFixed(1),
+          width: size.toFixed(1), height: size.toFixed(1), 'pointer-events': 'none',
+        },
+      })
+    })
+  }
+  return out
+}
+
 export function perimeterOps(colors, render) {
   const variant = render._board || '1904-patent'
   const boardData = render._boardData || null
@@ -353,6 +401,7 @@ export function perimeterOps(colors, render) {
 
   perimeterInner(el, board, cornerSize, boardW, boardH, theme, style)
 
+  els.push(...holdingElements(els, render._holdings, render._pieceImages))
   els.push(...tokenElements(els, render._tokens, render._pieceImages))
 
   return { type: 'track', config: { style: 'perimeter', ops: els, width: boardW, height: boardH } }

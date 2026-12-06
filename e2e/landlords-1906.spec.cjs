@@ -27,3 +27,18 @@ for (const variant of ['monarch-of-the-world', 'single-tax']) {
     expect(errors).toEqual([])
   })
 }
+
+// The 1932 Landlord's Game and Prosperity: four seats, each placing an
+// Improvement Sign before Red throws.
+test("The Landlord's Game and Prosperity (1932): place a sign, then play", async ({ page }) => {
+  const errors = []
+  page.on('pageerror', e => errors.push(String(e)))
+  await page.goto(`${BASE}/play/?family=landlords-game&variant=prosperity`, { waitUntil: 'networkidle' })
+  const place = page.getByRole('button', { name: /^Place my Improvement Sign on / }).first()
+  await expect(place).toBeVisible({ timeout: 15000 })
+  await expect(page.locator('#game-play-root')).toContainText('$350')
+  await place.click()
+  await expect(page.getByRole('button', { name: 'Throw', exact: true })).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('#game-play-root')).toContainText("Landlord's Game")
+  expect(errors).toEqual([])
+})

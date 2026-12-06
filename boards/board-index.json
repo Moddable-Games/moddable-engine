@@ -2287,7 +2287,7 @@
     "topology": "track",
     "svg": "svgs/landlords-game--prosperity.svg",
     "rulesUrl": "landlords-game/variants/prosperity/index.html",
-    "playable": false
+    "playable": true
   },
   {
     "family": "landlords-game",

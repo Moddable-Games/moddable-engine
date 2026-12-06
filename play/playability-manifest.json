@@ -2212,6 +2212,16 @@
   {
     "family": "landlords-game",
     "familyLabel": "The Landlord's Game",
+    "variant": "prosperity",
+    "key": "prosperity",
+    "label": "Prosperity",
+    "group": "Other",
+    "playable": true,
+    "creatable": true
+  },
+  {
+    "family": "landlords-game",
+    "familyLabel": "The Landlord's Game",
     "variant": "single-tax",
     "key": "single-tax",
     "label": "Single Tax",

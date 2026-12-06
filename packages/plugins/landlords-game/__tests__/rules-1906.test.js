@@ -1,8 +1,16 @@
 // engine#186. The Landlord's Game under the Economic Game Company rules of
 // 1906, and the two variants played under them, from their frontmatter.
 import '../../../play/test-helpers/setup-rules-reader.js'
-import { createGameForFamily } from '../../../play/src/play.js'
+import { createGameForFamily, resolveFromDisk } from '../../../play/src/play.js'
+import { definitionFromResolved } from '../../../play/src/variant-definition.js'
 import { findFamilyPlugin } from '../../../play/src/find-plugin.js'
+import { renderStateAsSvg } from '../../../play/src/render-helper.js'
+import { boardToSetup } from '../../../play/src/serialise.js'
+import { readFileSync } from 'fs'
+import { join, dirname } from 'path'
+import { fileURLToPath } from 'url'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
 
 const load = (variant, rngSeed = 1) => {
   const game = createGameForFamily('landlords-game', { variant, rngSeed })
@@ -352,5 +360,31 @@ describe('The Single Tax', () => {
     // $80 wages, $50 rent, and three spaces on from CENTRAL PARK.
     expect(s.positions[A]).toBe(23)
     expect(s.cash[A]).toBe(80 - 50 - 14)
+  })
+})
+
+describe('Houses on the board', () => {
+  const gallery = JSON.parse(readFileSync(join(ROOT, 'pieces', 'gallery-index.json'), 'utf8'))
+  const content = JSON.parse(readFileSync(join(ROOT, 'data', 'landlords-game-boards.json'), 'utf8'))
+  const houses = { [PIKE]: { owner: B, count: 2 }, [FARM]: { owner: A, count: 1 } }
+
+  it('are written with the position and read back from it', () => {
+    const setup = boardToSetup({ ...playing({ houses }), board: [] }, { type: 'track' }, {}, { plugin })
+    expect(setup).toBe('pos-40:p0,pos-40:p1,pos-6:h1x2,pos-7:h0x1')
+    const resolved = resolveFromDisk('landlords-game', '1906-commercial')
+    const game = createGameForFamily('landlords-game', {
+      variant: '1906-commercial', rngSeed: 1,
+      definition: definitionFromResolved('landlords-game', '1906-commercial', { ...resolved, setup }, {}, { position: setup }),
+    })
+    expect(game.getState().slice.positions).toEqual([MOTHER_EARTH, MOTHER_EARTH])
+    expect(plugin.trackHoldings(game.getState().slice)).toEqual(expect.arrayContaining([{ pos: PIKE, seat: B, count: 2 }, { pos: FARM, seat: A, count: 1 }]))
+  })
+
+  it('are drawn on their lots in their owner\'s colour', () => {
+    const game = createGameForFamily('landlords-game', { variant: '1906-commercial', rngSeed: 1 })
+    const state = game.getState()
+    const svg = renderStateAsSvg('landlords-game', { ...state, slice: { ...playing({ houses }) } }, { variant: '1906-commercial', gallery, content })
+    expect(svg.match(/mce-player-tokens\/h1\.svg/g)).toHaveLength(2)
+    expect(svg.match(/mce-player-tokens\/h0\.svg/g)).toHaveLength(1)
   })
 })

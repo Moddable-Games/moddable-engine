@@ -1,11 +1,12 @@
-import { warnUnknownConfigKeys, readTokenPositions } from '../../../core/index.js'
+import { warnUnknownConfigKeys, readTokenPositions, readTrackHoldings } from '../../../core/index.js'
 import BOARDS from '../../../../data/landlords-game-boards.json' with { type: 'json' }
 import { createRules1906, KEYS_1906 } from './rules-1906.js'
+import { createRules1932, KEYS_1932 } from './rules-1932.js'
 
 export const CONFIG_KEYS = new Set([
   'board', 'circuits', 'content', 'dice', 'jailFine', 'legacy', 'luxuryValue',
   'playerCount', 'positions', 'setup', 'startingCash', 'ticketsDrawn', 'wages',
-  ...KEYS_1906,
+  ...KEYS_1906, ...KEYS_1932,
 ])
 
 // The Landlord's Game, Elizabeth Magie 1904, from US Patent 748,626 - the
@@ -47,7 +48,9 @@ export function createLandlordsPlugin(variantConfig = {}, context = {}) {
 
   // The 1906 Economic Game Company rules, and the two variants played under
   // them, are a game of their own (rules-1906.js).
-  if (String(config.rules) === '1906') return createRules1906(config, spaces, { readTokenPositions })
+  if (String(config.rules) === '1906') return createRules1906(config, spaces, { readTokenPositions, readTrackHoldings })
+  // The Landlord's Game and Prosperity, 1932 (rules-1932.js).
+  if (String(config.rules) === '1932') return createRules1932(config, spaces, { readTokenPositions, readTrackHoldings })
 
   // The dice come from the seeded generator the game was built with, so a game
   // replays identically from its seed. Captured at init because applyMove is

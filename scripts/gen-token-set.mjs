@@ -9,6 +9,8 @@
  *
  * Keys are the seat: `p0` to `p5`, the form a track game writes its tokens in
  * (`pos-22:p0`). The six colours are the ones the board already used.
+ * Each seat also has a house, `h0` to `h5`, for what it builds on a space
+ * (`pos-6:h1x2`).
  *
  * Usage: node scripts/gen-token-set.mjs
  */
@@ -42,11 +44,24 @@ function pawn({ fill, shade }) {
     '</svg>\n'
 }
 
+// A house: a square body under a pitched roof, with a door.
+function house({ fill, shade }) {
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">' +
+    `<path d="M20 48 L50 18 L80 48 L80 88 L20 88 Z" fill="${fill}" stroke="${shade}" stroke-width="6" stroke-linejoin="round"/>` +
+    `<path d="M12 52 L50 14 L88 52" fill="none" stroke="${shade}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<rect x="42" y="62" width="16" height="26" fill="${shade}"/>` +
+    '</svg>\n'
+}
+
 fs.mkdirSync(OUT, { recursive: true })
 const pieces = {}
 SEATS.forEach((colours, seat) => {
   fs.writeFileSync(path.join(OUT, `p${seat}.svg`), pawn(colours))
   pieces[`p${seat}`] = `p${seat}.svg`
+})
+SEATS.forEach((colours, seat) => {
+  fs.writeFileSync(path.join(OUT, `h${seat}.svg`), house(colours))
+  pieces[`h${seat}`] = `h${seat}.svg`
 })
 
 // The gallery entry, kept in step with what was drawn.
@@ -67,4 +82,4 @@ const at = index.findIndex(s => s.id === SET_ID)
 if (at >= 0) index[at] = entry
 else index.push(entry)
 fs.writeFileSync(INDEX, JSON.stringify(index, null, 2) + '\n')
-console.log(`${Object.keys(pieces).length} tokens in pieces/sets/${SET_ID}`)
+console.log(`${Object.keys(pieces).length} pieces in pieces/sets/${SET_ID}`)

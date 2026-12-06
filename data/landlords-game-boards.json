@@ -1115,14 +1115,14 @@
           "name": "PROGRESS PARK",
           "type": "lot",
           "side": "left",
-          "rent": 25
+          "rent": 75
         },
         {
           "pos": 21,
           "name": "GEORGE STREET",
           "type": "lot",
           "side": "left",
-          "rent": 25
+          "rent": 75
         },
         {
           "pos": 22,
@@ -1137,7 +1137,7 @@
           "name": "JOHNSON ROAD",
           "type": "lot",
           "side": "left",
-          "rent": 25
+          "rent": 75
         },
         {
           "pos": 24,
@@ -1151,7 +1151,7 @@
           "name": "POST AVENUE",
           "type": "lot",
           "side": "left",
-          "rent": 25
+          "rent": 75
         },
         {
           "pos": 26,
@@ -1234,158 +1234,6 @@
           "rent": 100
         }
       ],
-      "components": {
-        "cards": {
-          "total": 42,
-          "green": {
-            "count": 20,
-            "type": "Land In Use",
-            "notes": "Title deeds for 20 green board spaces. Shows property name + land rent."
-          },
-          "orange": {
-            "count": 3,
-            "type": "Local Public Utilities",
-            "notes": "Slambang Trolley, Soakum Lighting System, Ting-a-Ling Telephone Co."
-          },
-          "red": {
-            "count": 3,
-            "type": "Interstate Public Utilities (Railroads)",
-            "notes": "Lickety-Cut R.R., Gee Whiz R.R., + 1 illegible R.R. Correspond to red-bordered corner spaces."
-          },
-          "yellow": {
-            "count": 16,
-            "type": "Idle Land",
-            "notes": "Held out of use for speculation only. 15 worth $200 each + 1 Gold Mine worth $500. No corresponding board spaces. Bought/sold at Real Estate office spaces."
-          }
-        },
-        "improvementTags": {
-          "count": 40,
-          "cost": 300,
-          "rentAddition": 100
-        },
-        "noTrespassingSigns": {
-          "count": 4
-        },
-        "forSaleSign": {
-          "count": 1
-        },
-        "checkers": {
-          "count": 4
-        },
-        "chanceCube": {
-          "count": 1,
-          "notes": "Special die with faces 5, 10, 15, 20, 25, 30. Thrown when player rolls doubles."
-        },
-        "dice": {
-          "count": 2,
-          "notes": "1 pair + 1 dice box"
-        },
-        "money": {
-          "total": 6600,
-          "pieces": [
-            {
-              "count": 8,
-              "colour": "red",
-              "denomination": 500,
-              "subtotal": 4000
-            },
-            {
-              "count": 17,
-              "colour": "green",
-              "denomination": 100,
-              "subtotal": 1700
-            },
-            {
-              "count": 13,
-              "colour": "yellow",
-              "denomination": 50,
-              "subtotal": 650
-            },
-            {
-              "count": 21,
-              "colour": "blue",
-              "denomination": 10,
-              "subtotal": 210
-            },
-            {
-              "count": 8,
-              "colour": "pink",
-              "denomination": 5,
-              "subtotal": 40
-            }
-          ]
-        }
-      },
-      "setup": {
-        "players": 4,
-        "startingCash": 500,
-        "cardDeal": "42 cards shuffled, dealt one at a time to all 4 players until each has 8 cards. Remainder placed in middle of board with 'For Sale' sign on top.",
-        "initialEquipment": "Each player also receives: 1 checker, 1 Improvement tag, 1 No Trespassing sign (tags same colour as checker).",
-        "startPosition": "All checkers placed on Wages corner (JAIL/WAGES space).",
-        "firstPlayer": "Dice thrown, highest winning.",
-        "dice": "2d6 + Chance cube (on doubles)"
-      },
-      "movement": {
-        "direction": "Clockwise (to the left from Wages corner).",
-        "counting": "Count Jail space 1, Wayback 2, etc. Follow rule applying to space landed on.",
-        "doubles": "Throwing doubles: complete normal move transaction, THEN throw Chance cube and follow its face.",
-        "railroadJump": "After paying railroad fare, player may move to any space 8 or fewer spaces ahead, either forward or backward."
-      },
-      "chanceCube": {
-        "trigger": "Thrown after doubles, after completing normal move transaction.",
-        "faces": [
-          {
-            "value": 5,
-            "effect": "Caught robbing a hen-roost — go to Jail"
-          },
-          {
-            "value": 10,
-            "effect": "Caught robbing the public — take $200 from the board"
-          },
-          {
-            "value": 15,
-            "effect": "Draw a card from the board (For Sale pile)"
-          },
-          {
-            "value": 20,
-            "effect": "Take an Improvement tag from the board"
-          },
-          {
-            "value": 25,
-            "effect": "Loss by fire — return to board your nearest Improvement tag"
-          },
-          {
-            "value": 30,
-            "effect": "A judgment against you — pay $200 to next player on your left"
-          }
-        ],
-        "notes": "Faces may be replaced by gains/losses at players' pleasure. Cube runs 5 to 30, increasing 5 per face."
-      },
-      "spaceRules": {
-        "landInUse": "Pay land rent to owner. If owner, take rent from board. If For Sale (card still on board), highest bidder takes card. Player landing has first option at highest bid.",
-        "localPublicUtility": "Pay $50 to owner. If owner, take $50 from board. Monopoly (own all 3): rates raised to $100 each.",
-        "railroad": "Pay $100 fare to owner (corner spaces). If owner, take from board. Monopoly (own all 3): fare = $200 each. After paying, may jump 8 spaces forward or backward.",
-        "realEstate": "Player may sell to the board any/all Idle Land cards they hold ($200 each, Gold Mine $500). Or may buy Idle Land from board ($100 each) — draw blindly if Gold Mine among them. Cannot buy and sell same turn.",
-        "taxes": {
-          "personalProperty": "$10 on every $100 cash held (under $100 exempt)",
-          "landTaxes": "$10 on every Land card (green or yellow) held",
-          "improvementTaxes": "$25 on every Improvement tag + every Railroad card (orange) + every Public Utility card in possession"
-        },
-        "lordBlueblood": "No Trespassing. Go to Jail.",
-        "jail": "Pay $50 fine and throw 6 or more to leave. Until then, remain.",
-        "laSwelleHotel": "Pay $25 if possessing $2000+ in cash. If under $2000, throw dice again and move backward.",
-        "wages": "Collect $400 from board. If reaching this space by exact count, receive $500 instead."
-      },
-      "propertyRules": {
-        "noTrespassingSigns": "Player may place on any green (Land In Use) space they own, sending any other player who lands there to Jail. When 4+ No Trespassing signs on one side of board, land rent on that whole side is doubled.",
-        "improvements": "Buy from board at $300 each, place on any owned green space. Collect $100 rent per Improvement in addition to land rent. Once placed, cannot be removed except by fire (Chance cube 25) — changes colour with ownership.",
-        "buying": "All cards may be bought, sold, or traded between players at any time during a player's turn. Preferably done in regular turn order.",
-        "idleLand": "Yellow cards — no corresponding board space. Held for speculation. Sold at Real Estate offices for $200 each (Gold Mine $500)."
-      },
-      "scoring": {
-        "endCondition": "First player to accumulate $3000 in cash wins. Limit may be raised if players agree.",
-        "incomeStreams": "Land rent, improvements rent, railroad fares, utility fees, wages ($400/$500), Idle Land sales, Chance cube gains."
-      },
       "innerSpaces": [
         {
           "name": "For Sale / Land in Use",

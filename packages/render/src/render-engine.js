@@ -10,7 +10,7 @@ import { fileLabel } from '../../core/index.js'
  */
 
 import { produceLayout, buildCrossMap, pieceImageKey, pieceImageKeys, symbolToPiece, drawsAsStandIn } from '../../schema/index.js'
-import { parseRankRuns, readPosition, readTokenPositions, isTokenPositions } from '../../core/index.js'
+import { parseRankRuns, readPosition, readTokenPositions, isTokenPositions, readTrackHoldings } from '../../core/index.js'
 import { renderGridLayout, renderAnnularLayout } from '../../topologies/grid/index.js'
 import { renderGraphLayout } from '../../topologies/graph/index.js'
 import { renderPitLayout } from '../../topologies/pit/index.js'
@@ -434,6 +434,7 @@ export function renderFromEngine(resolved, opts = {}) {
     // per point; a track game with one token per player writes `pos-22:p0`.
     if (isTokenPositions(resolved.setup)) {
       render._tokens = readTokenPositions(resolved.setup).map(({ square, seat }) => ({ square, seat }))
+      render._holdings = readTrackHoldings(resolved.setup).map(({ square, seat, count }) => ({ square, seat, count }))
     } else {
       render._parsedSetup = parseTrackSetup(resolved.setup)
     }

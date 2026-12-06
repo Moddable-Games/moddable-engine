@@ -174,9 +174,11 @@ function boardOnlyToSetup(slice, topo = {}, vocabulary = {}, opts = {}) {
   // A track game keeps its players on the track, not in cells: landlords holds
   // forty nulls in `board` from start to finish and its tokens in `positions`.
   // Serialising the board gave an empty string, so the renderer was handed a
-  // board with nobody on it and drew exactly that.
+  // board with nobody on it and drew exactly that. A plugin whose players
+  // own things on squares (houses) lists them with `trackHoldings(slice)`.
   if (topo.type === 'track' && Array.isArray(slice?.positions)) {
-    return writeTokenPositions(slice.positions)
+    const holdings = typeof opts.plugin?.trackHoldings === 'function' ? opts.plugin.trackHoldings(slice) : []
+    return writeTokenPositions(slice.positions, holdings || [])
   }
 
   // A track that stacks checkers keeps a count on each point, keyed `point-N`,
