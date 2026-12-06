@@ -53,14 +53,14 @@
       ],
       "deterministic": "minimax searches a node budget per level, MCTS its iteration count at expert; each record seeded from its id",
       "byDifficulty": {
-        "beginner": 1262,
-        "hard": 160,
+        "beginner": 1244,
+        "hard": 157,
         "medium": 221,
-        "unsolved": 97,
+        "unsolved": 101,
         "easy": 82,
-        "expert": 27
+        "expert": 26
       },
-      "disagreements": 116
+      "disagreements": 114
     },
     "unsolvedByEngine": [
       "lichess_00SMl",
@@ -117,8 +117,13 @@
       "lichess_05Jwg",
       "lichess_06fTc",
       "giveaway_gen_2",
+      "kriegspiel_gen_1",
+      "kriegspiel_gen_2",
+      "kriegspiel_gen_3",
       "go_9x9_best_1",
       "go_phantomGo_best_1",
+      "go_phantomGo_best_2",
+      "go_phantomGo_best_3",
       "go_rengo_best_3",
       "go_toroidalGo_best_2",
       "mancala_pallanguzhi_best_3",
@@ -60620,24 +60625,16 @@
       "shape": "win",
       "ai": {
         "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 265
+          "solves": [],
+          "nodes": null
         },
         "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
+          "solves": [],
+          "nodes": null
         },
         "disagree": false
       },
-      "difficulty": "beginner"
+      "difficulty": "unsolved"
     },
     {
       "id": "kriegspiel_gen_2",
@@ -60668,24 +60665,16 @@
       "shape": "win",
       "ai": {
         "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 93
+          "solves": [],
+          "nodes": null
         },
         "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
+          "solves": [],
+          "nodes": null
         },
         "disagree": false
       },
-      "difficulty": "beginner"
+      "difficulty": "unsolved"
     },
     {
       "id": "kriegspiel_gen_3",
@@ -60716,24 +60705,16 @@
       "shape": "win",
       "ai": {
         "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 80
+          "solves": [],
+          "nodes": null
         },
         "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
+          "solves": [],
+          "nodes": null
         },
         "disagree": false
       },
-      "difficulty": "beginner"
+      "difficulty": "unsolved"
     },
     {
       "id": "losAlamos_gen_1",
@@ -66845,11 +66826,8 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [
-            "hard",
-            "expert"
-          ],
-          "nodes": 36403
+          "solves": [],
+          "nodes": null
         },
         "mcts": {
           "solves": [],
@@ -66857,7 +66835,7 @@
         },
         "disagree": true
       },
-      "difficulty": "hard"
+      "difficulty": "unsolved"
     },
     {
       "id": "go_phantomGo_best_3",
@@ -66887,14 +66865,8 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 483
+          "solves": [],
+          "nodes": null
         },
         "mcts": {
           "solves": [],
@@ -66902,7 +66874,7 @@
         },
         "disagree": true
       },
-      "difficulty": "beginner"
+      "difficulty": "unsolved"
     },
     {
       "id": "go_rengo_best_1",
