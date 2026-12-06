@@ -105,13 +105,62 @@ export function createAI(family, variant, opts = {}) {
           ...opts.searchOpts,
         })
 
+  // A game in which a seat tries moves on its own board and a referee rules
+  // (Phantom Go, Kriegspiel, Dark Chess, Fog of War). The search is handed a
+  // belief built from the seat's view alone, never the master board, and the
+  // AI then tries its moves in the order it prefers them; the first the
+  // referee allows is played, as it would be for a person (engine#225).
+  const triesGame = plugin && typeof plugin.legalMovesForSeat === 'function' && typeof plugin.matchMove === 'function'
+
+  function beliefOf(slice, seat) {
+    if (typeof plugin.beliefForSeat === 'function') return plugin.beliefForSeat(slice, seat)
+    return plugin.projectForSeat ? plugin.projectForSeat(slice, seat) : slice
+  }
+
+  // The seat's tries, best first: the search's choice, then the others by how
+  // the position looks after each on the seat's belief. Nothing here reads the
+  // master board.
+  function triesFor(slice, seat) {
+    const belief = beliefOf(slice, seat)
+    const tries = plugin.legalMovesForSeat(slice, seat, { __players: { currentIndex: seat } }) || []
+    if (!tries.length) return []
+    let best = null
+    try { best = engine.search(belief, seat) } catch { best = null }
+    const beliefMoves = simulator.getLegalMoves(belief, seat) || []
+    const scored = tries.map((tried, order) => {
+      const asBelieved = plugin.matchMove(tried, beliefMoves)
+      let score = -Infinity
+      if (asBelieved) {
+        try { score = simulator.evaluatePosition(simulator.applyMove(belief, asBelieved, seat).state, seat) } catch { score = -Infinity }
+      }
+      const first = best && plugin.matchMove(tried, [best]) ? 1 : 0
+      return { tried, first, score, order }
+    })
+    scored.sort((a, b) => (b.first - a.first) || (b.score - a.score) || (a.order - b.order))
+    return scored.map(entry => entry.tried)
+  }
+
+  function pickByTrying(slice, seat) {
+    // The referee's list: consulted one try at a time, to rule on it.
+    const legal = simulator.getLegalMoves(slice, seat)
+    for (const tried of triesFor(slice, seat)) {
+      const allowed = plugin.matchMove(tried, legal)
+      if (allowed) return allowed
+    }
+    return null
+  }
+
   return {
     search: policy ? 'policy' : (useMcts ? 'mcts' : 'minimax'),
     difficulty,
     simulator,
     pickMove(sliceState, playerIndex) {
+      if (triesGame) return pickByTrying(sliceState, playerIndex)
       return engine.search(sliceState, playerIndex)
     },
+    // The order this seat would try its moves in, worked out from its own
+    // view. Only for a game of tries; null otherwise.
+    triesFor: triesGame ? (sliceState, playerIndex) => triesFor(sliceState, playerIndex) : null,
     // Forget what earlier searches learned, so the next is searched as if first.
     clear() {
       engine.clearTT?.()

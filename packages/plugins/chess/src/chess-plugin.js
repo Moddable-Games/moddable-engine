@@ -3799,6 +3799,47 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return [...seen.values()]
   }
 
+  // A whole position the seat's AI may search, built from nothing but what the
+  // seat can see and what every player knows: the opening position
+  // (engine#225). A piece the seat sees stands where it is seen. Each of the
+  // opponent's pieces it cannot see is assumed to stand on its opening square,
+  // unless that square is in view, or one of the seat's own pieces is on it,
+  // or a piece of that kind is already accounted for by one in view. Searching
+  // the master board instead was an opponent that could see through the fog.
+  function beliefForSeat(slice, seat) {
+    const view = projectForSeat(slice, seat)
+    const board = Array.isArray(view.board) ? view.board.slice() : { ...view.board }
+    const hidden = new Set(view.hidden || [])
+    const inView = new Map()
+    for (const pos of allPositions()) {
+      const cell = getCell(board, pos)
+      if (!cell || cell.owner === seat) continue
+      const kind = `${cell.owner}:${cell.type}`
+      inView.set(kind, (inView.get(kind) || 0) + 1)
+    }
+    const opponents = new Set()
+    for (const pos of allPositions()) {
+      const piece = originBoard ? getCell(originBoard, pos) : null
+      if (!piece || piece.owner === seat) continue
+      opponents.add(piece.owner)
+      if (!hidden.has(pos) || getCell(board, pos)) continue
+      const kind = `${piece.owner}:${piece.type}`
+      if ((inView.get(kind) || 0) > 0) { inView.set(kind, inView.get(kind) - 1); continue }
+      board[pos] = { ...piece }
+    }
+    // A King the seat cannot place on its opening square still stands
+    // somewhere it cannot see: a game without one is not chess to search.
+    for (const owner of opponents) {
+      const royal = royalTypeFor(owner)
+      if (allPositions().some(pos => getCell(board, pos)?.type === royal && getCell(board, pos)?.owner === owner)) continue
+      const spot = [...hidden].find(pos => !getCell(board, pos))
+      if (spot !== undefined) board[spot] = { type: royal, owner }
+    }
+    const castlingRights = { ...(view.castlingRights || {}) }
+    for (const owner of opponents) castlingRights[owner] = { king: false, queen: false }
+    return { ...view, board, castlingRights, halfmoveClock: 0, hidden: undefined }
+  }
+
   // A move as a seat tries it: which piece, where to, and what it becomes.
   // What it would capture is the referee's to say.
   function triedAs(m) {
@@ -4279,6 +4320,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     projectForSeat: config.visibility ? projectForSeat : undefined,
     legalMovesForSeat: config.visibility ? legalMovesForSeat : undefined,
     matchMove: config.visibility ? matchMove : undefined,
+    beliefForSeat: config.visibility ? beliefForSeat : undefined,
     positionKey,
     isInCheck,
     searchMakeMove,

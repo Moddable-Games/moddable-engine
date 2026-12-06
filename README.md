@@ -180,6 +180,7 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 - In Kriegspiel, Dark Chess and Fog of War a player is no longer shown the opponent's castling rights, an en-passant square from a Pawn they cannot see, or the halfmove clock. The opponent's moves show as "?" in the move list
 - An embedded game that hides something sends the host page the viewing player's view, not the whole game
 - On a hex chess board, working out the legal moves no longer leaves empty-cell markers behind in the position
+- The AI in Phantom Go, Kriegspiel, Dark Chess and Fog of War no longer sees through the fog. It searches a position built from what its own side can see, assuming the opponent's unseen pieces are still on their opening squares, and tries its moves in order of preference until the referee allows one, as a person would
 
 #### 2026-12-05
 - The Landlord's Game plays under the 1906 Economic Game Company rules: green cards dealt and bought, auctions in which the lander has the first option, houses with section rents and the Tax Table, railroad monopolies and the Municipal Cinch, Speculation with its Broker, Luxury, the red Chance pack, Jail counted from Shelter, the official pass, the Poor House, and the end at a fifth wages
