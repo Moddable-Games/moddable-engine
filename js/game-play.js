@@ -363,8 +363,12 @@ export function createPlaySession(options = {}) {
         if (boardSnapshot) boardSnapshot._legalMoves = ctrl ? ctrl.getLegalMoves() : null
       },
       onMove: (move, player) => {
-        const notation = moveToNotation(move, player)
-        moveHistory.push({ move, player, notation })
+        // A game that hides moves says what the viewing seat is told of this
+        // one (engine#224): Phantom Go's referee announces a capture but never
+        // the point played.
+        const told = toldOfMove(move)
+        const notation = told ? told.notation : moveToNotation(move, player)
+        moveHistory.push({ move, player, notation, seen: told ? told.seen : true })
         const isCapture = move.capture || (move.captures && move.captures.length > 0) || move.enPassant || move.pulled !== undefined
         if (isCapture && boardSnapshot) {
           detectCaptures(move, player, boardSnapshot)
@@ -865,7 +869,9 @@ export function createPlaySession(options = {}) {
       }
       const overlay = createOverlay()
 
-      if (lastMove) {
+      // A move the viewing seat was not shown is not marked either.
+      const unseen = moveHistory.length > 0 && moveHistory[moveHistory.length - 1].seen === false
+      if (lastMove && !unseen) {
         if (lastMove.from !== null && lastMove.from !== undefined) paintHighlight(overlay, cells.bbox(lastMove.from, container), boardTheme.lastMove)
         if (lastMove.to !== null && lastMove.to !== undefined) paintHighlight(overlay, cells.bbox(lastMove.to, container), boardTheme.lastMove)
       }
@@ -1395,6 +1401,18 @@ export function createPlaySession(options = {}) {
       console.warn(`[play] describeMove failed for ${family}:`, err)
       return null
     }
+  }
+
+  // `{ notation, seen }` when the plugin limits what the viewing seat learns
+  // of a move, or null when the seat sees it whole.
+  function toldOfMove(move) {
+    let plugin = null
+    try { plugin = pluginFor() } catch { return null }
+    if (!plugin || typeof plugin.describeMoveForSeat !== 'function') return null
+    const told = plugin.describeMoveForSeat(move, sliceSnapshot, game.getState().slice, fogViewSide)
+    if (!told) return null
+    const named = (told.cells || []).map(cell => cells.toId(cell) || String(cell))
+    return { notation: [told.text, ...named].filter(Boolean).join(' '), seen: told.seen !== false }
   }
 
   function moveToNotation(move, playerName) {

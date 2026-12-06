@@ -116,3 +116,59 @@ describe('ordinary Go is untouched', () => {
     expect(g.viewForSeat(0).go.board).toEqual(truth(g).board)
   })
 })
+
+// engine#224: the board hid the opponent's stones, but the last point played
+// and the earlier master boards rode along in the view, and the move list
+// named every point.
+describe('what a seat is told of the opponent\'s moves', () => {
+  const pluginOf = g => g.raw.registry.getPlugins().find(p => p.sliceName === 'go')
+
+  it('the view names the last point played only when it was the viewer\'s own', () => {
+    const g = game()
+    playOn(g, 5)
+    const lastBy = ['black', 'white'].indexOf(truth(g).board[truth(g).lastPlaced])
+    expect(g.viewForSeat(lastBy).go.lastPlaced).toBe(truth(g).lastPlaced)
+    expect(g.viewForSeat(1 - lastBy).go.lastPlaced).toBeNull()
+  })
+
+  it('the view carries no earlier master boards', () => {
+    const g = game()
+    playOn(g, 8)
+    for (const seat of [0, 1]) expect(g.viewForSeat(seat).go.previousStates).toBeUndefined()
+  })
+
+  it('a seat sees its own move, and of the opponent\'s only that one was made', () => {
+    const g = game()
+    const prev = truth(g)
+    const move = g.getLegalMoves().find(m => m.coord !== undefined)
+    g.applyMove(move)
+    const next = truth(g)
+    const plugin = pluginOf(g)
+    const mover = ['black', 'white'].indexOf(next.board[move.coord])
+    expect(plugin.describeMoveForSeat(move, prev, next, mover)).toBeNull()
+    expect(plugin.describeMoveForSeat(move, prev, next, 1 - mover)).toEqual({ seen: false, text: '?' })
+    expect(plugin.describeMoveForSeat({ pass: true }, prev, next, 1 - mover)).toBeNull()
+  })
+
+  it('an opponent\'s capture is told as the stones taken, and still not where he played', () => {
+    const g = game(9)
+    let prev = null
+    let move = null
+    for (let i = 0; i < 400; i++) {
+      const moves = g.getLegalMoves()
+      prev = truth(g)
+      move = moves[(i * 29 + 7) % moves.length]
+      g.applyMove(move)
+      if ((truth(g).announcements || []).length) break
+    }
+    const next = truth(g)
+    const [entry] = next.announcements
+    const told = pluginOf(g).describeMoveForSeat(move, prev, next, 1 - entry.by)
+    expect(told).toEqual({ seen: false, text: 'captures', cells: entry.stones })
+  })
+
+  it('ordinary Go declares nothing hidden about its moves', () => {
+    const g = createGameForVariant('go', 'standard', { rngSeed: 1 })
+    expect(pluginOf(g).describeMoveForSeat).toBeUndefined()
+  })
+})

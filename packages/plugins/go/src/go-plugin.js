@@ -455,7 +455,26 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
     const announcements = Array.isArray(slice.announcements)
       ? slice.announcements.filter(a => a.seats === 'all' || (Array.isArray(a.seats) && a.seats.includes(seat)))
       : slice.announcements
-    return { ...slice, board, announcements }
+    // The point last played is the opponent's secret when it was his, and the
+    // superko record is every earlier master board, stones and all (engine#224).
+    const lastPlaced = slice.lastPlaced !== null && slice.lastPlaced !== undefined && slice.board[slice.lastPlaced] === mine
+      ? slice.lastPlaced : null
+    return { ...slice, board, announcements, lastPlaced, previousStates: undefined }
+  }
+
+  // What a seat is told of a move (engine#224). A seat sees its own moves in
+  // full. Of the opponent's it hears what the referee says: "The referee
+  // announces passes to both players", and captures with the stones taken.
+  // `seen: false` says the point played is not known, so nothing marks it.
+  function describeMoveForSeat(move, prev, next, seat) {
+    if (!move || move.pass || move.coord === undefined || move.coord === null) return null
+    const mover = playerColours.indexOf(next?.board?.[move.coord])
+    if (mover === seat || mover < 0) return null
+    const before = Array.isArray(prev?.announcements) ? prev.announcements.length : 0
+    const heard = (Array.isArray(next?.announcements) ? next.announcements.slice(before) : [])
+      .filter(a => a.kind === 'capture' && (a.seats === 'all' || (Array.isArray(a.seats) && a.seats.includes(seat))))
+    const stones = heard.flatMap(a => a.stones || [])
+    return stones.length ? { seen: false, text: 'captures', cells: stones } : { seen: false, text: '?' }
   }
 
   // What the referee says, appended to the slice rather than emitted, because
@@ -513,6 +532,7 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
     // presence of this function as "this slice holds a secret", and ordinary
     // Go holds none.
     projectForSeat: hiddenSpec ? projectForSeat : undefined,
+    describeMoveForSeat: hiddenSpec ? describeMoveForSeat : undefined,
   }
 }
 

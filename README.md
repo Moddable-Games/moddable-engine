@@ -174,6 +174,7 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 - The Landlord's Game and Prosperity (1932) is playable for four: Improvement Signs placed at the start, auctions open to every player, Improvements and No Trespassing Signs, Idle Land at the Real Estate Offices, railroad rides, wages set by the throw that reaches the corner, and the change to Prosperity Rules by vote or when a player becomes the Big Landlord. Under Prosperity, land rent condemns and buys the utilities, and every player wins once the poorest holds $7,000
 - Houses and Improvements are drawn on the Landlord's Game board in their owner's colour, and are written into the position so a saved game keeps them
 - The 1932 board's left side is corrected to $75 land rent, read from the board photograph
+- Phantom Go no longer gives away where the opponent played: his moves show as "?" in the move list (or as the stones he captured, which the referee announces to both), his point is not highlighted, and the view sent to each seat carries neither his last point nor the earlier master boards
 
 #### 2026-12-05
 - The Landlord's Game plays under the 1906 Economic Game Company rules: green cards dealt and bought, auctions in which the lander has the first option, houses with section rents and the Tax Table, railroad monopolies and the Municipal Cinch, Speculation with its Broker, Luxury, the red Chance pack, Jail counted from Shelter, the official pass, the Poor House, and the end at a fifth wages
