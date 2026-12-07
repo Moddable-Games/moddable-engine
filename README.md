@@ -171,6 +171,7 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 ## Changelog
 
 #### 2026-12-07
+- Shogi boards drawn flipped are seen from the other side of the table: each piece is drawn with the other side's artwork for the same piece, so it points at its opponent and its writing sits as the set draws it for that side (upright on pentagon sets, turned with the piece on Kahu's). Sets drawn once and turned per seat, as four-player shogi's are, turn half round. Pieces with no direction only move
 - Hex, star, track, pit and point boards drawn flipped turn round the same way as grids: pieces move to their turned places and stay the right way up, instead of the whole drawing being rotated and every chess piece on a hex board standing on its head. Writing on a board keeps its slant and reads upright, and spaces round a track face the other side of the table
 - A grid drawn flipped turns round whole: squares, their ids, labels, highlights and walls move with the pieces, so a click or highlight on a flipped board lands on the square it names. Labels stay upright
 - A seat in a card, tile or dice game is no longer sent the deal's seed, from which it could rebuild every other hand and every roll to come

@@ -17,8 +17,9 @@ import '../src/bootstrap-plugins.js'
 import '../test-helpers/setup-rules-reader.js'
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { createGameForFamily } from '../src/play.js'
+import { createGameForFamily, resolveFromDisk } from '../src/play.js'
 import { renderStateAsSvg } from '../src/render-helper.js'
+import { attachPieceImages } from '../../render/src/render-engine.js'
 
 const MANIFEST = JSON.parse(readFileSync(join(process.cwd(), 'play', 'playability-manifest.json'), 'utf8'))
 const CONTENT = JSON.parse(readFileSync(join(process.cwd(), 'data', 'landlords-game-boards.json'), 'utf8'))
@@ -54,10 +55,17 @@ function measure(svg) {
     // A point drawn twice (a ring and its hit area) is one point.
     if (!squares.has(m[2])) squares.set(m[2], centre)
   }
-  const pieces = [...svg.matchAll(/<image[^>]*>/g)].map(m => ({
-    x: attr(m[0], 'x') + attr(m[0], 'width') / 2,
-    y: attr(m[0], 'y') + attr(m[0], 'height') / 2,
-  }))
+  // A piece's angle: its own turn, or the turn of the group just round it.
+  const pieces = [...svg.matchAll(/(?:<g transform="rotate\((-?[\d.]+)[^"]*"[^>]*>)?<image([^>]*)>/g)].map(m => {
+    const tag = m[0]
+    const own = tag.match(/<image[^>]* transform="rotate\((-?[\d.]+)/)
+    return {
+      x: attr(tag.slice(tag.indexOf('<image')), 'x') + attr(tag.slice(tag.indexOf('<image')), 'width') / 2,
+      y: attr(tag.slice(tag.indexOf('<image')), 'y') + attr(tag.slice(tag.indexOf('<image')), 'height') / 2,
+      angle: ((Number(m[1] || 0) + Number(own ? own[1] : 0)) % 360 + 360) % 360,
+      href: (tag.match(/<image[^>]* href="([^"]*)"/) || [])[1],
+    }
+  })
   return { squares, pieces }
 }
 
@@ -81,7 +89,7 @@ function checkVariant(family, variant) {
   if (measure(up).squares.size < 4) return null
   if (upBoards.length !== turnedBoards.length) return `${family}/${variant}: ${upBoards.length} boards drawn, ${turnedBoards.length} flipped`
   for (let i = 0; i < upBoards.length; i++) {
-    const wrong = turnedWrongly(measure(upBoards[i]), measure(turnedBoards[i]))
+    const wrong = turnedWrongly(measure(upBoards[i]), measure(turnedBoards[i]), directional(family, variant))
     if (wrong) return `${family}/${variant}${upBoards.length > 1 ? ` board ${i + 1}` : ''}: ${wrong}`
   }
   return 'ok'
@@ -108,7 +116,26 @@ function turnsWholesale(svg) {
 // board's own business (a grid turns about its squares, a hex board about the
 // middle of its drawing), so it is read off the first square and every other
 // square and piece must agree with it.
-function turnedWrongly(a, b) {
+// Pieces that show their owner by which way they point (shogi's) point the
+// other way on a flipped board. Where the set draws each side its own way,
+// a piece is drawn with the other side's artwork for the same piece, so the
+// writing sits as the set drew it for that side; otherwise it turns half
+// round. Null for pieces with no direction, which keep their angle and art.
+function directional(family, variant) {
+  const resolved = resolveFromDisk(family, variant)
+  if (!resolved?.pieces?.directional) return null
+  const images = attachPieceImages(resolved, GALLERY).images || {}
+  const other = new Map()
+  if (!resolved.pieceRotations) {
+    for (const [key, href] of Object.entries(images)) {
+      const pair = key[0] === 'w' ? images['b' + key.slice(1)] : null
+      if (pair) { other.set(href, pair); other.set(pair, href) }
+    }
+  }
+  return { other }
+}
+
+function turnedWrongly(a, b, pointsAtOwner) {
   const [firstId, first] = a.squares.entries().next().value
   const firstTurned = b.squares.get(firstId)
   if (!firstTurned) return `square ${firstId} missing when flipped`
@@ -120,11 +147,24 @@ function turnedWrongly(a, b) {
     if (!q || !near(q, turn(p))) wrong.push(id)
   }
   if (wrong.length) return `squares not turned with their ids: ${wrong.slice(0, 4).join(', ')}`
-  // Each piece where the half turn puts it, matched one to one.
+  // Each piece where the half turn puts it, matched one to one, and pointing
+  // the way it should: half round for a piece that points at its owner, as
+  // it was for any other.
   const unmatched = [...b.pieces]
-  for (const p of a.pieces.map(turn)) {
-    const i = unmatched.findIndex(q => near(p, q))
+  for (const p of a.pieces) {
+    const at = turn(p)
+    const i = unmatched.findIndex(q => near(at, q))
     if (i < 0) return 'pieces did not turn with the squares'
+    const q = unmatched[i]
+    const swaps = pointsAtOwner && pointsAtOwner.other.has(p.href)
+    const want = {
+      angle: pointsAtOwner && !swaps ? (p.angle + 180) % 360 : p.angle,
+      href: swaps ? pointsAtOwner.other.get(p.href) : p.href,
+    }
+    if (q.angle !== want.angle || q.href !== want.href) {
+      const name = (h) => String(h).split('/').pop()
+      return `${name(p.href)} at ${p.angle} degrees is drawn flipped as ${name(q.href)} at ${q.angle}, not ${name(want.href)} at ${want.angle}`
+    }
     unmatched.splice(i, 1)
   }
   if (unmatched.length) return 'pieces did not turn with the squares'

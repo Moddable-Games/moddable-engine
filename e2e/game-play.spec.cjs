@@ -238,12 +238,12 @@ test.describe('game-play surface — browser assertions', () => {
   // rotated at render time. `standard shogi emits zero rotations` in
   // `issue-regressions.test.js` is the unit test that records the decision.
   //
-  // This test was still asserting the old mechanism and had been failing ever
-  // since. It looked exactly like a broken board - and a shogi board where
-  // ownership does not show WOULD be unplayable - so it is rewritten to assert
-  // the property rather than deleted: both sides' glyphs are on the board, and
-  // flipping moves the pieces rather than turning them.
-  test('flip/shogi: both sides have their own glyphs, and flipping does not rotate them', async ({ page }) => {
+  // Both sides' glyphs are on the board. Flipped, the board is seen from the
+  // other side of the table, so every piece points the other way: Sente's
+  // pieces, now at the top, point down at Gote. Each is drawn with the other
+  // side's artwork for the same piece, which the set draws pointing that way
+  // with its writing as the set wants it. Nothing is rotated.
+  test('flip/shogi: both sides have their own glyphs, and flipping draws each piece with the other side\'s', async ({ page }) => {
     await page.goto(BASE + '/play/?family=shogi&variant=minishogi&opponent=human', { waitUntil: 'networkidle' })
     await page.waitForSelector('svg image', { timeout: 15000 })
 
@@ -266,11 +266,27 @@ test.describe('game-play surface — browser assertions', () => {
     await page.locator('button', { hasText: 'Flip' }).click()
     await page.waitForTimeout(300)
 
-    // Flipping turns the board round, so the same glyphs are in new places.
+    // The opening is symmetric, so seen from Gote's side the picture is the
+    // same; what changed is whose pieces they are. The square at the bottom
+    // left is now Gote's corner, on the far rank, and its king stands there.
     expect((await glyphs()).sort()).toEqual(before.slice().sort())
-    expect(await positions()).not.toEqual(beforePositions)
+    const corner = await page.locator('#game-play-root svg [data-sq]').evaluateAll(els => {
+      const boxes = els.map(e => ({ id: e.getAttribute('data-sq'), r: e.getBoundingClientRect() }))
+      const bottom = Math.max(...boxes.map(b => b.r.bottom))
+      const left = Math.min(...boxes.filter(b => b.r.bottom === bottom).map(b => b.r.left))
+      return boxes.find(b => b.r.bottom === bottom && b.r.left === left).id
+    })
+    expect(corner).toMatch(/5$/)
+    expect(beforePositions.length).toBe(before.length)
 
-    // And nothing is rotated, because nothing needs to be.
+    // The pieces at the bottom are now drawn with Sente's glyphs pointing up
+    // when they were Gote's, and the reverse, and none is rotated.
+    const bottomGlyphs = () => page.locator('#game-play-root svg image').evaluateAll(els => {
+      const ys = els.map(e => parseFloat(e.getAttribute('y')))
+      const max = Math.max(...ys)
+      return els.filter((e, i) => ys[i] === max).map(e => (e.getAttribute('href') || '').split('/').pop()[0])
+    })
+    expect(new Set(await bottomGlyphs())).toEqual(new Set(['0']))
     const rotated = await page.locator('#game-play-root svg [transform*="rotate"]').count()
     expect(rotated).toBe(0)
   })

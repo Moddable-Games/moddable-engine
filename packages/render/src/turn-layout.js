@@ -135,15 +135,15 @@ function turnTiltedText(attrs, c) {
 // keeps its angle: a half turn of the board and a turn about a point commute
 // once the point itself is moved. So the piece is moved, not turned over, as
 // every piece on the board is.
-function turnTransform(transform, c) {
+function turnTransform(transform, c, extra = 0) {
   const m = /^\s*rotate\(\s*(-?[\d.]+)(?:[\s,]+(-?[\d.]+)[\s,]+(-?[\d.]+))?\s*\)\s*$/.exec(transform)
   if (!m) throw new Error(`turnLayout: a transform "${transform}" cannot be turned point by point`)
   const px = m[2] === undefined ? 0 : Number(m[2])
   const py = m[3] === undefined ? 0 : Number(m[3])
-  return `rotate(${m[1]} ${turnX(px, c)} ${turnY(py, c)})`
+  return `rotate(${(Number(m[1]) + extra) % 360} ${turnX(px, c)} ${turnY(py, c)})`
 }
 
-function turnElement(el, c) {
+function turnElement(el, c, turnPieces = false) {
   if (!el || !el.tag) return el
   if (PLACELESS.has(el.tag)) return el
   const a = { ...el.attrs }
@@ -160,12 +160,20 @@ function turnElement(el, c) {
       a.transform = `translate(${turnX(Number(frame[1]), c)},${turnY(Number(frame[2]), c)}) rotate(${(Number(frame[3] || 0) + 180) % 360})`
       return { ...el, attrs: a }
     }
-    a.transform = turnTransform(a.transform, c)
+    // A piece turned for its seat: turned half round too when pieces point
+    // at their owner, since its owner now sits on the other side.
+    const holdsPiece = (el.children || []).some(child => child.tag === 'image')
+    a.transform = turnTransform(a.transform, c, turnPieces && holdsPiece ? 180 : 0)
   }
   const num = (v) => Number(v)
   if (el.tag === 'rect' || el.tag === 'image') {
     a.x = turnX(num(a.x || 0), c) - num(a.width || 0)
     a.y = turnY(num(a.y || 0), c) - num(a.height || 0)
+    // A piece standing on its own (no seat turn round it) that points at its
+    // owner turns half round about its own middle.
+    if (el.tag === 'image' && turnPieces && !el.inTurnedGroup) {
+      a.transform = `rotate(180 ${a.x + num(a.width || 0) / 2} ${a.y + num(a.height || 0) / 2})`
+    }
   } else if (el.tag === 'circle' || el.tag === 'ellipse') {
     a.cx = turnX(num(a.cx || 0), c)
     a.cy = turnY(num(a.cy || 0), c)
@@ -188,7 +196,11 @@ function turnElement(el, c) {
     throw new Error(`turnLayout: a ${el.tag} is not a shape a board draws`)
   }
   const turned = { ...el, attrs: a }
-  if (el.children) turned.children = el.children.map(child => turnElement(child, c))
+  if (el.children) {
+    const turnedGroup = !!el.attrs?.transform
+    turned.children = el.children.map(child => turnElement(turnedGroup ? { ...child, inTurnedGroup: true } : child, c, turnPieces))
+      .map(child => { if (child && child.inTurnedGroup) { const { inTurnedGroup, ...rest } = child; return rest } return child })
+  }
   return turned
 }
 
@@ -216,7 +228,7 @@ function turnLabel(el, c) {
  *
  * @returns {{ layout: object, centre: { x: number, y: number } }}
  */
-export function turnLayout(layout, { centre } = {}) {
+export function turnLayout(layout, { centre, turnPieces = false } = {}) {
   const cells = layout.cells || []
   // A board may say where it turns about; a grid turns about its cells.
   const fromCells = cells.length && cells.every(cell => Number.isFinite(cell.x) && Number.isFinite(cell.y)) ? cellsCentre(cells) : null
@@ -227,7 +239,7 @@ export function turnLayout(layout, { centre } = {}) {
     centre: c,
     layout: {
       ...layout,
-      elements: layout.elements.map(el => turnElement(el, c)),
+      elements: layout.elements.map(el => turnElement(el, c, turnPieces)),
       cells: cells.map(cell => (Number.isFinite(cell.x) && Number.isFinite(cell.y)
         ? { ...cell, x: turnX(cell.x, c), y: turnY(cell.y, c) }
         : cell)),

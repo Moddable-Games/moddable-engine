@@ -421,8 +421,17 @@ export function renderFromEngine(resolved, opts = {}) {
     }
   }
 
+  // Pieces that point at their owner (shogi's) are seen from the other side
+  // of the table on a flipped board, so each points the other way. A set
+  // that draws each side its own way is drawn with the other side's artwork
+  // for the same piece: the set decides how its writing sits for each side
+  // (turned with the piece, or upright on both), and a half turn would stand
+  // upright writing on its head. Pieces with no direction only move.
+  const directional = !!resolved.pieces?.directional
+  const otherSide = opts.flipped && directional && !resolved.pieceRotations ? otherSidesArt(opts.pieceImages) : null
+
   // Inject piece images for topologies that render pieces internally
-  const pieceImages = opts.pieceImages || {}
+  const pieceImages = otherSide || opts.pieceImages || {}
   if (Object.keys(pieceImages).length > 0) render._pieceImages = pieceImages
 
   // Parse setup for topologies that render it internally
@@ -503,9 +512,13 @@ export function renderFromEngine(resolved, opts = {}) {
   // of its drawing, as the rotation that used to do this did. Either way a
   // piece and any writing stay the right way up: a rotation of the whole
   // drawing stood every chess piece on a hex board on its head.
+  //
+  // Pieces that point at their owner and have no artwork for the other side
+  // (one drawing per piece, turned for each seat) turn half round instead.
+  const turnPieces = directional && !otherSide
   const turned = !flipped ? null
     : result.type === 'grid' ? turnLayout(drawn)
-      : turnLayout(drawn, { centre: { x: drawn.width / 2, y: drawn.height / 2 } })
+      : turnLayout(drawn, { centre: { x: drawn.width / 2, y: drawn.height / 2 }, turnPieces })
   const layout = turned ? turned.layout : drawn
 
   // Parse setup → position (grid/graph only; hex/pit/track handle internally)
@@ -552,11 +565,13 @@ export function renderFromEngine(resolved, opts = {}) {
     const colors = surface.colors || {}
     // On a flipped board the squares themselves were turned, so every piece
     // stands on its own square either way.
-    let effectiveRotations = flipped ? flipRotations(resolved.pieceRotations) : resolved.pieceRotations
-    if (flipped && !effectiveRotations && resolved.pieces?.directional) {
-      effectiveRotations = Object.fromEntries((resolved.players || ['white', 'black']).map(p => [p, 180]))
-    }
-    parts.push(`<g pointer-events="none">${renderPiecesFromCells(position, layout.cells, tileSize, { pieceImages, pieceSurfaceMap, pieceSurface, pieceBorders, pieceRotations: effectiveRotations, getOwner, pieceDefs: opts.pieceDefs, colors, vocabulary: resolved.vocabulary || {}, pieceScale: render.pieceScale, columnDepths: render._columnDepths, onStandIn: opts.onStandIn })}</g>`)
+    // Seat rotations turn with the board. Pieces that point at their owner,
+    // with no seat rotations and no other side's artwork, all turn half
+    // round whoever owns them: keyed by the seats' names, the turn was missed
+    // whenever a piece's owner was read as white or black.
+    const effectiveRotations = flipped ? flipRotations(resolved.pieceRotations) : resolved.pieceRotations
+    const turnAll = flipped && !effectiveRotations && turnPieces ? 180 : 0
+    parts.push(`<g pointer-events="none">${renderPiecesFromCells(position, layout.cells, tileSize, { pieceImages, pieceSurfaceMap, pieceSurface, pieceBorders, pieceRotations: effectiveRotations, turnAll, getOwner, pieceDefs: opts.pieceDefs, colors, vocabulary: resolved.vocabulary || {}, pieceScale: render.pieceScale, columnDepths: render._columnDepths, onStandIn: opts.onStandIn })}</g>`)
   } else if (position && Object.keys(position).length > 0) {
     parts.push(`<g pointer-events="none"></g>`)
   }
@@ -579,6 +594,27 @@ function ownVocabulary(resolved) {
 }
 
 // --- Flip support ---
+
+// The artwork map with each side's pieces drawn by the other side's artwork
+// for the same piece. The pairs are read off the renderer's own keys for the
+// first and second seat (`wP` and `bP`), and every key drawing either image
+// is swapped: a board also reaches the same images by its notation letters
+// (`P`, `p`), and swapping only the seat keys left those unchanged. Null
+// when the set has no pair, so a set drawn once and turned per seat is
+// turned instead.
+function otherSidesArt(images) {
+  if (!images) return null
+  const other = new Map()
+  for (const [key, image] of Object.entries(images)) {
+    if (key[0] !== 'w') continue
+    const pair = images['b' + key.slice(1)]
+    if (!pair || pair === image) continue
+    other.set(image, pair)
+    other.set(pair, image)
+  }
+  if (!other.size) return null
+  return Object.fromEntries(Object.entries(images).map(([key, image]) => [key, other.get(image) ?? image]))
+}
 
 function flipRotations(rotations) {
   if (!rotations) return null
@@ -686,7 +722,7 @@ function renderPiecesFromCells(position, cells, tileSize, opts) {
       // rotation on the board was lost.
       const rotSource = piece.symbol ?? piece.type
       const ownerForRot = opts.getOwner ? opts.getOwner(rotSource) : fallbackOwner(rotSource)
-      const rot = rotations ? (rotations[ownerForRot] || 0) : 0
+      const rot = ((rotations ? (rotations[ownerForRot] || 0) : 0) + (opts.turnAll || 0)) % 360
       if (hasSurface) {
         const surface = opts.pieceSurface?.owners?.[ownerForRot]
         const ownerColors = surface || { fill: opts.pieceBorders?.[ownerForRot] || '#888', stroke: 'rgba(0,0,0,0.3)' }
