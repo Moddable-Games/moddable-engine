@@ -171,6 +171,7 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 ## Changelog
 
 #### 2026-12-07
+- A grid drawn flipped turns round whole: squares, their ids, labels, highlights and walls move with the pieces, so a click or highlight on a flipped board lands on the square it names. Labels stay upright
 - A seat in a card, tile or dice game is no longer sent the deal's seed, from which it could rebuild every other hand and every roll to come
 - A seat's move log in a card game shows the cards others play face up (tricks, discards, melds, dominoes), and a seat is told the cards passed to it once they arrive
 

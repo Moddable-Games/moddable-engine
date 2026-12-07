@@ -47,7 +47,7 @@ global.document = {
 const { bindBoardInteraction } = await import('../play-interaction.js')
 
 describe('play-interaction', () => {
-  const cells = createCellAddressing({ rows: 8, cols: 8, idStyle: 'algebraic', flipped: false })
+  const cells = createCellAddressing({ rows: 8, cols: 8, idStyle: 'algebraic' })
 
   it('delegated click resolves to correct index', () => {
     const container = mockContainer(['a8', 'b8', 'h1'])
@@ -86,18 +86,5 @@ describe('play-interaction', () => {
     expect(container.onclick).not.toBeNull()
     dispose()
     expect(container.onclick).toBeNull()
-  })
-
-  it('respects flipped addressing', () => {
-    const flippedCells = createCellAddressing({ rows: 8, cols: 8, idStyle: 'algebraic', flipped: true })
-    const container = mockContainer(['h1'])
-    let clicked = null
-    bindBoardInteraction(container, flippedCells, {
-      onCellClick: (idx) => { clicked = idx },
-      hover: false,
-    })
-
-    simulateClick(container, container._elements[0])
-    expect(clicked).toBe(0)
   })
 })

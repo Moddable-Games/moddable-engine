@@ -150,6 +150,39 @@ test.describe('game-play surface — browser assertions', () => {
     }
   })
 
+  // engine#228: a flipped board is drawn turned round with its ids, so the
+  // square under a piece is the square the piece stands on. It used to move the
+  // pieces and leave the squares' ids, and the page mirrored every id back.
+  test('flip/chess: the squares turn with the pieces, and a click plays the square it lands on', async ({ page }) => {
+    const errors = []
+    page.on('pageerror', e => errors.push(String(e)))
+    await page.goto(BASE + '/play/?family=chess&opponent=human', { waitUntil: 'networkidle' })
+    await page.waitForSelector('svg image', { timeout: 15000 })
+    await page.locator('button', { hasText: 'Flip' }).click()
+    await page.waitForTimeout(300)
+
+    const board = await page.locator('#game-play-root svg').first().boundingBox()
+    const e2 = await page.locator('[data-sq="e2"]').boundingBox()
+    // White's second rank is drawn at the top, seen from Black's side.
+    expect(e2.y + e2.height / 2).toBeLessThan(board.y + board.height / 2)
+
+    await page.locator('[data-sq="e2"]').click()
+    await page.waitForTimeout(150)
+    await page.locator('[data-sq="e4"]').click()
+    await page.waitForTimeout(400)
+
+    // The pawn now stands inside the square that says it is e4.
+    const e4 = await page.locator('[data-sq="e4"]').boundingBox()
+    const centres = await page.locator('#game-play-root svg image').evaluateAll(els => els.map(el => {
+      const r = el.getBoundingClientRect()
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+    }))
+    const onE4 = centres.filter(c => c.x > e4.x && c.x < e4.x + e4.width && c.y > e4.y && c.y < e4.y + e4.height)
+    expect(onE4.length).toBe(1)
+    await expect(page.locator('body')).toContainText('e4')
+    expect(errors).toEqual([])
+  })
+
   test('flip/go: stones remain visible and highlight matches stone position', async ({ page }) => {
     await page.goto(BASE + '/play/?family=go&variant=9x9&opponent=human', { waitUntil: 'networkidle' })
     await page.waitForSelector('[data-sq]', { timeout: 15000 })

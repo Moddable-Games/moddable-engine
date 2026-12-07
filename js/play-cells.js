@@ -12,7 +12,7 @@ import { fileNames, intersectionLabel, intersectionIndex, splitCellId } from '..
  * Cell addressing for grid-based topologies (chess, go, draughts, etc.)
  * Converts between integer board indices and algebraic notation (e.g. "a1", "e4").
  */
-export function createCellAddressing({ rows, cols, idStyle, flipped = false, layers = 1 }) {
+export function createCellAddressing({ rows, cols, idStyle, layers = 1 }) {
   if (!rows || !cols) {
     throw new Error(
       `createCellAddressing requires rows and cols for grid mode. ` +
@@ -32,26 +32,16 @@ export function createCellAddressing({ rows, cols, idStyle, flipped = false, lay
   // the first.
   const plane = rows * cols
 
-  function visualIndex(logicalIdx) {
-    if (!flipped) return logicalIdx
-    const r = Math.floor(logicalIdx / cols)
-    const c = logicalIdx % cols
-    return (rows - 1 - r) * cols + (cols - 1 - c)
-  }
-
-  function logicalFromVisual(visualIdx) {
-    if (!flipped) return visualIdx
-    const r = Math.floor(visualIdx / cols)
-    const c = visualIdx % cols
-    return (rows - 1 - r) * cols + (cols - 1 - c)
-  }
+  // A flipped board is drawn turned round, squares and ids together
+  // (engine#228), so a square's id is its own whichever way up the board is
+  // drawn. This used to mirror every id to make up for a renderer that turned
+  // only the pieces.
 
   function toId(logicalIdx) {
     const layer = layers > 1 ? Math.floor(logicalIdx / plane) : 0
     const withinPlane = layers > 1 ? logicalIdx % plane : logicalIdx
-    const vi = visualIndex(withinPlane)
-    const r = Math.floor(vi / cols)
-    const c = vi % cols
+    const r = Math.floor(withinPlane / cols)
+    const c = withinPlane % cols
     if (c < 0 || c >= cols || r < 0 || r >= rows) return null
     const base = `${toFile(c)}${rows - r}`
     return layer > 0 ? `${base}-${layer + 1}` : base
@@ -68,8 +58,7 @@ export function createCellAddressing({ rows, cols, idStyle, flipped = false, lay
     const r = rows - parts.rank
     if (r < 0 || r >= rows) return -1
     if (layer < 0 || layer >= layers) return -1
-    const vi = r * cols + c
-    return layer * plane + logicalFromVisual(vi)
+    return layer * plane + r * cols + c
   }
 
   function find(logicalIdx, container) {
@@ -109,10 +98,6 @@ export function createCellAddressing({ rows, cols, idStyle, flipped = false, lay
     return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }
   }
 
-  function setFlipped(f) {
-    flipped = f
-  }
-
   return {
     mode: 'grid',
     toId,
@@ -120,8 +105,6 @@ export function createCellAddressing({ rows, cols, idStyle, flipped = false, lay
     find,
     bbox,
     centre,
-    setFlipped,
-    get flipped() { return flipped },
   }
 }
 
@@ -131,7 +114,7 @@ export function createCellAddressing({ rows, cols, idStyle, flipped = false, lay
  * matching the keys used by plugin moves (e.g. "0,1" for hex axial coordinates).
  * No coordinate computation; just direct DOM lookup by key.
  */
-export function createDirectAddressing({ flipped = false } = {}) {
+export function createDirectAddressing() {
 
   // In direct mode, the "id" IS the key (e.g. "0,1" for hex)
   function toId(key) {
@@ -160,10 +143,6 @@ export function createDirectAddressing({ flipped = false } = {}) {
     return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }
   }
 
-  function setFlipped(f) {
-    flipped = f
-  }
-
   return {
     mode: 'direct',
     toId,
@@ -171,7 +150,5 @@ export function createDirectAddressing({ flipped = false } = {}) {
     find,
     bbox,
     centre,
-    setFlipped,
-    get flipped() { return flipped },
   }
 }

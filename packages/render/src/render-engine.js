@@ -20,6 +20,7 @@ import { renderTableauLayout } from './render-tableau.js'
 import { createTrisectionTopology, trisectionSize, renderTrisectionLayout } from '../../topologies/trisection/index.js'
 import { createTriangularTopology, renderTriangularLayout } from '../../topologies/triangular/index.js'
 import { elementsToFragment, elementToSvg, withHighlights } from './serialize-layout.js'
+import { turnLayout } from './turn-layout.js'
 import { renderSurfaceSVG } from './piece-surface.js'
 import { OWNER_PREFIXES, getOwnerFromPrefix } from './recolour.js'
 
@@ -491,11 +492,16 @@ export function renderFromEngine(resolved, opts = {}) {
   // declaration knows how many, and without it the second board is simply
   // absent - which is what left Alice Chess playing a game half of which could
   // not be seen.
-  const layout = result.type === 'grid'
+  const drawn = result.type === 'grid'
     ? renderFn(topo.rows || 8, topo.cols || 8,
         topo.layers > 1 ? { ...result.config, layers: topo.layers } : result.config)
     : renderFn(result.config)
-  if (!layout) return null
+  if (!drawn) return null
+  // A flipped grid is turned round whole, squares and ids and labels together,
+  // and its pieces then stand on their own squares (engine#228). Other boards
+  // are turned by a transform below.
+  const turned = flipped && result.type === 'grid' ? turnLayout(drawn) : null
+  const layout = turned ? turned.layout : drawn
 
   // Parse setup → position (grid/graph only; hex/pit/track handle internally)
   const position = parsePosition(resolved, topo)
@@ -532,21 +538,23 @@ export function renderFromEngine(resolved, opts = {}) {
   if (render.overlays && render.overlays.length > 0) {
     const tileSize = render.cellSize || 40
     const ctx = { rows: topo.rows || 8, tileSize, ox: 0, oy: 0 }
+    // Lines along the squares, turned about the same centre as the squares.
+    const centre = turned?.centre
+    if (centre) parts.push(`<g transform="rotate(180 ${centre.x} ${centre.y})">`)
     parts.push(renderOverlays(render.overlays, ctx))
+    if (centre) parts.push('</g>')
   }
 
   if (topo.type === 'grid' && position && Object.keys(position).length > 0 && layout.cells) {
     const tileSize = render.cellSize || 40
     const colors = surface.colors || {}
-    const posAlpha = (resolved.render || {}).positionAlphabet || null
-    const displayPosition = flipped
-      ? flipPosition(position, topo.rows || 8, topo.cols || 8, posAlpha)
-      : position
+    // On a flipped board the squares themselves were turned, so every piece
+    // stands on its own square either way.
     let effectiveRotations = flipped ? flipRotations(resolved.pieceRotations) : resolved.pieceRotations
     if (flipped && !effectiveRotations && resolved.pieces?.directional) {
       effectiveRotations = Object.fromEntries((resolved.players || ['white', 'black']).map(p => [p, 180]))
     }
-    parts.push(`<g pointer-events="none">${renderPiecesFromCells(displayPosition, layout.cells, tileSize, { pieceImages, pieceSurfaceMap, pieceSurface, pieceBorders, pieceRotations: effectiveRotations, getOwner, pieceDefs: opts.pieceDefs, colors, vocabulary: resolved.vocabulary || {}, pieceScale: render.pieceScale, columnDepths: render._columnDepths, cols: topo.cols, flipped, rows: topo.rows, onStandIn: opts.onStandIn })}</g>`)
+    parts.push(`<g pointer-events="none">${renderPiecesFromCells(position, layout.cells, tileSize, { pieceImages, pieceSurfaceMap, pieceSurface, pieceBorders, pieceRotations: effectiveRotations, getOwner, pieceDefs: opts.pieceDefs, colors, vocabulary: resolved.vocabulary || {}, pieceScale: render.pieceScale, columnDepths: render._columnDepths, onStandIn: opts.onStandIn })}</g>`)
   } else if (position && Object.keys(position).length > 0) {
     parts.push(`<g pointer-events="none"></g>`)
   }
@@ -571,22 +579,6 @@ function ownVocabulary(resolved) {
 }
 
 // --- Flip support ---
-
-function flipPosition(position, rows, cols, alpha) {
-  const flipped = {}
-  for (const [alg, piece] of Object.entries(position)) {
-    const fileChar = alg[0]
-    const file = alpha ? alpha.indexOf(fileChar) : (fileChar.charCodeAt(0) - 97)
-    if (file < 0) continue
-    const rank = parseInt(alg.slice(1), 10)
-    const newFile = cols - 1 - file
-    const newRank = rows + 1 - rank
-    const newFileChar = alpha ? alpha[newFile] : fileLabel(newFile)
-    if (!newFileChar) continue
-    flipped[`${newFileChar}${newRank}`] = piece
-  }
-  return flipped
-}
 
 function flipRotations(rotations) {
   if (!rotations) return null
