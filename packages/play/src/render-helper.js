@@ -8,7 +8,7 @@
 // to the variant's own setup notation and drawn by renderFromEngine; a table of
 // cards, tiles or dice is projected for a seat and drawn by renderTableState.
 
-import { renderFromEngine, attachPieceImages, renderTableState, serializeLayout } from '../../render/index.js'
+import { renderFromEngine, attachPieceImages, renderTableState, serializeLayout, recolourPieceSet } from '../../render/index.js'
 import { fileNames, intersectionLabel } from '../../core/index.js'
 import { getDeckConfig } from '../../component-deck/index.js'
 import { createGameForFamily, resolveFromDisk } from './play.js'
@@ -31,6 +31,9 @@ import { boardToSetup } from './serialise.js'
  * @param {number} [opts.seat]        whose view of a card table (default 0)
  * @param {Array}  [opts.highlights]  cell ids, or { key, color }; a grid also takes indices
  * @param {boolean} [opts.flipped]
+ * @param {object} [opts.pieceImages]  artwork laid over the set's, by piece id:
+ *                                    what recolouredArtwork() returns, so each
+ *                                    army of a recoloured set has its colour
  */
 export function renderStateAsSvg(family, state, opts = {}) {
   const game = createGameForFamily(family, {
@@ -44,7 +47,10 @@ export function renderStateAsSvg(family, state, opts = {}) {
   const plugin = findFamilyPlugin(raw.registry.getPlugins(), family)
   const slice = raw.getState(familySliceKey(raw.registry.getPlugins(), family))
   const resolved = withContent(opts.resolved || resolveFromDisk(family, opts.variant || raw.definition?.slug), family, opts)
-  const images = artwork(resolved, opts)
+  const built = artwork(resolved, opts)
+  const images = opts.pieceImages
+    ? { ...built, images: { ...(built.images || {}), ...opts.pieceImages } }
+    : built
 
   if (typeof plugin?.projectForSeat === 'function' && plugin.deckType) {
     return renderTable(plugin, slice, raw.definition.players.names, resolved, images, opts)
@@ -64,6 +70,26 @@ export function renderStateAsSvg(family, state, opts = {}) {
   })
   if (!svg) throw new Error(`${family} has no board to draw`)
   return svg
+}
+
+/**
+ * Each army of the variant's piece set in its owner's colour, for
+ * renderStateAsSvg's `opts.pieceImages`. A set recoloured from one base art
+ * (four-player chess, Chaturaji, Djambi) draws every army in the base colour
+ * until this is passed. Null when the variant's set is not recoloured.
+ *
+ * Async because the base art is read: with fetch from `assetBase`
+ * ('https://engine.moddable.games/'), or from disk by a fetch of the caller's.
+ *
+ * @param {string} family
+ * @param {string} [variant]
+ * @param {{ gallery: object[], fetch?: Function, assetBase?: string, resolved?: object }} opts
+ */
+export async function recolouredArtwork(family, variant, opts = {}) {
+  const resolved = opts.resolved || resolveFromDisk(family, variant)
+  const setId = resolved?.pieces?.set
+  if (!setId || !opts.gallery) return null
+  return recolourPieceSet(setId, opts.gallery, opts.fetch || globalThis.fetch, { assetBase: opts.assetBase })
 }
 
 // A board read from a data file - the Landlord's Game's spaces - names the file

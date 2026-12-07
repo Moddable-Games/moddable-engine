@@ -15,11 +15,29 @@ export function recolourSvgText(svgText, matchColor, fillColor) {
 
 const recolourCache = {}
 
-export async function recolourPieceSet(pieceSetId, gallery, fetchFn = fetch) {
+/**
+ * A recolourable set's armies, each drawn in its owner's colour: the base
+ * set's art with `recolourMatch` swapped for the owner's fill, as data URIs
+ * keyed by the set's own piece ids (`rK`, `yQ`). Null for a set that is not
+ * recoloured.
+ *
+ * The base art is fetched relative to the page (`../pieces/sets/`) unless
+ * `assetBase` says where the engine's files are: a server draws from
+ * 'https://engine.moddable.games/', or from disk through its own fetchFn.
+ * Without this a server-side drawing showed every army in the base colour,
+ * four white armies on a four-player board.
+ *
+ * @param {string} pieceSetId
+ * @param {object[]} gallery   pieces/gallery-index.json
+ * @param {Function} [fetchFn] fetch, or anything answering { text() } for a URL
+ * @param {{ assetBase?: string }} [opts]
+ */
+export async function recolourPieceSet(pieceSetId, gallery, fetchFn = fetch, opts = {}) {
   const setDef = gallery?.find(s => s.id === pieceSetId)
   if (!setDef || !setDef.owners || !setDef.baseSet) return null
 
-  const basePath = `../pieces/sets/${setDef.baseSet}/`
+  const base = opts.assetBase ? (opts.assetBase.endsWith('/') ? opts.assetBase : opts.assetBase + '/') : '../'
+  const basePath = `${base}pieces/sets/${setDef.baseSet}/`
   const images = {}
   const owners = setDef.owners
   const matchColor = setDef.recolourMatch || '#fff'
@@ -30,14 +48,15 @@ export async function recolourPieceSet(pieceSetId, gallery, fetchFn = fetch) {
     const ownerColors = owners[ownerName]
     if (!ownerColors) continue
 
-    const cacheKey = `${setDef.baseSet}/${filename}:${ownerColors.fill}`
+    const cacheKey = `${basePath}${filename}:${matchColor}:${ownerColors.fill}`
     if (recolourCache[cacheKey]) {
       images[pieceId] = recolourCache[cacheKey]
       continue
     }
 
     fetches.push(
-      fetchFn(basePath + filename).then(r => r.text()).then(svg => {
+      // A fragment names the owner in the gallery, not a part of the file.
+      fetchFn(basePath + String(filename).split('#')[0]).then(r => r.text()).then(svg => {
         const tinted = recolourSvgText(svg, matchColor, ownerColors.fill)
         const dataUri = 'data:image/svg+xml,' + encodeURIComponent(tinted)
         recolourCache[cacheKey] = dataUri

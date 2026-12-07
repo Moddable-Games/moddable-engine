@@ -156,6 +156,15 @@ const svg = renderStateAsSvg('tafl', game.getState(), {
 })</code></pre>
   <p>A position is drawn the way the play page draws it: the variant's own board, surface and piece set. A board is written back to the variant's setup notation, and a table of cards, tiles or dice is drawn as it looks to one seat (<code>seat</code>, default 0), with that seat's hand face up and the others face down. Highlights name cells by the ids the board draws them with (<code>e4</code>, <code>point-6</code>, <code>n1</code>); a square grid also takes an index. A variant that names a piece set needs <code>gallery</code>, and the call throws without it rather than drawing a board with its pieces missing.</p>
   <p>A variant whose board is a data file names it under <code>content.source</code>, and the SDK leaves reading it to you so it runs in a browser as well as Node. The Landlord's Game is one: fetch <code>https://engine.moddable.games/data/landlords-game-boards.json</code> and pass it as <code>content</code>. Without it the call throws and names the file, where it used to draw an empty board.</p>
+  <p>Some piece sets draw every army from one base art in each owner's colour: four-handed chess, Chaturaji, the Vierschach games, Djambi, Yalta, four-player shogi. The colouring reads the base art, so it is a separate, async step. Pass its result as <code>pieceImages</code>, or every army is drawn in the base colour:</p>
+  <pre><code>import { recolouredArtwork } from '@moddable/engine/play'
+
+const pieceImages = await recolouredArtwork('chess', 'four-handed-chess', {
+  gallery,
+  assetBase: 'https://engine.moddable.games/',    // or a fetch of your own that reads from disk
+})
+const svg = renderStateAsSvg('chess', game.getState(), { variant: 'four-handed-chess', gallery, pieceImages })</code></pre>
+  <p><code>recolouredArtwork</code> returns <code>null</code> for a set that is not recoloured, and passing <code>null</code> is fine. With <code>flipped: true</code> the board is drawn from the other side of the table: squares, their ids, labels and highlights turn round together, and pieces stay the right way up. Shogi pieces, which point at their opponent, are drawn with the other side's artwork.</p>
   <h3 id="card-artwork">Card and tile artwork</h3>
   <pre><code>import { cardArtwork } from '@moddable/engine/play'
 import { createDeck } from '@moddable/engine/component-deck'
