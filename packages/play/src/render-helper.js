@@ -8,7 +8,7 @@
 // to the variant's own setup notation and drawn by renderFromEngine; a table of
 // cards, tiles or dice is projected for a seat and drawn by renderTableState.
 
-import { renderFromEngine, attachPieceImages, renderTableState, serializeLayout, recolourPieceSet } from '../../render/index.js'
+import { renderFromEngine, attachPieceImages, renderTableState, serializeLayout, recolourPieceSet, seatTurnFrom } from '../../render/index.js'
 import { fileNames, intersectionLabel } from '../../core/index.js'
 import { getDeckConfig } from '../../component-deck/index.js'
 import { createGameForFamily, resolveFromDisk } from './play.js'
@@ -30,7 +30,10 @@ import { boardToSetup } from './serialise.js'
  *                                    'https://engine.moddable.games/'
  * @param {number} [opts.seat]        whose view of a card table (default 0)
  * @param {Array}  [opts.highlights]  cell ids, or { key, color }; a grid also takes indices
- * @param {boolean} [opts.flipped]
+ * @param {boolean} [opts.flipped]   seen from the other side: a half turn
+ * @param {number}  [opts.turn]      seen from another seat: a fraction of a
+ *                                    full turn, clockwise (seatTurn() gives
+ *                                    each seat's); overrides flipped
  * @param {object} [opts.pieceImages]  artwork laid over the set's, by piece id:
  *                                    what recolouredArtwork() returns, so each
  *                                    army of a recoloured set has its colour
@@ -66,6 +69,7 @@ export function renderStateAsSvg(family, state, opts = {}) {
     pieceSurfaceMap: images.surfaceMap || {},
     pieceSurface: images.surface || null,
     flipped: !!opts.flipped,
+    turn: opts.turn,
     highlights: cellHighlights(opts.highlights, topology, resolved.render?.idStyle),
   })
   if (!svg) throw new Error(`${family} has no board to draw`)
@@ -90,6 +94,23 @@ export async function recolouredArtwork(family, variant, opts = {}) {
   const setId = resolved?.pieces?.set
   if (!setId || !opts.gallery) return null
   return recolourPieceSet(setId, opts.gallery, opts.fetch || globalThis.fetch, { assetBase: opts.assetBase })
+}
+
+/**
+ * The turn a seat sees the board from, for renderStateAsSvg's `turn`: 0 for
+ * the side the board is drawn from, 1/2 for the seat opposite, 1/4 and 3/4
+ * for the seats either side of a four-seat board, thirds round a three-seat
+ * one. Read from the variant's `render.seatTurns`; two seats face each other
+ * when it says nothing.
+ *
+ * @param {string} family
+ * @param {string} [variant]
+ * @param {number} seat  0-based
+ * @param {{ resolved?: object }} [opts]
+ */
+export function seatTurn(family, variant, seat, opts = {}) {
+  const resolved = opts.resolved || resolveFromDisk(family, variant)
+  return seatTurnFrom(resolved, seat)
 }
 
 // A board read from a data file - the Landlord's Game's spaces - names the file

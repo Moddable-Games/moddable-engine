@@ -165,6 +165,11 @@ const pieceImages = await recolouredArtwork('chess', 'four-handed-chess', {
 })
 const svg = renderStateAsSvg('chess', game.getState(), { variant: 'four-handed-chess', gallery, pieceImages })</code></pre>
   <p><code>recolouredArtwork</code> returns <code>null</code> for a set that is not recoloured, and passing <code>null</code> is fine. With <code>flipped: true</code> the board is drawn from the other side of the table: squares, their ids, labels and highlights turn round together, and pieces stay the right way up. Shogi pieces, which point at their opponent, are drawn with the other side's artwork.</p>
+  <pre><code>import { seatTurn } from '@moddable/engine/play'
+
+// Each seat sees the board from its own side.
+const svg = renderStateAsSvg('chess', state, { variant: 'four-handed-chess', gallery, pieceImages, turn: seatTurn('chess', 'four-handed-chess', seat) })</code></pre>
+  <p><code>turn</code> is a fraction of a full turn, clockwise: <code>1/2</code> for the seat opposite (the same as <code>flipped: true</code>), <code>1/4</code> and <code>3/4</code> for the seats either side of a four-seat board, thirds and sixths round Yalta's hexagon and the Stern-Halma star. A turn the board does not have, such as a quarter turn of an oblong board, throws. Rank and file labels stay along the bottom and side and name the lines the turned board puts there. A variant declares its seats' turns in frontmatter as <code>render.seatTurns</code>, and <code>seatTurn</code> reads them; with nothing declared, two seats face each other.</p>
   <h3 id="card-artwork">Card and tile artwork</h3>
   <pre><code>import { cardArtwork } from '@moddable/engine/play'
 import { createDeck } from '@moddable/engine/component-deck'

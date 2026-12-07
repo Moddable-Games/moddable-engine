@@ -428,7 +428,12 @@ export function renderFromEngine(resolved, opts = {}) {
   // (turned with the piece, or upright on both), and a half turn would stand
   // upright writing on its head. Pieces with no direction only move.
   const directional = !!resolved.pieces?.directional
-  const otherSide = opts.flipped && directional && !resolved.pieceRotations ? otherSidesArt(opts.pieceImages) : null
+  // The seat's view: `turn` is a fraction of a full turn, clockwise on the
+  // page; `flipped` is the half turn of a two-seat board.
+  const turn = boardTurn(opts)
+  // The other side's artwork is what the seat opposite sees; a seat at the
+  // side sees the pieces turned a quarter, so they are turned instead.
+  const otherSide = turn === 0.5 && directional && !resolved.pieceRotations ? otherSidesArt(opts.pieceImages) : null
 
   // Inject piece images for topologies that render pieces internally
   const pieceImages = otherSide || opts.pieceImages || {}
@@ -488,11 +493,11 @@ export function renderFromEngine(resolved, opts = {}) {
   // layout does itself so its labels and pieces stay upright. Mirroring its
   // ids, as a flat grid's are, would put the outer ring inside.
   const annular = result.type === 'annular'
-  if (annular && opts.flipped) {
-    render.rotation = (render.rotation || 0) + 180
+  if (annular && turn) {
+    render.rotation = (render.rotation || 0) + turn * 360
     result = produceLayout(resolved)
   }
-  const flipped = opts.flipped && !annular
+  const turning = turn && !annular ? turn : 0
 
   const renderFn = RENDER_FN[result.type]
   if (!renderFn) return null
@@ -516,9 +521,9 @@ export function renderFromEngine(resolved, opts = {}) {
   // Pieces that point at their owner and have no artwork for the other side
   // (one drawing per piece, turned for each seat) turn half round instead.
   const turnPieces = directional && !otherSide
-  const turned = !flipped ? null
-    : result.type === 'grid' ? turnLayout(drawn)
-      : turnLayout(drawn, { centre: { x: drawn.width / 2, y: drawn.height / 2 }, turnPieces })
+  const turned = !turning ? null
+    : result.type === 'grid' ? turnLayout(drawn, { turn: turning })
+      : turnLayout(drawn, { turn: turning, centre: { x: drawn.width / 2, y: drawn.height / 2 }, turnPieces })
   const layout = turned ? turned.layout : drawn
 
   // Parse setup → position (grid/graph only; hex/pit/track handle internally)
@@ -555,7 +560,7 @@ export function renderFromEngine(resolved, opts = {}) {
     const ctx = { rows: topo.rows || 8, tileSize, ox: 0, oy: 0 }
     // Lines along the squares, turned about the same centre as the squares.
     const centre = turned?.centre
-    if (centre) parts.push(`<g transform="rotate(180 ${centre.x} ${centre.y})">`)
+    if (centre) parts.push(`<g transform="rotate(${turned.angle} ${centre.x} ${centre.y})">`)
     parts.push(renderOverlays(render.overlays, ctx))
     if (centre) parts.push('</g>')
   }
@@ -569,8 +574,9 @@ export function renderFromEngine(resolved, opts = {}) {
     // with no seat rotations and no other side's artwork, all turn half
     // round whoever owns them: keyed by the seats' names, the turn was missed
     // whenever a piece's owner was read as white or black.
-    const effectiveRotations = flipped ? flipRotations(resolved.pieceRotations) : resolved.pieceRotations
-    const turnAll = flipped && !effectiveRotations && turnPieces ? 180 : 0
+    const angle = turned ? turned.angle : 0
+    const effectiveRotations = angle ? turnRotations(resolved.pieceRotations, angle) : resolved.pieceRotations
+    const turnAll = angle && !effectiveRotations && turnPieces ? angle : 0
     parts.push(`<g pointer-events="none">${renderPiecesFromCells(position, layout.cells, tileSize, { pieceImages, pieceSurfaceMap, pieceSurface, pieceBorders, pieceRotations: effectiveRotations, turnAll, getOwner, pieceDefs: opts.pieceDefs, colors, vocabulary: resolved.vocabulary || {}, pieceScale: render.pieceScale, columnDepths: render._columnDepths, onStandIn: opts.onStandIn })}</g>`)
   } else if (position && Object.keys(position).length > 0) {
     parts.push(`<g pointer-events="none"></g>`)
@@ -616,13 +622,22 @@ function otherSidesArt(images) {
   return Object.fromEntries(Object.entries(images).map(([key, image]) => [key, other.get(image) ?? image]))
 }
 
-function flipRotations(rotations) {
+// Seat rotations turned with the board.
+function turnRotations(rotations, angle) {
   if (!rotations) return null
-  const flipped = {}
+  const turned = {}
   for (const [owner, deg] of Object.entries(rotations)) {
-    flipped[owner] = ((deg || 0) + 180) % 360
+    turned[owner] = ((deg || 0) + angle) % 360
   }
-  return flipped
+  return turned
+}
+
+// The turn a drawing is made with: `turn` when given, else a half turn when
+// `flipped`. Always a fraction in [0, 1).
+function boardTurn(opts) {
+  const turn = opts.turn !== undefined && opts.turn !== null ? Number(opts.turn) : opts.flipped ? 0.5 : 0
+  if (!Number.isFinite(turn)) throw new Error(`renderFromEngine: turn must be a fraction of a turn, not ${opts.turn}`)
+  return ((turn % 1) + 1) % 1
 }
 
 function fallbackOwner(type) {

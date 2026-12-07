@@ -6,3 +6,4 @@ export { OWNER_PREFIXES, FEN4_OWNERS, getOwnerFromPrefix, fen4GetOwner, ownerFor
 export { buildCrossMap } from '../schema/index.js'
 export { createSurfaceDOM, getSurfaceRatios } from './src/piece-surface.js'
 export { escapeXml } from './src/svg-escape.js'
+export { turnLayout, seatTurnFrom } from './src/turn-layout.js'
