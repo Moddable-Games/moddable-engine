@@ -5,7 +5,8 @@
 // was the top-right square, and anything reading the drawing by its ids (a
 // click, a highlight, a label) answered for the square on the other side.
 //
-// Here the layout itself is given a half turn about the centre of its cells.
+// Here the layout itself is given a half turn: about the centre of its cells
+// on a grid, about the middle of the drawing on any other board.
 // Every square, line and mark moves to where the half turn puts it and keeps
 // its own id, so the drawing stays true to its ids. Text is not turned upside
 // down: only where it stands moves. A rank or file label moves along its own
@@ -94,12 +95,75 @@ function turnTextY(attrs, c) {
   return turnY(y - drop, c) + drop
 }
 
+// Things with no place of their own: definitions, filters and their steps.
+// A filter's region is measured on whatever uses it, so it moves with that.
+const PLACELESS = new Set(['defs', 'filter', 'feDropShadow', 'feGaussianBlur', 'feOffset', 'feMerge', 'feMergeNode',
+  'feFlood', 'feComposite', 'feColorMatrix', 'title', 'desc', 'linearGradient', 'radialGradient', 'stop'])
+
+// Writing set at an angle (a label across the middle of a board) keeps its
+// angle, as a piece does, and only its place turns. The middle of its letters
+// is what turns, measured along the slant: 0.35 of the font size from the
+// baseline, at right angles to the line of writing.
+function turnTiltedText(attrs, c) {
+  const m = /^\s*rotate\(\s*(-?[\d.]+)[\s,]+(-?[\d.]+)[\s,]+(-?[\d.]+)\s*\)\s*$/.exec(attrs.transform)
+  if (!m) throw new Error(`turnLayout: writing set with "${attrs.transform}" cannot be turned point by point`)
+  const angle = Number(m[1]) * Math.PI / 180
+  const [px, py] = [Number(m[2]), Number(m[3])]
+  const central = ['central', 'middle'].includes(attrs['dominant-baseline'])
+  const drop = central ? 0 : 0.35 * (Number(attrs['font-size']) || 0)
+  // Where the middle of the letters is drawn, before and after the turn.
+  const place = (x, y) => ({ x: px + (x - px) * Math.cos(angle) - (y - py) * Math.sin(angle), y: py + (x - px) * Math.sin(angle) + (y - py) * Math.cos(angle) })
+  const middle = place(Number(attrs.x || 0), Number(attrs.y || 0) - drop)
+  const turnedMiddle = { x: turnX(middle.x, c), y: turnY(middle.y, c) }
+  // The text is drawn about its own turned pivot, so the anchor that puts
+  // the middle of the letters there is the same offset from the new pivot.
+  const pivot = { x: turnX(px, c), y: turnY(py, c) }
+  const fromPivot = { x: turnedMiddle.x - pivot.x, y: turnedMiddle.y - pivot.y }
+  // Undo the slant to read the offset in the text's own frame.
+  const local = { x: fromPivot.x * Math.cos(angle) + fromPivot.y * Math.sin(angle), y: -fromPivot.x * Math.sin(angle) + fromPivot.y * Math.cos(angle) }
+  const anchor = flipAnchor[attrs['text-anchor']]
+  return {
+    ...attrs,
+    x: pivot.x + local.x,
+    y: pivot.y + local.y + drop,
+    transform: `rotate(${m[1]} ${pivot.x} ${pivot.y})`,
+    ...(anchor ? { 'text-anchor': anchor } : {}),
+  }
+}
+
+// A group turned for its seat (a piece pointing at the player it belongs to)
+// keeps its angle: a half turn of the board and a turn about a point commute
+// once the point itself is moved. So the piece is moved, not turned over, as
+// every piece on the board is.
+function turnTransform(transform, c) {
+  const m = /^\s*rotate\(\s*(-?[\d.]+)(?:[\s,]+(-?[\d.]+)[\s,]+(-?[\d.]+))?\s*\)\s*$/.exec(transform)
+  if (!m) throw new Error(`turnLayout: a transform "${transform}" cannot be turned point by point`)
+  const px = m[2] === undefined ? 0 : Number(m[2])
+  const py = m[3] === undefined ? 0 : Number(m[3])
+  return `rotate(${m[1]} ${turnX(px, c)} ${turnY(py, c)})`
+}
+
 function turnElement(el, c) {
   if (!el || !el.tag) return el
+  if (PLACELESS.has(el.tag)) return el
   const a = { ...el.attrs }
-  if (a.transform) throw new Error(`turnLayout: a ${el.tag} with its own transform cannot be turned point by point`)
+  if (a.transform && el.tag === 'text') return { ...el, attrs: turnTiltedText(a, c) }
+  if (a.transform) {
+    if (el.tag !== 'g') throw new Error(`turnLayout: a ${el.tag} with its own transform cannot be turned point by point`)
+    // A group placed as a frame - moved to a point, then turned - holds its
+    // drawing in its own coordinates: a space on a track, say. The frame
+    // moves to where the half turn puts its point and turns half round with
+    // the board, so a space faces the other side of the table, as a real board
+    // turned round does. Its contents stay as they are, in its own frame.
+    const frame = /^\s*translate\(\s*(-?[\d.]+)[\s,]+(-?[\d.]+)\s*\)(?:\s*rotate\(\s*(-?[\d.]+)\s*\))?\s*$/.exec(a.transform)
+    if (frame) {
+      a.transform = `translate(${turnX(Number(frame[1]), c)},${turnY(Number(frame[2]), c)}) rotate(${(Number(frame[3] || 0) + 180) % 360})`
+      return { ...el, attrs: a }
+    }
+    a.transform = turnTransform(a.transform, c)
+  }
   const num = (v) => Number(v)
-  if (el.tag === 'rect') {
+  if (el.tag === 'rect' || el.tag === 'image') {
     a.x = turnX(num(a.x || 0), c) - num(a.width || 0)
     a.y = turnY(num(a.y || 0), c) - num(a.height || 0)
   } else if (el.tag === 'circle' || el.tag === 'ellipse') {
@@ -145,21 +209,28 @@ function turnLabel(el, c) {
 }
 
 /**
- * A grid layout as seen from the other side: elements and cells given a half
- * turn about the centre of the cells, labels moved along their edges. Ids are
- * untouched, which is the point.
+ * A board layout as seen from the other side: elements and cells given a half
+ * turn, labels moved along their edges. A grid turns about the centre of its
+ * cells; any other board names its centre (the middle of its drawing). Ids
+ * are untouched, which is the point, and nothing is turned upside down.
  *
  * @returns {{ layout: object, centre: { x: number, y: number } }}
  */
-export function turnLayout(layout) {
-  if (!layout.cells || !layout.cells.length) return { layout, centre: null }
-  const c = cellsCentre(layout.cells)
+export function turnLayout(layout, { centre } = {}) {
+  const cells = layout.cells || []
+  // A board may say where it turns about; a grid turns about its cells.
+  const fromCells = cells.length && cells.every(cell => Number.isFinite(cell.x) && Number.isFinite(cell.y)) ? cellsCentre(cells) : null
+  if (!centre && !fromCells) return { layout, centre: null }
+  const open = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity }
+  const c = centre ? { ...(fromCells || open), x: centre.x, y: centre.y } : fromCells
   return {
     centre: c,
     layout: {
       ...layout,
       elements: layout.elements.map(el => turnElement(el, c)),
-      cells: layout.cells.map(cell => ({ ...cell, x: turnX(cell.x, c), y: turnY(cell.y, c) })),
+      cells: cells.map(cell => (Number.isFinite(cell.x) && Number.isFinite(cell.y)
+        ? { ...cell, x: turnX(cell.x, c), y: turnY(cell.y, c) }
+        : cell)),
       labels: (layout.labels || []).map(el => turnLabel(el, c)),
     },
   }

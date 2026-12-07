@@ -497,10 +497,15 @@ export function renderFromEngine(resolved, opts = {}) {
         topo.layers > 1 ? { ...result.config, layers: topo.layers } : result.config)
     : renderFn(result.config)
   if (!drawn) return null
-  // A flipped grid is turned round whole, squares and ids and labels together,
-  // and its pieces then stand on their own squares (engine#228). Other boards
-  // are turned by a transform below.
-  const turned = flipped && result.type === 'grid' ? turnLayout(drawn) : null
+  // A flipped board is turned round whole, squares and ids and labels together
+  // (engine#228). A grid turns about its squares and its pieces are then put
+  // on them; any other board draws its own pieces and turns about the middle
+  // of its drawing, as the rotation that used to do this did. Either way a
+  // piece and any writing stay the right way up: a rotation of the whole
+  // drawing stood every chess piece on a hex board on its head.
+  const turned = !flipped ? null
+    : result.type === 'grid' ? turnLayout(drawn)
+      : turnLayout(drawn, { centre: { x: drawn.width / 2, y: drawn.height / 2 } })
   const layout = turned ? turned.layout : drawn
 
   // Parse setup → position (grid/graph only; hex/pit/track handle internally)
@@ -530,9 +535,6 @@ export function renderFromEngine(resolved, opts = {}) {
     parts.push(collectDefs(position, opts.pieceDefs))
   }
 
-  const flipNonGrid = flipped && topo.type !== 'grid'
-  if (flipNonGrid) parts.push(`<g transform="rotate(180 ${W / 2} ${H / 2})">`)
-
   parts.push(elementsToFragment(withHighlights(layout.elements, opts.highlights)))
 
   if (render.overlays && render.overlays.length > 0) {
@@ -558,8 +560,6 @@ export function renderFromEngine(resolved, opts = {}) {
   } else if (position && Object.keys(position).length > 0) {
     parts.push(`<g pointer-events="none"></g>`)
   }
-
-  if (flipNonGrid) parts.push('</g>')
 
   if (layout.labels && layout.labels.length > 0) {
     parts.push(layout.labels.map(lbl => elementToSvg(lbl)).join(''))
