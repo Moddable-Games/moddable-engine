@@ -107,6 +107,16 @@ export function createTableauPluginFor(family) {
 
     const ctx = { config, seats, names, card, deck }
 
+    // The cards a move names, wherever in the move they sit.
+    const cardsNamed = (move) => {
+      const named = new Set()
+      const collect = (x) => {
+        if (typeof x === 'string') { if (card(x)) named.add(x) } else if (x && typeof x === 'object') Object.values(x).forEach(collect)
+      }
+      collect(move)
+      return named
+    }
+
     function dealState(rng) {
       if (!deck.length) return { hands: Array.from({ length: seats }, () => []), community: [], drawPile: [] }
       const ids = deck.map(c => c.id)
@@ -181,13 +191,57 @@ export function createTableauPluginFor(family) {
 
       // A seat sees its own hand. Everyone else's is only a count of backs,
       // and so is anything the game deals face down.
+      //
+      // The deal's seed never reaches a seat, whichever path made the view:
+      // every hand and every roll to come is made from it, so a seat holding
+      // it could rebuild them all (engine#226). Dropped here rather than in
+      // each mechanic, so a new mechanic cannot bring the leak back.
       projectForSeat(slice, seat) {
-        if (mechanic && mechanic.project) return mechanic.project(slice, seat, ctx)
-        return {
-          ...slice,
-          hands: slice.hands.map((hand, i) => (i === seat ? hand : hand.map(() => null))),
-          drawPile: slice.drawPile.map(() => null),
+        const view = mechanic && mechanic.project
+          ? mechanic.project(slice, seat, ctx)
+          : {
+              ...slice,
+              hands: slice.hands.map((hand, i) => (i === seat ? hand : hand.map(() => null))),
+              drawPile: slice.drawPile.map(() => null),
+            }
+        if (!view || typeof view !== 'object' || !('seed' in view)) return view
+        const { seed: _seed, ...seen } = view
+        return seen
+      },
+
+      // What another seat is told of a move: all of it, when every card the
+      // move names is one that seat can see, before the move or after it. A
+      // card played to a trick, a discard, a meld laid down and a domino on
+      // the line are face up, so they are told; three cards passed are seen
+      // only by the seat they reach (engine#227). A move that names no card
+      // (a bid, a pass, a draw from the stock, a roll) hides nothing.
+      describeMoveForSeat(move, prev, next, seat) {
+        const named = cardsNamed(move)
+        if (!named.size) return null
+        const visible = new Set()
+        const gather = (x) => {
+          if (typeof x === 'string') visible.add(x)
+          else if (x && typeof x === 'object') Object.values(x).forEach(gather)
         }
+        if (prev) gather(plugin.projectForSeat(prev, seat))
+        if (next) gather(plugin.projectForSeat(next, seat))
+        return [...named].every(id => visible.has(id)) ? null : { seen: false }
+      },
+
+      // Which of a seat's earlier unseen moves this move has now shown it: the
+      // ones whose every card has just arrived in the seat's own hand. Three
+      // cards passed in Hearts are held until all four seats have passed, so
+      // the seat they reach learns them a few moves after they were given.
+      // A card that turns up anywhere else (played to a trick, say) shows the
+      // card, not who passed it, so that move stays unseen.
+      revealedLater(moves, prev, next, seat) {
+        const before = new Set(plugin.projectForSeat(prev, seat)?.hands?.[seat] || [])
+        const arrived = new Set((plugin.projectForSeat(next, seat)?.hands?.[seat] || []).filter(id => id !== null && !before.has(id)))
+        if (!arrived.size) return []
+        return moves.map((move, i) => {
+          const named = cardsNamed(move)
+          return named.size && [...named].every(id => arrived.has(id)) ? i : -1
+        }).filter(i => i >= 0)
       },
 
       // How a seat that is not a person chooses, from what it can see. A

@@ -170,6 +170,10 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 
 ## Changelog
 
+#### 2026-12-07
+- A seat in a card, tile or dice game is no longer sent the deal's seed, from which it could rebuild every other hand and every roll to come
+- A seat's move log in a card game shows the cards others play face up (tricks, discards, melds, dominoes), and a seat is told the cards passed to it once they arrive
+
 #### 2026-12-06
 - The Landlord's Game and Prosperity (1932) is playable for four: Improvement Signs placed at the start, auctions open to every player, Improvements and No Trespassing Signs, Idle Land at the Real Estate Offices, railroad rides, wages set by the throw that reaches the corner, and the change to Prosperity Rules by vote or when a player becomes the Big Landlord. Under Prosperity, land rent condemns and buys the utilities, and every player wins once the poorest holds $7,000
 - Houses and Improvements are drawn on the Landlord's Game board in their owner's colour, and are written into the position so a saved game keeps them

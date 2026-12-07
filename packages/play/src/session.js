@@ -173,6 +173,29 @@ function toldOf(built, move, seat, prev, next) {
   return told
 }
 
+// A move a seat was not shown can be shown to it later, when what it hid
+// reaches that seat: cards passed face down arrive in the hand of the seat
+// they were passed to once every seat has passed (engine#227). The plugin
+// says which; the entry then tells that seat the move in full.
+function shownSince(built, log, prev, next) {
+  const { game, plugin } = built
+  if (!plugin || typeof plugin.revealedLater !== 'function') return log
+  const seats = game.raw.definition.players.names.length
+  let changed = null
+  for (let viewer = 0; viewer < seats; viewer++) {
+    const unseen = []
+    log.forEach((entry, i) => { if (entry.told?.[viewer]?.seen === false) unseen.push(i) })
+    if (!unseen.length) continue
+    for (const k of plugin.revealedLater(unseen.map(i => log[i].move), prev, next, viewer)) {
+      const i = unseen[k]
+      changed = changed || log.slice()
+      const { [viewer]: _shown, ...rest } = changed[i].told
+      changed[i] = { ...changed[i], told: rest }
+    }
+  }
+  return changed || log
+}
+
 /**
  * Start a game. Returns the full snapshot, for the server to store.
  *
@@ -233,7 +256,8 @@ export function applyMove(family, variant, snapshot, move, { seat, definition } 
   const entry = { ply: snapshot.log.length + 1, seat, move: clone(legal) }
   const told = toldOf(built, legal, seat, prev, next)
   if (told) entry.told = told
-  const after = capture({ ...snapshot, log: [...snapshot.log, entry] }, built)
+  const log = shownSince(built, snapshot.log, prev, next)
+  const after = capture({ ...snapshot, log: [...log, entry] }, built)
   return { ok: true, snapshot: after, status: { ...statusOf(game, result?.winner ?? null), toMove: seatToMove(game) } }
 }
 

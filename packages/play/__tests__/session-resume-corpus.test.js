@@ -22,7 +22,21 @@ const VARIANT_FLOOR = 300
 const PLIES = 8
 const SEED = 1234
 
-function playBoth(family, variant) {
+// A key no seat view may hold at any depth. The deal and every roll to come
+// are made from the seed, so a seat that holds it holds every hand (engine#226).
+const NEVER_SENT = new Set(['seed', 'rng', 'rngState'])
+
+function secretsIn(value, path = '', found = []) {
+  if (value && typeof value === 'object') {
+    for (const [key, inner] of Object.entries(value)) {
+      if (NEVER_SENT.has(key)) found.push(path + '.' + key)
+      secretsIn(inner, path + '.' + key, found)
+    }
+  }
+  return found
+}
+
+function playBoth(family, variant, leaks) {
   const reference = createGameForFamily(family, { variant, rngSeed: SEED })
   let snapshot = startGame(family, variant, { rngSeed: SEED })
   let played = 0
@@ -30,6 +44,9 @@ function playBoth(family, variant) {
     if (!reference.getLegalMoves().length) break
     const seat = reference.getState().players.currentIndex
     const view = seatView(snapshot, seat)
+    for (let viewer = 0; viewer < view.seats.length; viewer++) {
+      for (const at of secretsIn(seatView(snapshot, viewer))) leaks.add(`${family}/${variant} seat ${viewer}: ${at}`)
+    }
     if (view.status.over) break
     // The seat plays from what it is offered, as a client would. A game that
     // offers tries (Phantom Go) offers some the referee turns down, so the
@@ -58,11 +75,13 @@ describe('a session can be stored and resumed between every move', () => {
     expect(PLAYABLE.length).toBeGreaterThanOrEqual(VARIANT_FLOOR)
   })
 
+  const leaks = new Set()
+
   it('every playable variant ends where the unbroken game ends', () => {
     const failures = []
     for (const [family, variant] of PLAYABLE) {
       try {
-        const failure = playBoth(family, variant)
+        const failure = playBoth(family, variant, leaks)
         if (failure) failures.push(failure)
       } catch (err) {
         failures.push(`${family}/${variant} threw: ${err.message}`)
@@ -70,4 +89,8 @@ describe('a session can be stored and resumed between every move', () => {
     }
     expect(failures).toEqual([])
   }, 600000)
+
+  it('no seat is ever sent the seed or the generator, at any ply of any variant', () => {
+    expect([...leaks]).toEqual([])
+  })
 })

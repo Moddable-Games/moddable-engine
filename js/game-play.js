@@ -1431,7 +1431,7 @@ export function createPlaySession(options = {}) {
     const told = plugin.describeMoveForSeat(move, sliceSnapshot, game.getState().slice, fogViewSide)
     if (!told) return null
     const named = (told.cells || []).map(cell => cells.toId(cell) || String(cell))
-    return { notation: [told.text, ...named].filter(Boolean).join(' '), seen: told.seen !== false }
+    return { notation: [told.text, ...named].filter(Boolean).join(' ') || '?', seen: told.seen !== false }
   }
 
   function moveToNotation(move, playerName) {

@@ -167,6 +167,68 @@ describe('a seat sees what it may see, of the state and of the moves', () => {
   })
 })
 
+describe('a card game tells each seat what the move shows it (engine#227)', () => {
+  // Hearts: each seat gives three cards to its left, held until all four have
+  // given, then the hands are dealt round; then the tricks are played face up.
+  function heartsTo(plies) {
+    let snapshot = startGame('standard-52', 'hearts', { rngSeed: 7 })
+    const moves = []
+    for (let i = 0; i < plies; i++) {
+      const seat = seatView(snapshot, 0).toMove
+      const move = seatView(snapshot, seat).legalMoves[0]
+      moves.push({ seat, move })
+      snapshot = applyMove('standard-52', 'hearts', snapshot, move, { seat }).snapshot
+    }
+    return { snapshot, moves }
+  }
+  const heard = (snapshot, viewer) => seatView(snapshot, viewer).log
+    .filter(e => e.seat !== viewer).map(e => [e.seat, e.seen === false ? 'unseen' : 'told'])
+
+  it('no seat sees a pass while the cards are held', () => {
+    const { snapshot, moves } = heartsTo(3)
+    expect(moves.every(m => m.move.action === 'give')).toBe(true)
+    for (let viewer = 0; viewer < 4; viewer++) expect(heard(snapshot, viewer).every(([, h]) => h === 'unseen')).toBe(true)
+  })
+
+  it('once the cards are dealt round, each seat is told the pass that reached it, and only that one', () => {
+    const { snapshot } = heartsTo(4)
+    // Passing left: seat s receives from seat s - 1.
+    for (let viewer = 0; viewer < 4; viewer++) {
+      const from = (viewer + 3) % 4
+      expect(heard(snapshot, viewer)).toEqual([0, 1, 2, 3].filter(s => s !== viewer).map(s => [s, s === from ? 'told' : 'unseen']))
+    }
+    const given = seatView(snapshot, 1).log.find(e => e.seat === 0)
+    expect(given.move.cards).toHaveLength(3)
+  })
+
+  it('a card played to a trick is told to every seat, with the card', () => {
+    const { snapshot, moves } = heartsTo(8)
+    for (const { seat, move } of moves.slice(4)) {
+      expect(move.action).toBe('play')
+      for (let viewer = 0; viewer < 4; viewer++) {
+        if (viewer === seat) continue
+        const entry = seatView(snapshot, viewer).log.find(e => e.seat === seat && e.move?.action === 'play')
+        expect(entry).toBeDefined()
+      }
+    }
+    const last = moves[7]
+    const told = seatView(snapshot, (last.seat + 1) % 4).log.at(-1)
+    expect(told).toEqual({ ply: 8, seat: last.seat, move: last.move })
+  })
+
+  it('a draw from the stock names no card and is told; a discard is face up and told', () => {
+    let snapshot = startGame('standard-52', 'rummy', { rngSeed: 7 })
+    for (let i = 0; i < 2; i++) {
+      const seat = seatView(snapshot, 0).toMove
+      const offered = seatView(snapshot, seat).legalMoves
+      const move = offered.find(m => m.action === 'take' && !m.cards) || offered.find(m => m.action === 'discard') || offered[0]
+      snapshot = applyMove('standard-52', 'rummy', snapshot, move, { seat }).snapshot
+    }
+    const log = seatView(snapshot, 1).log
+    expect(log.map(e => e.seen === false ? 'unseen' : e.move.action)).toEqual(['take', 'discard'])
+  })
+})
+
 describe('a game is not played on under rules that changed after it started', () => {
   it('a snapshot records the rules it started with', () => {
     expect(chess().rules).toMatch(/^[0-9a-f]{8}$/)
