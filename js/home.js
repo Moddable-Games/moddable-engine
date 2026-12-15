@@ -19,8 +19,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if (val == null) return
         document.querySelectorAll(`[data-stat="${attr}"]`).forEach(el => { el.textContent = val })
       }
-      fill('rules-games', data.games_count || data.totalGames)
-      fill('rules-variants', data.rules_variants || data.totalVariants)
+      const games = data.games || {}
+      const byType = games.byType || {}
+      fill('rules-games', games.total)
+      fill('rules-variants', data.content?.variants)
+      fill('rules-classic', byType.classic)
+      fill('rules-component', byType.component)
+      fill('rules-rpg', byType.rpg)
+      // Everything that is not a classic game, component system or RPG.
+      if (games.total != null) fill('rules-other', games.total - (byType.classic || 0) - (byType.component || 0) - (byType.rpg || 0))
     })
     .catch(() => {})
 })

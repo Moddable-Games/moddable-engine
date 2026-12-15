@@ -105,11 +105,11 @@
         <span class="feature-status feature-status--live">Live</span>
       </a>
 
-      <a href="create/" class="feature-card feature-card--soon">
+      <a href="create/" class="feature-card">
         <div class="feature-icon">&#x2699;</div>
         <h3 class="feature-title">Create</h3>
         <p class="feature-desc">Build your own game through form options alone. Select topology, configure rules, set pieces, export playable config. No code required.</p>
-        <span class="feature-status">Coming soon</span>
+        <span class="feature-status feature-status--live">Live</span>
       </a>
 
       <a href="pieces/" class="feature-card">
@@ -122,7 +122,7 @@
       <a href="tiles/" class="feature-card">
         <div class="feature-icon">&#x2B1A;</div>
         <h3 class="feature-title">Tiles</h3>
-        <p class="feature-desc">11 terrain and game tiles across hex, square, and rectangle shapes. Mahjong, dominoes, piecepack, and 11 hex terrain sets.</p>
+        <p class="feature-desc">11 tile sets in hex, square and rectangle shapes: hex terrain for the map games, mahjong faces, star systems and more.</p>
         <span class="feature-status feature-status--live">Live</span>
       </a>
 
@@ -190,10 +190,10 @@
     <h3 class="section-sub section-sub--spaced"><span data-stat="rules-games">46</span> Games in the Rules Catalogue</h3>
     <p class="section-sub">The <a href="https://rules.moddable.games" class="text-link" target="_blank" rel="noopener">rules library</a> documents the full system: <span data-stat="rules-variants">296</span> variants across classic board games, card systems, RPGs, and more.</p>
     <div class="family-grid">
-      <div class="family-chip family-chip--pending"><span class="family-symbol">&#x265F;</span> 18 Classic Board Games</div>
-      <div class="family-chip family-chip--pending"><span class="family-symbol">&#x2660;</span> 6 Component Systems</div>
-      <div class="family-chip family-chip--pending"><span class="family-symbol">&#x2694;</span> 10 Tabletop RPGs</div>
-      <div class="family-chip family-chip--pending"><span class="family-symbol">&#x2B22;</span> 11 Mods &amp; Standalone</div>
+      <div class="family-chip family-chip--pending"><span class="family-symbol">&#x265F;</span> <span data-stat="rules-classic">19</span> Classic Board Games</div>
+      <div class="family-chip family-chip--pending"><span class="family-symbol">&#x2660;</span> <span data-stat="rules-component">6</span> Component Systems</div>
+      <div class="family-chip family-chip--pending"><span class="family-symbol">&#x2694;</span> <span data-stat="rules-rpg">10</span> Tabletop RPGs</div>
+      <div class="family-chip family-chip--pending"><span class="family-symbol">&#x2B22;</span> <span data-stat="rules-other">11</span> Mods &amp; Standalone</div>
     </div>
   </div>
 </section>
@@ -265,23 +265,23 @@
     </div>
     <div class="dev-panels">
       <div class="dev-panel" id="dev-panel-embed">
-        <pre class="dev-code"><code>&lt;iframe src="engine.moddable.games/play/?game=chess/standard&amp;embed=1"&gt;&lt;/iframe&gt;</code></pre>
+        <pre class="dev-code"><code>&lt;iframe src="https://engine.moddable.games/play/?family=chess&amp;variant=standard&amp;embed=1"&gt;&lt;/iframe&gt;</code></pre>
         <p class="dev-note">Bidirectional postMessage bridge for state sync, move submission, and event handling. Embed any game in any page with a single line.</p>
       </div>
       <div class="dev-panel active" id="dev-panel-sdk">
-        <pre class="dev-code"><code>import { createGame } from '@moddable/engine'
+        <pre class="dev-code"><code>import { createGameForFamily } from '@moddable/engine/play'
 
-const game = createGame('reversi/standard')
+const game = createGameForFamily('reversi', { variant: 'standard' })
 const moves = game.getLegalMoves()
-game.execute(moves[0])</code></pre>
+game.applyMove(moves[0])</code></pre>
         <p class="dev-note">ES module. Zero dependencies. Mount into any DOM container or run headless. Full game lifecycle from one import.</p>
       </div>
       <div class="dev-panel" id="dev-panel-mcp">
-        <pre class="dev-code"><code>play_move | get_legal_moves
-suggest_move | render_board
-create_game | list_variants
-evaluate_position | validate_game_def</code></pre>
-        <p class="dev-note">AI assistant integration. Let Claude or any MCP client play, analyse, and generate games via tool protocol.</p>
+        <pre class="dev-code"><code>play_list_families | play_list_variants
+play_create_game   | play_get_moves
+play_apply_move    | play_suggest_move
+play_render_board  | play_check_status</code></pre>
+        <p class="dev-note">The engine behind an MCP server: any MCP client can list, play, analyse and draw every family. Connect to <a href="https://tools.moddable.games/" class="text-link" target="_blank" rel="noopener">tools.moddable.games/mcp</a>.</p>
       </div>
     </div>
   </div>

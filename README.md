@@ -171,7 +171,9 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 ## Changelog
 
 #### 2026-12-15
-- chess.moddable.games and hex.moddable.games, the retired Moddable Chess Engine and hex map generator sites, now answer with permanent redirects to the engine (`workers/legacy-redirects`): each old chess variant opens the same variant on the play page (all 74 real MCE variants mapped, Chess960 to Fischer Random), hex map links keep their game, seed, size, players and style, the old frameless board becomes embed mode, and docs pages go to their closest engine page
+- chess.moddable.games and hex.moddable.games, the retired Moddable Chess Engine and hex map generator sites, now redirect to the engine (temporary 302s until the final play destination is chosen) (`workers/legacy-redirects`): each old chess variant opens the same variant on the play page (all 74 real MCE variants mapped, Chess960 to Fischer Random), hex map links keep their game, seed, size, players and style, the old frameless board becomes embed mode, and docs pages go to their closest engine page
+- Play page: the header and footer run edge to edge like the play surface, so the logo lines up with the left rail and the nav with the right
+- Homepage: Create is marked live, the tile blurb matches the gallery, the rules catalogue counts (games, variants and the four kinds) now update from the rules stats (the field names had drifted), and the developer panel shows the real SDK import (`createGameForFamily` from `@moddable/engine/play`), a working embed address and the real MCP tool names
 
 #### 2026-12-07
 - A board can be drawn from any seat: `renderStateAsSvg` takes `turn` (a quarter, a third or a sixth of a turn as well as a half), turning squares, ids, labels and walls together with pieces upright, and `seatTurn(family, variant, seat)` reads each seat's turn from the variant's `render.seatTurns`. A turn the board does not have throws

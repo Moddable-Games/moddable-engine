@@ -63,9 +63,12 @@ export default {
   fetch(request) {
     const url = new URL(request.url)
     const target = url.hostname.startsWith('hex.') ? hexTarget(url) : chessTarget(url)
+    // Temporary (302) while the final home is chosen: the engine play page or
+    // a branded play page on moddable.games. Search engines keep the old
+    // addresses until then; switch to 301 once the destination is settled.
     return new Response(null, {
-      status: 301,
-      headers: { Location: target, 'Cache-Control': 'public, max-age=86400' },
+      status: 302,
+      headers: { Location: target, 'Cache-Control': 'public, max-age=300' },
     })
   },
 }
