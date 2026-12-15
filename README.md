@@ -170,6 +170,9 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 
 ## Changelog
 
+#### 2026-12-15
+- chess.moddable.games and hex.moddable.games, the retired Moddable Chess Engine and hex map generator sites, now answer with permanent redirects to the engine (`workers/legacy-redirects`): each old chess variant opens the same variant on the play page (all 74 real MCE variants mapped, Chess960 to Fischer Random), hex map links keep their game, seed, size, players and style, the old frameless board becomes embed mode, and docs pages go to their closest engine page
+
 #### 2026-12-07
 - A board can be drawn from any seat: `renderStateAsSvg` takes `turn` (a quarter, a third or a sixth of a turn as well as a half), turning squares, ids, labels and walls together with pieces upright, and `seatTurn(family, variant, seat)` reads each seat's turn from the variant's `render.seatTurns`. A turn the board does not have throws
 - Drawn by the SDK, every army of a recoloured piece set has its own colour: `recolouredArtwork(family, variant, { gallery, assetBase })` reads the base art and `renderStateAsSvg` takes it as `pieceImages`. Four-player games drawn server-side had shown every army in white

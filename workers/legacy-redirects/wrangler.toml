@@ -1,0 +1,11 @@
+# Permanent redirects from the retired chess. and hex. sites to the engine.
+# Deploy: npx wrangler deploy --config <absolute path to this file>
+name = "moddable-legacy-redirects"
+main = "index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+routes = [
+  { pattern = "chess.moddable.games/*", zone_name = "moddable.games" },
+  { pattern = "hex.moddable.games/*", zone_name = "moddable.games" },
+]
