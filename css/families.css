@@ -54,9 +54,11 @@ a { color: inherit; text-decoration: none; }
   border-bottom: 1px solid var(--border-subtle);
 }
 .header-inner {
-  max-width: 1200px;
+  /* Edge to edge on every page, as on the play page: the logo sits at the
+     left of the window and the nav at the right. */
+  max-width: none;
   margin: 0 auto;
-  padding: 16px 32px;
+  padding: 16px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;

@@ -960,12 +960,9 @@ body.legend-open { overflow: hidden; }
   cursor: pointer;
 }
 
-/* The play page runs edge to edge, so its header and footer do too: the logo
-   lines up with the left rail and the last nav link with the right rail,
-   instead of sitting in the 1200px column the other pages use. */
-body.page-play .header-inner,
+/* The play page runs edge to edge, so its footer does too (every page's
+   header already does), lining up with the rails instead of the 1200px column. */
 body.page-play .footer-inner {
   max-width: none;
 }
-body.page-play .header-inner { padding-left: 20px; padding-right: 20px; }
 body.page-play .site-footer { padding-left: 20px; padding-right: 20px; }

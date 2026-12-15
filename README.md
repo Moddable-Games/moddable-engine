@@ -172,7 +172,8 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 
 #### 2026-12-15
 - chess.moddable.games and hex.moddable.games, the retired Moddable Chess Engine and hex map generator sites, now redirect to the engine (temporary 302s until the final play destination is chosen) (`workers/legacy-redirects`): each old chess variant opens the same variant on the play page (all 74 real MCE variants mapped, Chess960 to Fischer Random), hex map links keep their game, seed, size, players and style, the old frameless board becomes embed mode, and docs pages go to their closest engine page
-- Play page: the header and footer run edge to edge like the play surface, so the logo lines up with the left rail and the nav with the right
+- Header runs edge to edge on every page, logo at the window's left and nav at its right, as on the play page; the play page's footer does the same, lining up with its rails
+- Footer: Tools link in the Moddable Games column
 - Homepage: Create is marked live, the tile blurb matches the gallery, the rules catalogue counts (games, variants and the four kinds) now update from the rules stats (the field names had drifted), and the developer panel shows the real SDK import (`createGameForFamily` from `@moddable/engine/play`), a working embed address and the real MCP tool names
 
 #### 2026-12-07
