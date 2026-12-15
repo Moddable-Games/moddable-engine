@@ -439,6 +439,18 @@ body.embed-mode .boards-hero {
   display: none !important;
 }
 
+/* js/embed-early.js sets the class on <html> before first paint, so an
+   embedded board never shows the site's dark background or its header. */
+html.embed-mode,
+html.embed-mode body {
+  background: transparent;
+}
+html.embed-mode .site-header,
+html.embed-mode .site-footer,
+html.embed-mode .boards-hero {
+  display: none !important;
+}
+
 body.embed-mode {
   background: transparent;
   margin: 0;
@@ -589,6 +601,13 @@ body.embed-mode .game-play-board svg {
   max-width: 100vw;
   max-height: 100vh;
   object-fit: contain;
+}
+
+/* A board drawn edge to edge (no coordinate margin) gets the room a labelled
+   board keeps for itself; js/game-play.js marks which these are. */
+body.embed-mode .game-play-board.is-flush svg {
+  box-sizing: border-box;
+  padding: 5vmin;
 }
 
 /* What each player holds. A family says this for itself through

@@ -1650,6 +1650,7 @@ export async function initGamePlay(container, defaults = {}) {
 
   if (!params.embed) container.appendChild(leftSidebar)
   container.appendChild(boardArea)
+  if (params.embed) watchBoardMargin(boardArea)
   if (!params.embed) container.appendChild(rightSidebar)
 
   const familySelect = buildSelect(leftSidebar, 'Game', getPlayableFamilies().map(f => ({ value: f, label: getFamilyLabel(f) })), family)
@@ -2226,3 +2227,38 @@ function ownerPrefix(names, idx) {
 }
 
 export { BOARD_THEMES, DIFFICULTIES, getVariantConfig }
+
+// A board drawn with coordinates keeps a margin for them, while most other
+// families draw right to the edge of their picture. Embedded, those touched
+// the sides of their frame and the rest did not. Measure each board as it is
+// drawn and mark the edge-to-edge ones, so the stylesheet can give them the
+// same room and every family sits in its frame alike.
+export function boardTouchesEdge(viewBox, contentBox) {
+  const gap = Math.min(
+    contentBox.x - viewBox.x,
+    contentBox.y - viewBox.y,
+    viewBox.x + viewBox.width - (contentBox.x + contentBox.width),
+    viewBox.y + viewBox.height - (contentBox.y + contentBox.height),
+  )
+  return gap < Math.min(viewBox.width, viewBox.height) * 0.01
+}
+
+function watchBoardMargin(boardArea) {
+  let pending = false
+  const measure = () => {
+    pending = false
+    const svg = boardArea.querySelector('svg')
+    const viewBox = svg?.viewBox?.baseVal
+    if (!viewBox || !viewBox.width) return
+    let contentBox
+    try { contentBox = svg.getBBox() } catch { return }
+    boardArea.classList.toggle('is-flush', boardTouchesEdge(viewBox, contentBox))
+  }
+  const schedule = () => {
+    if (pending) return
+    pending = true
+    requestAnimationFrame(measure)
+  }
+  new MutationObserver(schedule).observe(boardArea, { childList: true, subtree: true })
+  schedule()
+}
