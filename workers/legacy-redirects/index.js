@@ -8,6 +8,9 @@
 import { MCE_VARIANTS } from './mce-variants.js'
 
 const ENGINE = 'https://engine.moddable.games'
+// The branded play page on the main site. Hex maps are not on it, so hex.
+// still goes to the engine.
+const SITE_PLAY = 'https://moddable.games/play/'
 const HEX_GAMES = new Set(['nukes', 'twilight', 'colony', 'talisman', 'mongo', 'endless'])
 
 // Docs pages: old path -> engine page. Anything unlisted goes to the docs index.
@@ -29,7 +32,10 @@ const HEX_DOCS = {
 export function chessTarget(url) {
   const path = url.pathname
   if (path.startsWith('/play')) {
-    const target = new URL('/play/', ENGINE)
+    // An embedded board keeps the engine's bare embed; a visitor gets the
+    // main site's play page.
+    const embedded = url.searchParams.has('embed')
+    const target = embedded ? new URL('/play/', ENGINE) : new URL(SITE_PLAY)
     target.searchParams.set('family', 'chess')
     const variant = MCE_VARIANTS[url.searchParams.get('variant')]
     if (variant && variant !== 'standard') target.searchParams.set('variant', variant)
@@ -41,7 +47,8 @@ export function chessTarget(url) {
     if (/^guide/.test(page)) return ENGINE + '/docs/chess.html'
     return ENGINE + (CHESS_DOCS[page] || '/docs/')
   }
-  return ENGINE + '/'
+  // The old site was a place to play chess, so its other pages land there.
+  return SITE_PLAY + '?family=chess'
 }
 
 /** Where an old hex.moddable.games address now lives. */
@@ -63,12 +70,9 @@ export default {
   fetch(request) {
     const url = new URL(request.url)
     const target = url.hostname.startsWith('hex.') ? hexTarget(url) : chessTarget(url)
-    // Temporary (302) while the final home is chosen: the engine play page or
-    // a branded play page on moddable.games. Search engines keep the old
-    // addresses until then; switch to 301 once the destination is settled.
     return new Response(null, {
-      status: 302,
-      headers: { Location: target, 'Cache-Control': 'public, max-age=300' },
+      status: 301,
+      headers: { Location: target, 'Cache-Control': 'public, max-age=86400' },
     })
   },
 }
