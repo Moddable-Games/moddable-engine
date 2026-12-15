@@ -1,7 +1,7 @@
 {
-  "tests": 6887,
-  "passed": 6881,
-  "skipped": 6,
-  "suites": 211,
-  "snapshots": 334
+  "tests": 9462,
+  "passed": 9458,
+  "skipped": 4,
+  "suites": 317,
+  "snapshots": 335
 }
