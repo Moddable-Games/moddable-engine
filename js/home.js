@@ -22,7 +22,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const games = data.games || {}
       const byType = games.byType || {}
       fill('rules-games', games.total)
-      fill('rules-variants', data.content?.variants)
+      // The rules site's headline count: rule variants plus component games.
+      fill('rules-variants', data.content?.variantsAndGames ?? data.content?.variants)
       fill('rules-classic', byType.classic)
       fill('rules-component', byType.component)
       fill('rules-rpg', byType.rpg)
