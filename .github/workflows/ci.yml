@@ -122,10 +122,10 @@ jobs:
         run: |
           UNUSED_COUNT=$(npx knip --reporter compact 2>&1 | grep -c "^" || true)
           echo "Unused exports: $UNUSED_COUNT"
-          # Shrink-only baseline: 17 unused exports as of 2026-08-18
+          # Shrink-only baseline: 16 as of 2026-12-16 (pages loaded by <script> tags are knip entries)
           # This ceiling must only decrease, never increase.
-          if [ "$UNUSED_COUNT" -gt 17 ]; then
-            echo "ERROR: Unused export count increased from baseline (17)"
+          if [ "$UNUSED_COUNT" -gt 16 ]; then
+            echo "ERROR: Unused export count increased from baseline (16)"
             npx knip
             exit 1
           fi
