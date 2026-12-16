@@ -47,7 +47,7 @@ function startGamePlay() {
   root.id = 'game-play-root'
   root.className = 'game-play'
   document.querySelector('.boards-app').before(root)
-  import('./game-play.js?v=1.0.55').then(m => m.initGamePlay(root)).catch(e => {
+  import('./game-play.js?v=1.0.56').then(m => m.initGamePlay(root)).catch(e => {
     console.error('[game-play] load failed:', e)
     root.textContent = 'Failed to load: ' + e.message
   })
@@ -56,7 +56,7 @@ function startGamePlay() {
 if (typeof document === 'undefined') {
   // Imported outside a page (the tests): nothing to start.
 } else if (isHexMap || isRpgTool) {
-  import('./play.js?v=1.0.55')
+  import('./play.js?v=1.0.56')
 } else if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', startGamePlay)
 } else {
