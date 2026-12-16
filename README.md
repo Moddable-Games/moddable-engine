@@ -170,6 +170,15 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 
 ## Changelog
 
+#### 2026-12-16
+- RPG character sheet links (`/play/?game={rpg}&variant=character-sheet`) open the sheet again: since play.js began loading only for hex maps, they reached the board-game player and failed with "Unknown game family"
+- Character sheets draw aspects, skill pyramids, stress tracks, consequences, ratings (action dots, approaches) and harm rows, each with Create-mode inputs. An unknown section type was skipped silently, so Fate Core's sheet had lost most of its content
+- Sheet headers print a value on its own line under the label instead of over it
+- Long box tracks wrap onto rows (`perRow`) instead of stopping at 30
+- `export-chargen.mjs` resolves manifests from the rules repo again: every sheet was being skipped
+- RPG data files that key their records by id (Ironsworn's moves and assets) load as lists; their categories had loaded empty
+- The schema validator accepts `topology.type: none`, which every boardless hub (RPGs, card, dice and tile games) uses and the cascade resolver already handles; the corpus test's ceiling drops from 56 to 37
+
 #### 2026-12-15
 - chess.moddable.games and hex.moddable.games, the retired Moddable Chess Engine and hex map generator sites, now redirect permanently: chess players go to the play page on moddable.games (embedded chess boards keep the engine's embed, and docs go to the engine docs), hex maps to the engine play page (`workers/legacy-redirects`): each old chess variant opens the same variant on the play page (all 74 real MCE variants mapped, Chess960 to Fischer Random), hex map links keep their game, seed, size, players and style, the old frameless board becomes embed mode, and docs pages go to their closest engine page
 - Header runs edge to edge on every page, logo at the window's left and nav at its right, as on the play page; the play page's footer does the same, lining up with its rails

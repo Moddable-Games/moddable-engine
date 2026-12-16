@@ -13,9 +13,21 @@ export function opensHexMap(search) {
   return Boolean(game) && getRegisteredGames().includes(game)
 }
 
+// Whether a play page URL opens an RPG's character sheet or reference tools.
+// The rules corpus names those entries `character-sheet` (rpg-chargen) and
+// `reference` (rpg-provider) for every RPG, and no board game uses either name.
+// They live in play.js; sent to the board-game player instead, every "interactive
+// character generator" link on the rules site failed with "Unknown game family".
+const RPG_VARIANTS = ['character-sheet', 'reference']
+export function opensRpgTool(search) {
+  const params = new URLSearchParams(search)
+  return Boolean(params.get('game')) && RPG_VARIANTS.includes(params.get('variant'))
+}
+
 const params = new URLSearchParams(typeof location === 'undefined' ? '' : location.search)
 const isEmbed = params.has('embed')
 const isHexMap = typeof location !== 'undefined' && opensHexMap(location.search)
+const isRpgTool = typeof location !== 'undefined' && opensRpgTool(location.search)
 
 if (isEmbed) {
   document.body.classList.add('embed-mode')
@@ -35,7 +47,7 @@ function startGamePlay() {
   root.id = 'game-play-root'
   root.className = 'game-play'
   document.querySelector('.boards-app').before(root)
-  import('./game-play.js?v=1.0.55').then(m => m.initGamePlay(root)).catch(e => {
+  import('./game-play.js?v=1.0.56').then(m => m.initGamePlay(root)).catch(e => {
     console.error('[game-play] load failed:', e)
     root.textContent = 'Failed to load: ' + e.message
   })
@@ -43,8 +55,8 @@ function startGamePlay() {
 
 if (typeof document === 'undefined') {
   // Imported outside a page (the tests): nothing to start.
-} else if (isHexMap) {
-  import('./play.js?v=1.0.55')
+} else if (isHexMap || isRpgTool) {
+  import('./play.js?v=1.0.56')
 } else if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', startGamePlay)
 } else {

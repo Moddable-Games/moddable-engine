@@ -445,6 +445,11 @@ function resolveValues(section, chargen, tables, rng, mode, userValues = null, r
     if (notes) values._notes = notes
   }
 
+  // Aspects, pyramid slots, ratings and consequences are plain data-field inputs in Create mode
+  if (['aspects', 'pyramid', 'ratings', 'consequences'].includes(section.type) && mode === 'interactive' && userValues) {
+    Object.assign(values, userValues)
+  }
+
   return values
 }
 
@@ -516,13 +521,14 @@ function renderHeader(section, values, y, theme) {
   for (const field of fields) {
     const w = (field.width || 1) * unitW - 2
     svg += svgText(x + 1, startY, field.label, { size: LABEL_SIZE, fill: _palette.label })
-    svg += svgLine(x, startY + 3, x + w, startY + 3)
+    // The value sits on its own line under the label: at startY + 2.5 it printed over it
+    svg += svgLine(x, startY + 5.5, x + w, startY + 5.5)
     const val = values[field.id] || field.default || ''
-    if (val) svg += svgText(x + 1, startY + 2.5, val, { size: BODY_SIZE })
+    if (val) svg += svgText(x + 1, startY + 4.8, val, { size: BODY_SIZE })
     x += (field.width || 1) * unitW
   }
 
-  return { svg, height: startY - y + 6 }
+  return { svg, height: startY - y + 8.5 }
 }
 
 function renderStats(section, values, y, theme) {
@@ -614,18 +620,22 @@ function renderTrack(section, values, y, theme) {
   const gap = 1.2
 
   if (style === 'boxes' || style === 'pips') {
-    const displayMax = Math.min(max, 30)
-    for (let i = 0; i < displayMax; i++) {
-      const bx = startX + i * (boxSize + gap)
+    // A track longer than the row (or than section.perRow) wraps onto further rows
+    const fits = Math.floor((CONTENT_W - startX) / (boxSize + gap))
+    const perRow = Math.min(section.perRow || fits, fits)
+    for (let i = 0; i < max; i++) {
+      const bx = startX + (i % perRow) * (boxSize + gap)
+      const by = y + Math.floor(i / perRow) * (boxSize + gap)
       if (style === 'pips') {
         const cx = bx + boxSize / 2
-        const cy = y + boxSize / 2 + 0.5
+        const cy = by + boxSize / 2 + 0.5
         svg += `<circle cx="${cx}" cy="${cy}" r="${boxSize / 2 - 0.3}" fill="${i < filled ? accent : 'none'}" stroke="${accent}" stroke-width="0.3"/>`
       } else {
-        svg += svgRect(bx, y + 0.5, boxSize, boxSize, { fill: i < filled ? accent : 'none', stroke: accent, strokeWidth: 0.3 })
+        svg += svgRect(bx, by + 0.5, boxSize, boxSize, { fill: i < filled ? accent : 'none', stroke: accent, strokeWidth: 0.3 })
       }
     }
-    return { svg, height: boxSize + 3 }
+    const rows = Math.max(1, Math.ceil(max / perRow))
+    return { svg, height: rows * (boxSize + gap) - gap + 3 }
   }
 
   // Numbered style
@@ -937,6 +947,170 @@ function renderChoices(section, values, y, theme) {
   return { svg, height: curY - y + 1 }
 }
 
+// ─── FATE AND FORGED-IN-THE-DARK SECTIONS ──────────────────────────────────
+// Before these existed, a section of an unknown type was skipped without a word,
+// so Fate Core's published sheet had no aspects, skills, stress or consequences.
+
+function sectionHeading(label, y, accent) {
+  return svgText(0, y + HEADING_SIZE, label, { size: HEADING_SIZE - 1, weight: 'bold', fill: accent })
+}
+
+function dashedRect(x, y, w, h, stroke) {
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${stroke}" stroke-width="0.3" stroke-dasharray="0.8 0.6" rx="0.5"/>`
+}
+
+// One labelled write-in line per field: Fate's high concept, trouble and other aspects
+function renderAspects(section, values, y, theme) {
+  const accent = theme.accent || '#8d2e2e'
+  let svg = sectionHeading(section.label || 'Aspects', y, accent)
+  let curY = y + HEADING_SIZE + 3
+  for (const field of (section.fields || [])) {
+    svg += svgText(1, curY + LABEL_SIZE, field.label, { size: LABEL_SIZE, fill: _palette.label })
+    svg += svgLine(1, curY + LABEL_SIZE + 4, CONTENT_W - 2, curY + LABEL_SIZE + 4)
+    const val = values[field.id]
+    if (val) svg += svgText(2, curY + LABEL_SIZE + 3.4, val, { size: BODY_SIZE })
+    curY += LABEL_SIZE + 6
+  }
+  return { svg, height: curY - y + 1 }
+}
+
+// Rows of a ladder, each with its number of skill slots: Fate's skill pyramid
+function renderPyramid(section, values, y, theme) {
+  const accent = theme.accent || '#8d2e2e'
+  let svg = sectionHeading(section.label || 'Skills', y, accent)
+  let curY = y + HEADING_SIZE + 3
+  const ladder = section.ladder || []
+  const widest = Math.max(1, ...ladder.map(r => r.slots || 1))
+  const labelW = 26
+  const cellW = (CONTENT_W - labelW - 2) / widest
+  for (const rung of ladder) {
+    const sign = rung.rating >= 0 ? '+' : ''
+    svg += svgText(1, curY + BODY_SIZE, `${rung.adjective} (${sign}${rung.rating})`, { size: BODY_SIZE, weight: 'bold' })
+    for (let i = 0; i < (rung.slots || 1); i++) {
+      svg += svgRect(labelW + i * cellW, curY, cellW - 1.5, 4.5, { strokeWidth: 0.25 })
+      const skill = values[`skill-${rung.rating}-${i}`]
+      if (skill) svg += svgText(labelW + i * cellW + 1.5, curY + 3.3, skill, { size: BODY_SIZE })
+    }
+    curY += 6
+  }
+  return { svg, height: curY - y + 1 }
+}
+
+// Stress tracks. Boxes past track.boxes (up to track.boxes + track.bonusBoxes) are
+// dashed: earned from a skill. Box labels are their values: escalating (1, 2, 3...)
+// when section.boxValues is 'escalating', otherwise track.boxValue if given.
+function renderStress(section, values, y, theme) {
+  const accent = theme.accent || '#8d2e2e'
+  let svg = sectionHeading(section.label || 'Stress', y, accent)
+  let curY = y + HEADING_SIZE + 3
+  const size = 5
+  const gap = 1.5
+  const startX = 24
+  for (const track of (section.tracks || [])) {
+    svg += svgText(1, curY + 3.6, track.label, { size: BODY_SIZE, weight: 'bold' })
+    const base = track.boxes || 0
+    const total = base + (track.bonusBoxes || 0)
+    for (let i = 0; i < total; i++) {
+      const bx = startX + i * (size + gap)
+      svg += i < base
+        ? svgRect(bx, curY, size, size, { stroke: accent, strokeWidth: 0.35 })
+        : dashedRect(bx, curY, size, size, accent)
+      const label = section.boxValues === 'escalating' ? i + 1 : track.boxValue
+      if (label !== undefined) svg += svgText(bx + size / 2, curY + size - 1.3, String(label), { size: SMALL_SIZE, anchor: 'middle', fill: _palette.muted })
+    }
+    const note = track.note || track.bonusRules
+    if (note) svg += svgText(startX + total * (size + gap) + 2, curY + 3.6, note, { size: SMALL_SIZE, fill: _palette.label })
+    curY += size + 2.5
+  }
+  return { svg, height: curY - y + 1 }
+}
+
+// Consequence slots: the shifts each absorbs, its severity and a line for the aspect.
+// Bonus slots (needing a skill rating) are dashed and say what earns them.
+function renderConsequences(section, values, y, theme) {
+  const accent = theme.accent || '#8d2e2e'
+  let svg = sectionHeading(section.label || 'Consequences', y, accent)
+  let curY = y + HEADING_SIZE + 3
+  const row = (slot, bonus) => {
+    let out = bonus ? dashedRect(1, curY, 5, 5, accent) : svgRect(1, curY, 5, 5, { stroke: accent, strokeWidth: 0.35 })
+    out += svgText(3.5, curY + 3.7, String(slot.shift), { size: BODY_SIZE, anchor: 'middle', weight: 'bold' })
+    out += svgText(8, curY + 3.6, slot.severity, { size: BODY_SIZE, weight: 'bold' })
+    const need = slot.note || (slot.requireSkill ? `needs ${slot.requireSkill} +${slot.requireRating}` : '')
+    if (need) out += svgText(8, curY + 6.6, need, { size: LABEL_SIZE, fill: _palette.label })
+    out += svgLine(62, curY + 4.5, CONTENT_W - 2, curY + 4.5)
+    const aspect = values[`consequence-${slot.severity}`]
+    if (aspect) out += svgText(63, curY + 3.8, aspect, { size: BODY_SIZE })
+    curY += need ? 9 : 7
+    return out
+  }
+  for (const slot of (section.slots || [])) svg += row(slot, false)
+  for (const slot of (section.bonusSlots || [])) svg += row(slot, true)
+  return { svg, height: curY - y + 1 }
+}
+
+// Named ratings in columns, one column per group: Forged in the Dark's actions
+// under their attributes (pips, section.max of them), Fate Accelerated's
+// approaches (a box to write the bonus in when section.style is 'box').
+function renderRatings(section, values, y, theme) {
+  const accent = theme.accent || '#8d2e2e'
+  let svg = sectionHeading(section.label || 'Ratings', y, accent)
+  const top = y + HEADING_SIZE + 3
+  const groups = section.groups || [{ items: section.items || [] }]
+  const colW = CONTENT_W / groups.length
+  const pips = section.max || 4
+  let bottom = top
+  groups.forEach((group, g) => {
+    const x = g * colW
+    let curY = top
+    if (group.label) {
+      svg += svgText(x + 1, curY + BODY_SIZE, group.label, { size: BODY_SIZE, weight: 'bold', fill: accent })
+      if (group.note) svg += svgText(x + colW - 3, curY + BODY_SIZE, group.note, { size: LABEL_SIZE, anchor: 'end', fill: _palette.label })
+      curY += LINE_H + 1
+    }
+    for (const item of group.items) {
+      const rating = values[`rating-${item}`]
+      if (section.style === 'box') {
+        svg += svgRect(x + 1, curY, 8, 4.5, { stroke: accent, strokeWidth: 0.3 })
+        if (rating) svg += svgText(x + 5, curY + 3.4, rating, { size: BODY_SIZE, anchor: 'middle', weight: 'bold' })
+        svg += svgText(x + 11, curY + 3.4, item, { size: BODY_SIZE })
+      } else {
+        const dots = parseInt(rating) || 0
+        for (let p = 0; p < pips; p++) {
+          svg += `<circle cx="${x + 2.5 + p * 4}" cy="${curY + 2.2}" r="1.5" fill="${p < dots ? accent : 'none'}" stroke="${accent}" stroke-width="0.3"/>`
+        }
+        svg += svgText(x + 3 + pips * 4, curY + 3.2, item, { size: BODY_SIZE })
+      }
+      curY += 6
+    }
+    bottom = Math.max(bottom, curY)
+  })
+  return { svg, height: bottom - y + 1 }
+}
+
+// Harm rows, worst first: level, write-in space (section.slots cells per row if
+// given, one line otherwise) and the penalty that row imposes.
+function renderHarm(section, values, y, theme) {
+  const accent = theme.accent || '#8d2e2e'
+  let svg = sectionHeading(section.label || 'Harm', y, accent)
+  let curY = y + HEADING_SIZE + 3
+  const penaltyW = 30
+  for (const row of (section.rows || [])) {
+    svg += svgRect(1, curY, 5, 6, { stroke: accent, strokeWidth: 0.35 })
+    svg += svgText(3.5, curY + 4.3, String(row.level), { size: BODY_SIZE, anchor: 'middle', weight: 'bold' })
+    const left = 8
+    const right = CONTENT_W - penaltyW - 2
+    const cells = row.slots || 1
+    const cellW = (right - left) / cells
+    for (let c = 0; c < cells; c++) {
+      svg += svgRect(left + c * cellW, curY, cellW - (cells > 1 ? 1 : 0), 6, { strokeWidth: 0.25 })
+    }
+    if (row.label) svg += svgText(left + 1, curY + 2.4, row.label, { size: LABEL_SIZE, fill: _palette.muted })
+    svg += svgText(CONTENT_W - 2, curY + 4, row.penalty || '', { size: SMALL_SIZE, anchor: 'end', fill: _palette.label })
+    curY += 7.5
+  }
+  return { svg, height: curY - y + 1 }
+}
+
 // ─── RENDERER DISPATCH ─────────────────────────────────────────────────────
 const SECTION_RENDERERS = {
   header: renderHeader,
@@ -949,6 +1123,13 @@ const SECTION_RENDERERS = {
   notes: renderNotes,
   assets: renderAssets,
   choices: renderChoices,
+  aspects: renderAspects,
+  pyramid: renderPyramid,
+  stress: renderStress,
+  consequences: renderConsequences,
+  ratings: renderRatings,
+  harm: renderHarm,
+  extras: renderNotes,
 }
 
 // ─── PAGE BUILDER ──────────────────────────────────────────────────────────
@@ -1465,6 +1646,56 @@ export async function renderChargenProvider(gameKey) {
         } else {
           for (let i = 0; i < count; i++) {
             html += makeItemInput(`data-inv="${section.label}" data-idx="${i}"`, `Item ${i + 1}`)
+          }
+        }
+        group.innerHTML = html
+        fieldsEl.appendChild(group)
+        break
+      }
+      case 'aspects':
+      case 'consequences': {
+        const group = document.createElement('div')
+        group.className = 'control-group'
+        const rows = section.type === 'aspects'
+          ? (section.fields || []).map(f => [f.id, f.label])
+          : [...(section.slots || []), ...(section.bonusSlots || [])].map(s => [`consequence-${s.severity}`, `${s.severity} (${s.shift})`])
+        let html = `<label class="control-label">${esc(section.label || '')}</label>`
+        for (const [id, label] of rows) {
+          html += `<input type="text" data-field="${esc(id)}" placeholder="${esc(label)}" style="margin-bottom:3px">`
+        }
+        group.innerHTML = html
+        fieldsEl.appendChild(group)
+        break
+      }
+      case 'pyramid': {
+        const group = document.createElement('div')
+        group.className = 'control-group'
+        const names = (rawTableData?.[section.gen] || []).map(e => (typeof e === 'object' ? e.name : e)).filter(Boolean)
+        let html = `<label class="control-label">${esc(section.label || 'Skills')}</label>`
+        for (const rung of (section.ladder || [])) {
+          html += `<div class="chargen-sub-label">${esc(rung.adjective)} (+${rung.rating})</div>`
+          for (let i = 0; i < (rung.slots || 1); i++) {
+            const id = `skill-${rung.rating}-${i}`
+            if (names.length) {
+              html += `<select data-field="${id}" style="margin-bottom:2px"><option value="">-- ${esc(rung.adjective)} --</option>${names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select>`
+            } else {
+              html += `<input type="text" data-field="${id}" placeholder="${esc(rung.adjective)} skill" style="margin-bottom:2px">`
+            }
+          }
+        }
+        group.innerHTML = html
+        fieldsEl.appendChild(group)
+        break
+      }
+      case 'ratings': {
+        const group = document.createElement('div')
+        group.className = 'control-group'
+        let html = `<label class="control-label">${esc(section.label || 'Ratings')}</label>`
+        for (const g of (section.groups || [{ items: section.items || [] }])) {
+          if (g.label && section.style !== 'box') html += `<div class="chargen-sub-label">${esc(g.label)}</div>`
+          for (const item of g.items) {
+            html += `<div class="control-row" style="margin-bottom:2px"><span style="flex:1">${esc(item)}</span>
+              <input type="text" inputmode="numeric" data-field="rating-${esc(item)}" placeholder="${section.style === 'box' ? '+0' : '0'}" style="width:44px;text-align:center"></div>`
           }
         }
         group.innerHTML = html

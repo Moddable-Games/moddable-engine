@@ -275,6 +275,15 @@ describe('manifest loading', () => {
     expect(data.spells).toEqual([{ name: 'Fireball' }])
   })
 
+  test('loadCategoryData lists records a file keys by id', async () => {
+    const manifest = { dataPath: 'd/', categories: [{ id: 'moves', file: 'm.json', arrayKey: 'moves' }] }
+    const data = await loadCategoryData(manifest, {
+      rulesBase: 'https://example.test',
+      fetcher: okFetcher({ moves: { face_danger: { name: 'Face Danger' }, endure_harm: { name: 'Endure Harm' } } }),
+    })
+    expect(data.moves).toEqual([{ name: 'Face Danger' }, { name: 'Endure Harm' }])
+  })
+
   test('loadManifest builds the rules URL and returns null on a bad response', async () => {
     const seen = []
     const manifest = await loadManifest('cairn', {

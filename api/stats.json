@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06",
+  "generated": "2026-12-16",
   "pieces": 131,
   "boards": 335,
   "boardFamilies": 34,
@@ -121,8 +121,8 @@
     "tafl": 4,
     "xiangqi": 9
   },
-  "tests": 6887,
-  "testsPassing": 6881,
-  "testSuites": 211,
-  "snapshots": 334
+  "tests": 9462,
+  "testsPassing": 9458,
+  "testSuites": 317,
+  "snapshots": 335
 }

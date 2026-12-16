@@ -11,6 +11,9 @@
     "js/game-play.js",
     "js/families.js",
     "js/play-shared.js",
+    "js/play-entry.js",
+    "js/embed-early.js",
+    "js/site-nav.js",
     "packages/play/src/sdk.js",
     "scripts/*.mjs"
   ],
