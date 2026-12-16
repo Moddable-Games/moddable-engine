@@ -42,7 +42,11 @@ globalThis.fetch = async (url) => {
     const u = new URL(url)
     filePath = resolve(RULES_ROOT, u.pathname.replace(/^\//, ''))
   } else {
-    filePath = resolve(RULES_ROOT, url.replace(/^\/MODDABLE\/moddable-rules\//, ''))
+    // RULES_BASE off engine.moddable.games is '../../moddable-rules/', so strip any
+    // leading ../ and the repo folder name: what is left is relative to RULES_ROOT.
+    // (Only the /MODDABLE/moddable-rules/ form was stripped once, so every
+    // manifest resolved two folders above the repo and every sheet was skipped.)
+    filePath = resolve(RULES_ROOT, url.replace(/^\/MODDABLE\/moddable-rules\//, '').replace(/^(\.\.\/)+/, '').replace(/^moddable-rules\//, ''))
   }
   // Strip query string
   filePath = filePath.split('?')[0]

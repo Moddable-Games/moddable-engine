@@ -73,6 +73,9 @@ export function validate(meta, topologySchemas = [], opts = {}) {
     const topo = engine.topology
     if (!topo.type) {
       errors.push({ field: 'engine.topology.type', message: 'topology type is required' })
+    } else if (topo.type === 'none') {
+      // A game with no board (an RPG, a card, dice or tile game). The cascade
+      // resolver gives it its category; rejecting it failed every such hub.
     } else if (schemaMap.has(topo.type)) {
       const topoSchema = schemaMap.get(topo.type)
       for (const field of topoSchema.required) {

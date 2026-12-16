@@ -48,12 +48,13 @@ const allFiles = getAllVariantFiles()
 
 // Shrink-only ratchet: failures must only decrease.
 // Current failures are REAL frontmatter issues that need fixing in moddable-rules:
-// - 15 files use topology.type: "none" (rulebook-only families)
+// (topology.type "none", used by every boardless hub, is valid: the cascade
+//  resolver categorises it, and counting it here hid the real failures)
 // - 21 files missing rows/cols for grid topology
 // - 6 files missing nodes/edges for graph topology
 // - 14 files have other topology config issues (hex, track)
 // Fix these in moddable-rules and drop this ceiling accordingly.
-const FAILURE_CEILING = 56
+const FAILURE_CEILING = 37
 
 describe('validate.js over moddable-rules corpus', () => {
   if (allFiles.length === 0) {
