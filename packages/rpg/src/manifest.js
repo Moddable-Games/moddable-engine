@@ -40,7 +40,11 @@ export async function loadCategoryData(manifest, opts = {}) {
         }))
       } else {
         const extracted = cat.arrayKey ? extractByKey(json, cat.arrayKey) : null
-        data[cat.id] = extracted || (Array.isArray(json) ? json : json.data || json.entries || [])
+        // Some files key their records by id ({ face_danger: {...} }) rather than listing them
+        const records = extracted && !Array.isArray(extracted) && typeof extracted === 'object'
+          ? Object.values(extracted)
+          : extracted
+        data[cat.id] = records || (Array.isArray(json) ? json : json.data || json.entries || [])
       }
     } catch {
       data[cat.id] = []

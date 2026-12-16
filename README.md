@@ -176,6 +176,7 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 - Sheet headers print a value on its own line under the label instead of over it
 - Long box tracks wrap onto rows (`perRow`) instead of stopping at 30
 - `export-chargen.mjs` resolves manifests from the rules repo again: every sheet was being skipped
+- RPG data files that key their records by id (Ironsworn's moves and assets) load as lists; their categories had loaded empty
 - The schema validator accepts `topology.type: none`, which every boardless hub (RPGs, card, dice and tile games) uses and the cascade resolver already handles; the corpus test's ceiling drops from 56 to 37
 
 #### 2026-12-15
