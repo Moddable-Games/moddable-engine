@@ -284,7 +284,7 @@ function primieraOf(cards, ctx, s) {
 }
 
 // What each side's captured cards score this hand.
-export function scoreCaptures(piles, ctx, s, sweeps = []) {
+function scoreCaptures(piles, ctx, s, sweeps = []) {
   const bySide = Array.from({ length: s.sides }, () => [])
   piles.forEach((pile, seat) => bySide[s.sideOf(seat)].push(...pile))
   const points = bySide.map(cards => cards.reduce((n, id) => n + (s.cardPoints.get(id) || 0), 0))

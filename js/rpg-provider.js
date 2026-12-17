@@ -34,9 +34,9 @@ export async function renderRpgProvider(gameKey) {
   rpgState.data = {}
   rpgState.page = 1
 
-  const basePath = location.hostname === 'engine.moddable.games'
-    ? 'https://rules.moddable.games/'
-    : '/MODDABLE/moddable-rules/'
+  // The rules repo's root, relative to this page, so the tool works under any
+  // server root, not only the one it was written on.
+  const basePath = RULES_BASE
 
   const manifest = await loadRpgManifest(gameKey, basePath)
   if (!manifest) return

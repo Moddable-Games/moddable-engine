@@ -71,7 +71,7 @@ function ledSuit(ctx, trick) {
 }
 
 // The seat winning the trick as it stands; the Excuse never wins it here.
-export function trickWinner(ctx, trick) {
+function trickWinner(ctx, trick) {
   const led = ledSuit(ctx, trick)
   let best = null
   for (const play of trick) {

@@ -47,7 +47,7 @@ const rankOfId = (ctx, id) => ctx.card(id).rank
 const suitOfId = (ctx, id) => ctx.card(id).suit
 
 // Does `d` beat `a`? A higher card of the same suit, or a trump on a non-trump.
-export function beats(ctx, s, trump, d, a) {
+function beats(ctx, s, trump, d, a) {
   const ds = suitOfId(ctx, d), as = suitOfId(ctx, a)
   if (ds === as) return s.rankOf(d) > s.rankOf(a)
   return ds === trump

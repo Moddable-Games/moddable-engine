@@ -13,7 +13,7 @@ import { runHexcrawl, squareOfHexes } from './hexcrawl.js'
 // be seen before it is published.
 
 export const MAUSRITTER_TABLES_PATH = 'games/mausritter/data/hexcrawl-tables.json'
-export const MAUSRITTER_RULES_BASE = 'https://rules.moddable.games/'
+const MAUSRITTER_RULES_BASE = 'https://rules.moddable.games/'
 export const MAUSRITTER_TABLES_URL = MAUSRITTER_RULES_BASE + MAUSRITTER_TABLES_PATH
 
 export const MAUSRITTER_ATTRIBUTION = 'This work is based on Mausritter (https://mausritter.com), a product of Losing Games and Isaac Williams, and is licensed for use under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence.'
@@ -63,7 +63,7 @@ export function mausritterLoadError() {
   return failure
 }
 
-export function mausritterTablesLoaded() {
+function mausritterTablesLoaded() {
   return !!tables
 }
 

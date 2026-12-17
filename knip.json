@@ -10,6 +10,7 @@
     "js/play.js",
     "js/game-play.js",
     "js/families.js",
+    "js/generate.js",
     "js/play-shared.js",
     "js/play-entry.js",
     "js/embed-early.js",

@@ -68,7 +68,7 @@ const isTrump = (ctx, id, trump) => ctx.card(id).suit === trump
 const strength = (ctx, s, id, trump) => (isTrump(ctx, id, trump) ? 100 + s.trumpOrder.get(ctx.card(id).rank) : s.plain.get(ctx.card(id).rank))
 const pointsOf = (ctx, s, id, trump) => (isTrump(ctx, id, trump) ? s.trumpValues : s.values).get(ctx.card(id).rank) || 0
 
-export function trickWinner(ctx, s, trick, trump) {
+function trickWinner(ctx, s, trick, trump) {
   const led = ctx.card(trick[0].card).suit
   let best = trick[0]
   for (const play of trick.slice(1)) {

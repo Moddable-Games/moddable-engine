@@ -3,6 +3,7 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-17
+- The RPG reference and character tools read the rules from beside the engine wherever it is served, not only from the one local path they were written on; on any other root, CI's included, they found no tables
 - French Tarot plays on the engine's own tarot cards, through a new `taker` shape: a one-round auction of four contracts, the dog shown and exchanged or set aside unseen by contract, a discard that keeps Kings, trumps and the Excuse, trumping and overtrumping, the Excuse kept by its side for a half-point card and changing sides in the last trick, targets set by the oudlers captured, petit au bout, handfuls, slams, and scores that always total zero. A game is four deals, or 8, 12 or 16 chosen on the play page
 - Königrufen has its 54-card pack and a table diagram; it is not yet played
 - Four new card games play: Briscola and Scopa on the Italian pack, Durak on the Russian pack and Belote on the 32-card French pack. Briscola is trick-taking with no duty to follow suit (`follow: free`), a trump turned under the stock and drawn last, a draw from the stock after every trick and card points (`scoring: card-points`); two play alone and four as partners. Scopa is the Casino table without builds: one card or one set per capture with a single match first, compulsory capture, a point for each sweep, and cards, coins, the settebello and the primiera

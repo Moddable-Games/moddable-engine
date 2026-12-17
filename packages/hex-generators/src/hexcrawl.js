@@ -76,7 +76,7 @@ function tavern(tables, id, rng) {
   return { name: `The ${a.name_a} ${b.name_b}`, meal: meal.specialty_meal }
 }
 
-export function rollSettlement(recipe, tables, rng) {
+function rollSettlement(recipe, tables, rng) {
   const s = recipe.settlement
   const size = roll(tables, s.size, rng)
   const governance = roll(tables, s.governance, rng, { modifier: size.roll })
