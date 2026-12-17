@@ -86,10 +86,69 @@
   text-wrap: pretty;
 }
 
+/* An RPG tool section: games on the left, the chosen one live on the right. */
+.generate-split {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) 2fr;
+  gap: 24px;
+  align-items: start;
+}
+
 .generate-list {
   display: flex;
   flex-wrap: wrap;
+  align-content: flex-start;
   gap: 8px;
+}
+
+.generate-demo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.generate-demo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.generate-demo-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.generate-demo-open {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  border: 1px solid var(--cosmic-bright);
+  border-radius: 6px;
+  color: var(--cosmic-pale);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.generate-demo-open:hover,
+.generate-demo-open:focus-visible {
+  background: var(--cosmic-bright);
+  color: var(--text-primary);
+}
+
+.generate-demo-frame {
+  display: block;
+  width: 100%;
+  height: 640px;
+  border: 0;
+  background: var(--bg-deep);
 }
 
 .generate-tool {
@@ -106,6 +165,12 @@
 .generate-tool:hover,
 .generate-tool:focus-visible {
   border-color: var(--cosmic-glow);
+  color: var(--cosmic-pale);
+}
+
+.generate-tool[aria-current="true"] {
+  border-color: var(--cosmic-bright);
+  background: var(--bg-elevated);
   color: var(--cosmic-pale);
 }
 
@@ -127,5 +192,13 @@
 
   .generate-list {
     justify-content: center;
+  }
+
+  .generate-split {
+    grid-template-columns: 1fr;
+  }
+
+  .generate-demo-frame {
+    height: 560px;
   }
 }

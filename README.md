@@ -171,6 +171,10 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 ## Changelog
 
 #### 2026-12-17
+- The Generate page shows each RPG tool live: the games are listed on one side and the chosen one runs, embedded, on the other, with a link to its full page. Character generators open on a rolled character (`?mode=random` or `create` on the address)
+- The reference tool rolls: a Roll button on every oracle and table category rolls each of its tables once on that table's own dice and lays the results out as cards, each naming its table, dice and roll
+- An RPG tool's game list holds only the RPGs and its tool list only their two tools; it used to list every family in the rules, and choosing a board game there drew a board that could not be played. The nav marks Generate, not Play, on any generator
+- `?game=mausritter&variant=character-sheet` (and `reference`) opens the RPG tool again: registering the Mausritter hexcrawl had sent those links to the map. Embedded hex maps take every registered generator, Mausritter included
 - New Generate page (`/generate/`) and nav item on every page: the seven hex map generators, each with a live preview, and the RPG character generators and reference and oracle tables, all read from the generator registry and the rules manifest. Each still opens at its `/play/` address, so embeds and the rules site's links are unchanged. The homepage's Platform grid gains Generate and API cards, and its Open Source card fills whatever the last row leaves (a full row when the row above is full)
 - Hovering a hex with a long description no longer pushes the map aside: the info line truncates (full text in its tooltip) instead of widening the canvas column
 - A hex map whose tables fail to load says so on the map; local pages read the hub from the sibling rules checkout; maps without players have no players box

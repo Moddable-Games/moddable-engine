@@ -1,8 +1,8 @@
 import { renderFromEngine, attachPieceImages, fenToPosition } from '../packages/render/index.js'
-import { getGameConfig, getAllGames, HexSvg } from '../packages/hex-generators/index.js'
+import { getGameConfig, getAllGames, getRegisteredGames, HexSvg } from '../packages/hex-generators/index.js'
 import { renderRpgProvider } from './rpg-provider.js'
 import { renderChargenProvider } from './rpg-chargen.js'
-import { loadRecolouredPieces, FEN4_OWNERS, RULES_BASE, loadGalleryIndex, getGalleryIndex } from './play-shared.js'
+import { loadRecolouredPieces, FEN4_OWNERS, RULES_BASE, RPG_TOOL_VARIANTS, loadGalleryIndex, getGalleryIndex } from './play-shared.js'
 import { exportSvgFile, exportPngFile } from './svg-export.js'
 
 let galleryIndex = null
@@ -86,8 +86,26 @@ function readStateFromURL() {
 }
 
 // A hex map game is drawn by a generator, not from a variant (engine#209).
+// An RPG tool asked for by name is not, even where the RPG has a map too.
 function isHexMap() {
-  return Boolean(getGameConfig(state.game))
+  return Boolean(getGameConfig(state.game)) && !isRpgTool()
+}
+
+function isRpgTool() {
+  return RPG_TOOL_VARIANTS.includes(state.variant)
+}
+
+const RPG_TOOL_TEXT = {
+  'character-sheet': {
+    label: 'Character generator',
+    title: 'Character generator',
+    lede: "Roll a character by the game's own procedure, or build one choice by choice, and export it.",
+  },
+  reference: {
+    label: 'Reference and oracle tables',
+    title: 'Reference and oracle tables',
+    lede: "Search the game's reference and roll on its oracle and random tables.",
+  },
 }
 
 // Show or hide a sidebar group. Groups start `hidden` in the markup.
@@ -128,12 +146,32 @@ async function init() {
     document.querySelector('.boards-hero .hero-title').textContent = 'Hex maps'
     document.querySelector('.boards-hero .hero-lede').textContent =
       'Generate a map for a hex map game. Choose the size, layout, players and tile style; a seed draws the same map again.'
+  } else if (isRpgTool()) {
+    // Only the RPGs, and only their tools: the board studio's list of every
+    // family once sat here, and choosing chess drew a board nobody could play.
+    for (const family of Object.keys(gamesIndex)) {
+      gamesIndex[family] = gamesIndex[family].filter(v => RPG_TOOL_VARIANTS.includes(v))
+      if (!gamesIndex[family].length) delete gamesIndex[family]
+    }
+    showRpgToolText()
+    populateGames()
+    populateVariants()
   } else {
     populateGames()
     populateVariants()
   }
   bindControls()
   render()
+}
+
+// The page's heading and the picker's labels name the RPG tool open.
+function showRpgToolText() {
+  const text = RPG_TOOL_TEXT[state.variant]
+  document.querySelector('.boards-hero .hero-title').textContent = text.title
+  document.querySelector('.boards-hero .hero-lede').textContent = text.lede
+  const variantLabel = document.querySelector('#variant-group .control-label')
+  if (variantLabel) variantLabel.firstChild.nodeValue = 'Tool '
+  showGroup('coverage-info', false)
 }
 
 function populateGames() {
@@ -143,8 +181,12 @@ function populateGames() {
   for (const id of sorted) {
     const opt = document.createElement('option')
     opt.value = id
-    opt.textContent = id.replace(/-/g, ' ')
+    const entry = manifestIndex[`${id}/${gamesIndex[id][0]}`]
+    opt.textContent = (isRpgTool() && entry && entry.familyTitle) || id.replace(/-/g, ' ')
     select.appendChild(opt)
+  }
+  if (isRpgTool()) {
+    [...select.options].sort((a, b) => a.textContent.localeCompare(b.textContent)).forEach(o => select.appendChild(o))
   }
   select.value = state.game
 }
@@ -170,7 +212,7 @@ function populateVariants() {
   for (const id of variants) {
     const opt = document.createElement('option')
     opt.value = id
-    opt.textContent = id.replace(/-/g, ' ')
+    opt.textContent = (RPG_TOOL_TEXT[id] && RPG_TOOL_TEXT[id].label) || id.replace(/-/g, ' ')
     select.appendChild(opt)
   }
   select.value = state.variant
@@ -179,7 +221,7 @@ function populateVariants() {
 
 function updateCoverage() {
   const variants = gamesIndex[state.game]
-  if (!variants) return
+  if (!variants || isRpgTool()) return
   const el = document.getElementById('coverage-info')
   if (el) el.textContent = `${variants.length} variants`
 }
@@ -196,13 +238,15 @@ function bindControls() {
       return
     }
     const variants = gamesIndex[state.game]
-    state.variant = variants ? variants[0] : ''
+    // Another RPG keeps the tool in use, where it has one.
+    state.variant = variants && variants.includes(state.variant) ? state.variant : (variants ? variants[0] : '')
     populateVariants()
     pushState()
     render()
   })
   document.getElementById('variant-select').addEventListener('change', e => {
     state.variant = e.target.value
+    if (isRpgTool()) showRpgToolText()
     pushState()
     render()
   })
@@ -890,8 +934,8 @@ function fitToView() {
 
 // --- Hex Embed Mode ---
 const _embedParams = new URLSearchParams(location.search)
-const _hexEmbed = _embedParams.has('embed') && _embedParams.get('game') &&
-  ['nukes', 'twilight', 'colony', 'talisman', 'mongo', 'endless'].includes(_embedParams.get('game'))
+const _hexEmbed = _embedParams.has('embed') && getRegisteredGames().includes(_embedParams.get('game')) &&
+  !RPG_TOOL_VARIANTS.includes(_embedParams.get('variant'))
 
 if (_hexEmbed) {
   (async () => {

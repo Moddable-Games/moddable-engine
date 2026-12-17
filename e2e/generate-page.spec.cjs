@@ -103,3 +103,43 @@ test('the Open Source card fills the rest of the last row', async ({ page }) => 
     }
   }
 })
+
+// The RPG tools ran on the board studio's app, whose picker listed every family
+// in the rules: choosing chess there drew a board nobody could play. And with
+// `mausritter` registered as a hex map, its character sheet links opened the
+// hexcrawl instead.
+test('an RPG tool offers only RPGs, and mausritter opens its character sheet', async ({ page }) => {
+  await page.goto(`${BASE}/play/?game=mausritter&variant=character-sheet`, { waitUntil: 'networkidle' })
+  await expect(page.locator('#chargen-group')).toBeVisible()
+  await expect(page.locator('#board-svg .hex-cell')).toHaveCount(0)
+  const games = await page.locator('#game-select option').evaluateAll(os => os.map(o => o.value))
+  expect(games).toContain('mausritter')
+  expect(games).not.toContain('chess')
+  const tools = await page.locator('#variant-select option').evaluateAll(os => os.map(o => o.value))
+  expect(tools.sort()).toEqual(['character-sheet', 'reference'])
+  await expect(page.locator('.header-nav .nav-link--active')).toHaveText('Generate')
+})
+
+test('the reference tool rolls each table in a category on its own dice', async ({ page }) => {
+  await page.goto(`${BASE}/play/?game=mausritter&variant=reference`, { waitUntil: 'networkidle' })
+  await page.locator('.rpg-cat-btn', { hasText: 'Hexcrawl Tables' }).click()
+  await page.locator('.rpg-roll').click()
+  const metas = await page.locator('.rpg-card .rpg-card-meta').allInnerTexts()
+  expect(metas.length).toBeGreaterThan(3)
+  expect(metas[0]).toMatch(/· d\d+\S*: \d+$/)
+  expect(new Set(metas.map(m => m.split(' · ')[0])).size).toBe(metas.length)
+  await page.locator('.rpg-cat-btn', { hasText: 'Backgrounds' }).click()
+  await expect(page.locator('.rpg-roll')).toBeHidden()
+})
+
+test('picking a game on the Generate page shows its tool live beside the list', async ({ page }) => {
+  await page.goto(`${BASE}/generate/`, { waitUntil: 'networkidle' })
+  await page.locator('#tables-list a', { hasText: 'Ironsworn' }).click()
+  const frame = page.locator('#tables-demo iframe')
+  await expect(frame).toHaveAttribute('src', /game=ironsworn&variant=reference&embed=1$/)
+  await expect(page.locator('#tables-demo .generate-demo-open')).toHaveAttribute('href', '../play/?game=ironsworn&variant=reference')
+  await frame.scrollIntoViewIfNeeded()
+  await expect(page.frameLocator('#tables-demo iframe').locator('.rpg-roll')).toBeVisible()
+  await expect(page.frameLocator('#tables-demo iframe').locator('#game-select')).toBeHidden()
+  await expect(page.locator('#characters-demo iframe')).toHaveAttribute('src', /variant=character-sheet&embed=1&mode=random$/)
+})

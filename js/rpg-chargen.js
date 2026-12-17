@@ -2029,4 +2029,11 @@ export async function renderChargenProvider(gameKey) {
   })
 
   await generate()
+
+  // The address may name the mode to open in (?mode=random or create), so a
+  // link, or the Generate page's live example, shows a rolled character.
+  const asked = new URLSearchParams(location.search).get('mode')
+  const askedMode = asked === 'random' ? 'seeded' : asked
+  const askedButton = [...modeButtons].find(btn => btn.dataset.mode === askedMode)
+  if (askedButton && askedMode !== 'blank') askedButton.click()
 }

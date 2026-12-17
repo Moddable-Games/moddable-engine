@@ -1,6 +1,7 @@
 import { loadRpgManifest } from './rpg-manifest-loader.js'
 import { renderCard } from './rpg-card-renderer.js'
-import { resolveLink, getField, loadCategoryData, searchEntities, getCategoryDataType, resolveDisplay } from '../packages/rpg/index.js'
+import { resolveLink, getField, loadCategoryData, searchEntities, getCategoryDataType, resolveDisplay, rollOracle } from '../packages/rpg/index.js'
+import { createRng } from '../packages/core/index.js'
 import { RULES_BASE } from './play-shared.js'
 
 function deriveColors(hex) {
@@ -12,6 +13,8 @@ function deriveColors(hex) {
 }
 
 const PAGE_SIZE = 50
+
+const escapeHtml = (text) => String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 let rpgState = {
   game: null,
@@ -52,6 +55,7 @@ export async function renderRpgProvider(gameKey) {
       <div class="rpg-categories"></div>
       <div class="rpg-search-row">
         <input type="text" class="rpg-search" placeholder="Search ${manifest.label}..." />
+        <button class="rpg-roll" title="Roll on this category's tables" hidden>Roll</button>
         <button class="rpg-clear-table" title="Clear table">Clear</button>
       </div>
     </div>
@@ -81,6 +85,8 @@ export async function renderRpgProvider(gameKey) {
     renderResults()
   })
 
+  wrapper.querySelector('.rpg-roll').addEventListener('click', rollCategory)
+
   wrapper.querySelector('.rpg-clear-table').addEventListener('click', () => {
     rpgState.table = []
     renderTable()
@@ -108,6 +114,40 @@ function selectCategory(catId) {
   renderResults()
 }
 
+function currentCategory() {
+  return rpgState.manifest.categories.find(c => c.id === rpgState.category)
+}
+
+function isRollable(cat) {
+  const dataType = cat && getCategoryDataType(cat, rpgState.manifest)
+  return dataType === 'oracle' || dataType === 'table'
+}
+
+// Roll once on each table in the open category, with each table's own dice
+// (packages/rpg rollOracle), and lay the results on the table as cards. A
+// category of several tables (a hexcrawl's hex type, landmark and detail) is
+// rolled table by table: one roll across all of them would mix their rows.
+function rollCategory() {
+  const cat = currentCategory()
+  if (!isRollable(cat)) return
+  const rng = createRng(Math.floor(Math.random() * 2 ** 31))
+  const tables = rpgState.data[cat.id] || []
+  const rolled = []
+  tables.forEach((table, i) => {
+    const one = rollOracle({ [cat.id]: [table] }, cat.id, rng)
+    if (!one || !String(one.result ?? '').trim()) return
+    rolled.push({
+      item: one,
+      cat,
+      rolled: { table: table.name || (tables.length > 1 ? `Table ${i + 1}` : cat.label), dice: table.roll || `d${(table.entries || []).length}` },
+      id: Date.now() + Math.random(),
+    })
+  })
+  rpgState.table.unshift(...rolled)
+  rpgState.table.length = Math.min(rpgState.table.length, 20)
+  renderTable()
+}
+
 function getVisibleResults(limit) {
   const query = rpgState.searchQuery.trim()
   return searchEntities(rpgState.manifest, rpgState.data, {
@@ -121,6 +161,8 @@ function getVisibleResults(limit) {
 function renderResults() {
   const container = document.querySelector('.rpg-results')
   if (!container) return
+  const rollButton = document.querySelector('.rpg-roll')
+  if (rollButton) rollButton.hidden = rpgState.searchQuery.trim() !== '' || !isRollable(currentCategory())
 
   const manifest = rpgState.manifest
   const pageEnd = rpgState.page * PAGE_SIZE
@@ -200,7 +242,12 @@ function renderTable() {
 
     const link = resolveLink(cardItem, entry.cat, manifest, RULES_BASE)
     const linkHtml = link ? `<a class="rpg-card-link" href="${link}" target="_blank" rel="noopener">${entry.cat.label} ↗</a>` : ''
-    card.innerHTML = renderCard(cardItem, entry.cat, manifest) + linkHtml
+    if (entry.rolled) {
+      const meta = `<div class="rpg-card-meta">${escapeHtml(entry.rolled.table)} · ${escapeHtml(entry.rolled.dice)}: ${escapeHtml(entry.item.roll)}</div>`
+      card.innerHTML = `${meta}<div class="rpg-card-title">${escapeHtml(entry.item.result)}</div>`
+    } else {
+      card.innerHTML = renderCard(cardItem, entry.cat, manifest) + linkHtml
+    }
 
     const removeBtn = document.createElement('button')
     removeBtn.className = 'rpg-card-remove'
