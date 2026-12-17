@@ -20,6 +20,7 @@ export const SLOW_SUITES = [
   'packages/play/__tests__/ai-both-seats.test.js',
   'packages/play/__tests__/piece-mobility-all.test.js',
   'packages/play/__tests__/playability-standard.test.js',
+  'js/__tests__/embed-playable.test.js',
   'packages/ai/__tests__/no-repetition.test.js',
   'packages/play/__tests__/puzzle-proofs.test.js',
   'packages/play/__tests__/puzzle-ai-ratings.test.js',

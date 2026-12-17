@@ -170,6 +170,11 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 
 ## Changelog
 
+#### 2026-12-17
+- Embedded games show their action buttons (roll, throw, bet, bid, pass, draw, buy, ready) with the board: beside it in a wide frame, under it in a tall one, styled as on the full page. Embeds left the sidebar out and the buttons with it, so 76 playable variants in 19 families could not be played embedded, among them every card and dice game on the family pages, Backgammon and Go
+- New slow suite `embed-playable`: plays every playable variant and fails on any legal move an embed cannot make. What an embed draws is one list (`js/embed-layout.js`) that the play page places its panels from and the test reads
+- The slow-workflow guard recognises suites outside `packages/`
+
 #### 2026-12-16
 - RPG character sheet links (`/play/?game={rpg}&variant=character-sheet`) open the sheet again: since play.js began loading only for hex maps, they reached the board-game player and failed with "Unknown game family"
 - Character sheets draw aspects, skill pyramids, stress tracks, consequences, ratings (action dots, approaches) and harm rows, each with Create-mode inputs. An unknown section type was skipped silently, so Fate Core's sheet had lost most of its content

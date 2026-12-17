@@ -34,6 +34,7 @@ function pairSidebarLinks() {
   if (rulesBtn.parentNode !== legendContainer) legendContainer.insertBefore(rulesBtn, open)
 }
 import { buildLegend } from './play-legend.js'
+import { EMBED_PANELS, embedActions } from './embed-layout.js'
 import { moveToSAN } from '../packages/plugins/chess/index.js'
 import { getDraft, resolveDraftId, listDrafts, WORKING_ID } from './create-drafts.js'
 import { buildResolvedFromState } from './create-state.js'
@@ -1761,13 +1762,17 @@ export async function initGamePlay(container, defaults = {}) {
 
   const actionsEl = document.createElement('div')
   actionsEl.className = 'game-play-actions'
-  rightSidebar.appendChild(actionsEl)
 
-  // An embed has no sidebars, and the hand lived in one, so no drop could be
-  // played in an embed (engine#211). There it sits with the board instead:
-  // beside it in a wide frame, below it in a tall one (css/game-play.css).
-  if (params.embed) container.appendChild(handEl)
-  else rightSidebar.appendChild(handEl)
+  // An embed has no sidebars. The hand and the action buttons lived in one, so
+  // no drop (engine#211) and no roll, bet, bid or pass (engine#232) could be
+  // made in an embed. There they sit with the board instead: beside it in a
+  // wide frame, below it in a tall one (css/game-play.css). js/embed-layout.js
+  // lists which panels go, and the embed test reads the same list.
+  const embedPanel = { hand: handEl, actions: actionsEl }
+  for (const name of ['actions', 'hand']) {
+    if (params.embed && EMBED_PANELS.includes(name)) container.appendChild(embedPanel[name])
+    else rightSidebar.appendChild(embedPanel[name])
+  }
 
   // What each player currently has, when the family can say. A game about money
   // showed none of it.
@@ -1979,7 +1984,7 @@ export async function initGamePlay(container, defaults = {}) {
   function renderActions() {
     actionsEl.innerHTML = ''
     if (!session) return
-    const actions = session.actions()
+    const actions = params.embed ? embedActions(session.actions()) : session.actions()
     // An action with many values - a bid in Bridge or Liar's Dice - is one
     // list to pick from and one button, rather than a button for every value.
     const MANY = 8
@@ -2017,6 +2022,10 @@ export async function initGamePlay(container, defaults = {}) {
         actionsEl.appendChild(btn)
       }
     }
+    // Undo and New Game belong to the full page; a host page starts and undoes
+    // an embedded game through the bridge, and the strip stays empty (hidden)
+    // whenever nothing is asked of the player.
+    if (params.embed) return
     const undoBtn = document.createElement('button')
     undoBtn.className = 'btn'
     undoBtn.textContent = 'Undo'

@@ -22,6 +22,13 @@ on:
       - 'packages/plugins/**'
       - 'api/puzzles/**'
       - 'scripts/rate-puzzles.mjs'
+      # What an embed draws, and the rules for which moves are buttons
+      # (engine#232, #233).
+      - 'js/game-play.js'
+      - 'js/card-table.js'
+      - 'js/card-actions.js'
+      - 'js/embed-layout.js'
+      - 'play/playability-manifest.json'
 
 jobs:
   suite:
@@ -33,6 +40,7 @@ jobs:
           - { name: ai-both-seats, suite: packages/play/__tests__/ai-both-seats.test.js }
           - { name: piece-mobility-all, suite: packages/play/__tests__/piece-mobility-all.test.js }
           - { name: playability-standard, suite: packages/play/__tests__/playability-standard.test.js }
+          - { name: embed-playable, suite: js/__tests__/embed-playable.test.js }
           - { name: no-repetition, suite: packages/ai/__tests__/no-repetition.test.js }
           - { name: puzzle-proofs, suite: packages/play/__tests__/puzzle-proofs.test.js }
           - { name: puzzle-ratings-1, suite: packages/play/__tests__/puzzle-ai-ratings.test.js, shard: 0/6 }
