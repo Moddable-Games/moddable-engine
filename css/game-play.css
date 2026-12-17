@@ -90,7 +90,9 @@
   margin: 6px 0 2px;
 }
 
-.game-play-sidebar select {
+/* The embed's action strip (engine#232) wears the rail's controls. */
+.game-play-sidebar select,
+body.embed-mode .game-play-actions select {
   background: var(--surface-2, #141830);
   border: 1px solid var(--border, #2a2d4a);
   color: var(--text, #f0ede8);
@@ -101,7 +103,9 @@
 }
 
 .game-play-sidebar select:focus-visible,
-.game-play-sidebar button:focus-visible {
+.game-play-sidebar button:focus-visible,
+body.embed-mode .game-play-actions select:focus-visible,
+body.embed-mode .game-play-actions button:focus-visible {
   outline: 2px solid var(--cosmic-glow, #6fb5ff);
   outline-offset: 2px;
 }
@@ -524,10 +528,65 @@ body.embed-mode .game-play > .game-play-hand:empty {
   display: none;
 }
 
+/* The action buttons (roll, bet, bid, pass, draw) sit with the board in an
+   embed too (engine#232): a wrapping row under it in a tall frame, a column
+   beside it in a wide one. Empty whenever nothing is asked of the player, and
+   then hidden, so a chess board keeps the whole frame. */
+body.embed-mode .game-play > .game-play-actions {
+  order: 3;
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-height: 30vh;
+  padding: 6px 8px;
+  overflow: auto;
+}
+
+body.embed-mode .game-play > .game-play-actions:empty {
+  display: none;
+}
+
+/* In a tall frame the board filled the height, so a table drawn in its middle
+   had its buttons (or hand) at the foot of the frame, a long way below it. With
+   either showing, the board takes its own height and the group is centred. */
+@media not all and (min-aspect-ratio: 1/1) {
+  body.embed-mode .game-play {
+    justify-content: center;
+  }
+
+  body.embed-mode .game-play:has(> .game-play-actions:not(:empty)) > .game-play-board,
+  body.embed-mode .game-play:has(> .game-play-hand:not(:empty)) > .game-play-board {
+    flex: 0 1 auto;
+    height: auto;
+  }
+}
+
 @media (min-aspect-ratio: 1/1) {
   body.embed-mode .game-play {
     flex-direction: row;
     justify-content: center;
+  }
+
+  body.embed-mode .game-play > .game-play-actions {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    max-width: 30vw;
+    max-height: 100vh;
+  }
+
+  /* As with the hand: with buttons beside it the board takes only its own
+     width, so the two sit together. */
+  body.embed-mode .game-play:has(> .game-play-actions:not(:empty)) > .game-play-board {
+    flex: 0 1 auto;
+    width: auto;
+  }
+
+  body.embed-mode .game-play:has(> .game-play-actions:not(:empty)) > .game-play-board svg {
+    width: auto;
+    max-width: 70vw;
   }
 
   body.embed-mode .game-play > .game-play-hand {
@@ -854,7 +913,8 @@ body.legend-open { overflow: hidden; }
 /* Buttons in the rails are apparatus, not the point of the page: the board is
    the only thing allowed to be loud. */
 .game-play-sidebar .btn,
-.game-play-sidebar button.btn-icon {
+.game-play-sidebar button.btn-icon,
+body.embed-mode .game-play-actions .btn {
   background: transparent;
   border: 1px solid var(--border, #2a2d4a);
   color: var(--text-secondary, #9aa3b4);
@@ -863,7 +923,8 @@ body.legend-open { overflow: hidden; }
   padding: 6px 12px;
 }
 
-.game-play-sidebar .btn:hover {
+.game-play-sidebar .btn:hover,
+body.embed-mode .game-play-actions .btn:hover {
   color: var(--text-primary, #e8eaed);
   border-color: var(--border-glow, rgba(111, 181, 255, 0.25));
 }

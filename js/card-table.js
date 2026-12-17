@@ -19,23 +19,9 @@ import { getPlayableVariants, loadGalleryIndex, getGalleryIndex } from './play-s
 import { resolveVariantBoard } from './variant-frontmatter.js'
 import { getDraft } from './create-drafts.js'
 import { buildResolvedFromState } from './create-state.js'
+import { cardActions, oneClick } from './card-actions.js'
 
 const AI_DELAY_MS = 450
-
-// What the buttons are for a set of legal moves. A move made of cards - play,
-// give - is one button, pressed once the cards are picked; a move that carries
-// a value, a bid, is a button per value; anything else is a move on its own.
-function cardActions(moves) {
-  const out = []
-  for (const m of moves) {
-    // A card with somewhere to go is moved by clicking it, not by a button.
-    if (m.to !== undefined && Array.isArray(m.cards)) continue
-    const name = m.action || 'play'
-    const label = m.value !== undefined ? `${name} ${m.value}${m.points !== undefined ? ` (${m.points})` : ''}` : name
-    if (!out.includes(label)) out.push(label)
-  }
-  return out
-}
 
 // The legal move the picked cards make, if they make one. Order does not
 // matter: a pair picked king-first is the same pair.
@@ -55,10 +41,6 @@ function choiceLabel(move) {
   return Object.values(rest).join(' ') || move.action
 }
 
-// When every move is a single card played, a click on a card is the move.
-function oneClick(moves) {
-  return moves.length > 0 && moves.every(m => m.action === 'play' && Array.isArray(m.cards) && m.cards.length === 1)
-}
 
 // The table as one seat sees it: its own hand face up and sorted, the others'
 // as backs, and whatever the game lays on the table. The play page draws this
