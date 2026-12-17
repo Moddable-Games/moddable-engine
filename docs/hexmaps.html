@@ -97,7 +97,7 @@
   <h1>Hex Maps</h1>
   <p class="docs-lede">6 game generators with deterministic seeded output, SVG rendering, and a headless SDK for server-side consumers.</p>
 
-  <p>Open any of them on the play page, with controls for size, layout, players, tile style and seed: <a href="../play/?game=nukes">Nukes</a>, <a href="../play/?game=twilight">Twilight</a>, <a href="../play/?game=colony">Colony</a>, <a href="../play/?game=talisman">Talisman</a>, <a href="../play/?game=mongo">Planet Mongo</a>, <a href="../play/?game=endless">Endless Skies</a>. The page's address carries every choice, so a link opens the same map.</p>
+  <p>Open any of them on the play page, with controls for size, layout, players, tile style and seed: <a href="../play/?game=nukes">Nukes</a>, <a href="../play/?game=twilight">Twilight</a>, <a href="../play/?game=colony">Colony</a>, <a href="../play/?game=talisman">Talisman</a>, <a href="../play/?game=mongo">Planet Mongo</a>, <a href="../play/?game=endless">Endless Skies</a>, <a href="../play/?game=mausritter">Mausritter hexcrawl</a>. The page's address carries every choice, so a link opens the same map.</p>
 
   <h2 id="embed">Embed via iframe</h2>
   <p>Embed a hex map generator into any page. The same seed always produces the same map.</p>
@@ -113,7 +113,7 @@
     <thead><tr><th>Param</th><th>Values</th><th>Default</th></tr></thead>
     <tbody>
       <tr><td><code>embed</code></td><td><code>1</code></td><td>Required for embed mode</td></tr>
-      <tr><td><code>game</code></td><td><code>nukes</code> | <code>twilight</code> | <code>colony</code> | <code>talisman</code> | <code>mongo</code> | <code>endless</code></td><td>Required</td></tr>
+      <tr><td><code>game</code></td><td><code>nukes</code> | <code>twilight</code> | <code>colony</code> | <code>talisman</code> | <code>mongo</code> | <code>endless</code> | <code>mausritter</code></td><td>Required</td></tr>
       <tr><td><code>style</code></td><td><code>artistic</code> | <code>classic</code> | <code>kenney</code> | <code>realistic</code></td><td><code>artistic</code></td></tr>
       <tr><td><code>size</code></td><td>Integer (ring count)</td><td>Game default</td></tr>
       <tr><td><code>players</code></td><td>Integer</td><td>Game default</td></tr>
@@ -257,6 +257,7 @@ const result = exportGameData('twilight', { size: 3, seed: '12345' })
       <tr><td><code>talisman</code></td><td>Talisman (fantasy adventure)</td><td>3–5 rings</td><td>artistic, classic, kenney, realistic</td></tr>
       <tr><td><code>mongo</code></td><td>Planet Mongo (pulp sci-fi)</td><td>Fixed layout</td><td>artistic, classic</td></tr>
       <tr><td><code>endless</code></td><td>Endless Skies (exploration)</td><td>Fixed layout</td><td>artistic, classic</td></tr>
+      <tr><td><code>mausritter</code></td><td>Mausritter hexcrawl: hex type, landmark, detail and settlements rolled on the hub's tables, read from rules.moddable.games (CC BY 4.0, attribution drawn on every map)</td><td>5×5</td><td>classic</td></tr>
     </tbody>
   </table>
 

@@ -1,7 +1,7 @@
 {
-  "generated": "2026-12-16",
+  "generated": "2026-12-17",
   "pieces": 131,
-  "boards": 335,
+  "boards": 338,
   "boardFamilies": 34,
   "tiles": 11,
   "puzzles": 1831,
@@ -9,7 +9,7 @@
     "standard": 1116,
     "variants": 715
   },
-  "playableVariants": 322,
+  "playableVariants": 325,
   "playableFamilies": 31,
   "playableByFamily": {
     "agon": 1,
@@ -37,7 +37,7 @@
     "royal-ur": 1,
     "senet": 1,
     "shogi": 24,
-    "standard-52": 20,
+    "standard-52": 23,
     "standard-dice": 5,
     "stern-halma": 5,
     "surakarta": 1,
@@ -114,7 +114,7 @@
     "royal-ur": 1,
     "senet": 1,
     "shogi": 24,
-    "standard-52": 20,
+    "standard-52": 23,
     "standard-dice": 5,
     "stern-halma": 5,
     "surakarta": 1,

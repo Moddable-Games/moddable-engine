@@ -2860,6 +2860,18 @@
   {
     "family": "standard-52",
     "familyLabel": "Standard 52-Card Deck",
+    "variant": "casino",
+    "key": "casino",
+    "label": "Casino",
+    "group": "Other",
+    "playable": true,
+    "path": "content/games/casino/standard.md",
+    "shape": "building",
+    "creatable": true
+  },
+  {
+    "family": "standard-52",
+    "familyLabel": "Standard 52-Card Deck",
     "variant": "crazy-eights",
     "key": "crazy-eights",
     "label": "Crazy Eights",
@@ -2951,6 +2963,30 @@
     "playable": true,
     "path": "content/games/klondike/standard.md",
     "shape": "patience",
+    "creatable": true
+  },
+  {
+    "family": "standard-52",
+    "familyLabel": "Standard 52-Card Deck",
+    "variant": "oh-hell",
+    "key": "oh-hell",
+    "label": "Oh Hell",
+    "group": "Other",
+    "playable": true,
+    "path": "content/games/oh-hell/standard.md",
+    "shape": "trick-taking",
+    "creatable": true
+  },
+  {
+    "family": "standard-52",
+    "familyLabel": "Standard 52-Card Deck",
+    "variant": "pitch",
+    "key": "pitch",
+    "label": "Pitch",
+    "group": "Other",
+    "playable": true,
+    "path": "content/games/pitch/standard.md",
+    "shape": "trick-taking",
     "creatable": true
   },
   {

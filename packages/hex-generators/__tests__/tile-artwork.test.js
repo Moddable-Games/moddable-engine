@@ -70,7 +70,9 @@ describe('hex tile artwork — advertised styles resolve to files that exist', (
       const layouts = config.layouts ? config.layouts.map(l => l.value) : [config.defaultLayout || null]
       const missing = new Set()
       for (const layout of layouts) {
-        const hexes = config.generate(config.defaultSize, config.defaultPlayers || 2, 'guard', layout)
+        // A generator may return its hexes alone or with annotations.
+        const result = config.generate(config.defaultSize, config.defaultPlayers || 2, 'guard', layout)
+        const hexes = result.hexes || result
         for (const hex of hexes) {
           if (!hex.imagePath) continue
           if (!fs.existsSync(toDiskPath(hex.imagePath))) missing.add(hex.imagePath)

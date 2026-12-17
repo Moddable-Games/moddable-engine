@@ -171,6 +171,10 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 ## Changelog
 
 #### 2026-12-17
+- Oh Hell, Pitch and Casino play (325 playable). Trick-taking gains hands that change size each deal (`handSizes`, down to one and back), the next card turned for trumps, the dealer's hook on the total of bids, and exact-bid scoring; Pitch's auction (two to smudge, the dealer may steal and is forced at two), trumps named by the first lead, trumping while able to follow, and High, Low, Jack and Game with the bidder set back, in `all-fours.js`
+- Oracle tables roll their own dice: a table's `roll` (2d6, d66, d20, d6+d8, d6+ with a modifier) is rolled and each row's range (`n`, `a-b`, `a+`) read off, so bell-curve tables are no longer flat. A row of columns returns its cells joined, or one column on request; a hub's `{ tables: [...] }` file is read by table id
+- New hex map: the Mausritter hexcrawl, run as the SRD gives it (5×5, a settlement in the centre, hex type, landmark by terrain, detail, settlements with size, governance, details, name and tavern, and a first-session hook). Its tables are read from the rules site when the map is made, the seed makes the same map again, and the CC BY attribution is drawn under every map
+- - New `building` shape for Casino: captures by rank or by sums (any part of what a card could take), single and multiple builds, increasing and adding to builds, no trailing while you own a build, the last capturer takes the table, and 11 points a deal
 - Embedded games show their action buttons (roll, throw, bet, bid, pass, draw, buy, ready) with the board: beside it in a wide frame, under it in a tall one, styled as on the full page. Embeds left the sidebar out and the buttons with it, so 76 playable variants in 19 families could not be played embedded, among them every card and dice game on the family pages, Backgammon and Go
 - New slow suite `embed-playable`: plays every playable variant and fails on any legal move an embed cannot make. What an embed draws is one list (`js/embed-layout.js`) that the play page places its panels from and the test reads
 - The slow-workflow guard recognises suites outside `packages/`

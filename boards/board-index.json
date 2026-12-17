@@ -2952,6 +2952,16 @@
   {
     "family": "standard-52",
     "familyTitle": "Standard 52-Card Deck",
+    "variant": "casino",
+    "variantTitle": "Casino",
+    "topology": "tableau",
+    "svg": "svgs/standard-52--casino.svg",
+    "rulesUrl": "standard-52/games/casino/index.html",
+    "playable": true
+  },
+  {
+    "family": "standard-52",
+    "familyTitle": "Standard 52-Card Deck",
     "variant": "crazy-eights",
     "variantTitle": "Crazy Eights",
     "topology": "tableau",
@@ -3039,6 +3049,26 @@
     "topology": "tableau",
     "svg": "svgs/standard-52--klondike.svg",
     "rulesUrl": "standard-52/games/klondike/index.html",
+    "playable": true
+  },
+  {
+    "family": "standard-52",
+    "familyTitle": "Standard 52-Card Deck",
+    "variant": "oh-hell",
+    "variantTitle": "Oh Hell",
+    "topology": "tableau",
+    "svg": "svgs/standard-52--oh-hell.svg",
+    "rulesUrl": "standard-52/games/oh-hell/index.html",
+    "playable": true
+  },
+  {
+    "family": "standard-52",
+    "familyTitle": "Standard 52-Card Deck",
+    "variant": "pitch",
+    "variantTitle": "Pitch",
+    "topology": "tableau",
+    "svg": "svgs/standard-52--pitch.svg",
+    "rulesUrl": "standard-52/games/pitch/index.html",
     "playable": true
   },
   {

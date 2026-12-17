@@ -463,6 +463,16 @@ function hexImageOpts(gameConfig, hexes, style) {
   return { images, imageMode: 'link' }
 }
 
+// A generator whose tables come from elsewhere (the Mausritter hexcrawl reads
+// them from the rules site) draws its blank map first, loads, and draws again.
+function whenHexDataLoaded(gameConfig, redraw) {
+  if (!gameConfig.load || gameConfig.isLoaded()) return
+  gameConfig.load().then(redraw).catch(err => {
+    const info = document.getElementById('info-text')
+    if (info) info.textContent = `Could not load the map's tables: ${err.message}`
+  })
+}
+
 function renderHexGenerator(entry) {
   const gameKey = entry.generator || entry.family
   const gameConfig = getGameConfig(gameKey)
@@ -470,6 +480,7 @@ function renderHexGenerator(entry) {
     showSvg(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="80"><text x="200" y="40" text-anchor="middle" font-size="12" fill="#f44">Unknown hex generator: ${gameKey}</text></svg>`)
     return
   }
+  whenHexDataLoaded(gameConfig, () => renderHexGenerator(entry))
 
   const sizes = gameConfig.sizes || []
   const size = sizes.some(s => s.value === state.size) ? state.size : (entry.generatorSize || gameConfig.defaultSize || 5)
@@ -503,7 +514,7 @@ function renderHexGenerator(entry) {
 
   showSvg(svg)
   bindHexHover(gameConfig)
-  showInfo({ hexGame: gameKey, hexCount: hexes.length, seed, players })
+  showInfo({ hexGame: gameKey, hexCount: hexes.length, seed, players, attribution: gameConfig.attribution })
   requestAnimationFrame(fitToView)
 
   const playerSelect = document.getElementById('hex-players-select')
@@ -824,6 +835,7 @@ function showInfo(cfg) {
   if (cfg.hexGame) {
     rows.push(`<div class="info-row"><span class="info-label">Generator</span><span class="info-value">${cfg.hexGame}</span></div>`)
     rows.push(`<div class="info-row"><span class="info-label">Hexes</span><span class="info-value">${cfg.hexCount}</span></div>`)
+    if (cfg.attribution) rows.push(`<div class="info-row info-row--block"><span class="info-label">Source</span><span class="info-value">${cfg.attribution}</span></div>`)
   } else {
     if (cfg.boardStyle) rows.push(`<div class="info-row"><span class="info-label">Board</span><span class="info-value">${cfg.boardStyle}</span></div>`)
     if (cfg.rows) rows.push(`<div class="info-row"><span class="info-label">Size</span><span class="info-value">${cfg.rows}×${cfg.cols}</span></div>`)
@@ -906,6 +918,7 @@ if (_hexEmbed) {
     function renderHexEmbed() {
       const gameConfig = getGameConfig(hexGame)
       if (!gameConfig) return
+      whenHexDataLoaded(gameConfig, renderHexEmbed)
       const size = hexSize || gameConfig.defaultSize || 5
       const players = hexPlayers || gameConfig.defaultPlayers || 2
       // Fourth argument is the layout, not an RNG; generators seed themselves.

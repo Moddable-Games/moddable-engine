@@ -13,8 +13,8 @@
     {
       "path": "/api/boards/index.json",
       "type": "json",
-      "description": "Board gallery — 335 rendered SVG diagrams spanning 34 game families",
-      "count": 335
+      "description": "Board gallery — 338 rendered SVG diagrams spanning 34 game families",
+      "count": 338
     },
     {
       "path": "/api/tiles/index.json",
@@ -75,7 +75,7 @@
       "plugins/*": "Individual plugin (e.g. plugins/chess, plugins/mancala)",
       "component-dice": "Dice expressions, roll, probability calculation",
       "component-deck": "6 deck types, shuffle, deal, tableau layout",
-      "hex-generators": "Map generation for 6 hex games (nukes, twilight, talisman, colony, mongo, endless)",
+      "hex-generators": "Map generation for 7 hex games (nukes, twilight, talisman, colony, mongo, endless, mausritter)",
       "rpg": "Entity search, oracle rolls, card data, link resolution, manifest loading",
       "ai": "Minimax, MCTS, evaluators for 9 game families",
       "game": "Factory, topology + component registries",

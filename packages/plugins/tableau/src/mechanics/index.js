@@ -20,6 +20,7 @@ import { house } from './house.js'
 import { shooting } from './shooting.js'
 import { holdem } from './holdem.js'
 import { fishing } from './fishing.js'
+import { building } from './building.js'
 import { tableaus } from './tableaus.js'
 import { wall } from './wall.js'
 
@@ -48,6 +49,7 @@ export const MECHANICS = {
   shooting,
   holdem,
   fishing,
+  building,
   tableaus,
   wall,
 }

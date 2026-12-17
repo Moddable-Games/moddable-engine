@@ -5,6 +5,7 @@ import {
   orderUpDeal, orderUpMoves, orderUpApply, bowerSuit, bowerRank, scoreMakers,
   contractDeal, contractMoves, contractApply, scoreRubber, suitLabel,
 } from './auctions.js'
+import { pitchDeal, pitchMoves, pitchApply, pitchPolicy, scoreAllFours, allFoursWinner, bidName } from './all-fours.js'
 
 // Trick-taking: Whist, Hearts, Spades. "Each player must follow suit if
 // possible. If unable to follow suit, a player may play any card. The highest
@@ -30,9 +31,31 @@ import {
 //       moon: 26                               # penalty: taking every point card
 //       perTrick: 10, bagLimit: 10, bagPenalty: 100, nil: 100   # contract
 //     target: 100             # the game ends on a hand that takes a score here
-//     auction: order-up | contract   # trump or a contract decided before play (auctions.js)
+//     auction: order-up | contract | pitch   # trump or a contract decided before play
+//                                            # (auctions.js; pitch in all-fours.js)
 //     bowers: true            # the Jacks of the trump colour rank above the Ace, both as trumps
 //     goingAlone: true        # a maker may play without their partner
+//
+// A game whose hands are not all the same size, and whose bids must be exact
+// (Oh Hell):
+//
+//     handSizes: { start: { 3: 10, 6: 8, 7: 7 }, then: down-up }
+//                             # the first hand's size by players at the table;
+//                             # down-up: one fewer each hand to one, then back
+//                             # up to the start. The game ends after the last.
+//     trump: next-card        # the card after the deal, turned; no trumps when
+//                             # every card has been dealt
+//     bidding: { min: 0, hook: true }  # max defaults to the cards held; hook:
+//                             # the dealer, bidding last, may not make the bids
+//                             # total the tricks in the hand
+//     scoring: { type: exact, perTrick: 1, bonus: 10 }
+//
+// And All Fours with bidding (Pitch), whose trumps are named by play:
+//
+//     auction: pitch          # one round: 2, 3, 4, smudge; the dealer may steal
+//     trump: first-lead       # the suit of the pitcher's first card
+//     trumpAnytime: true      # a trump may be played even when able to follow
+//     scoring: { type: all-fours, smudge: 5, gameValues: { 10: 10, A: 4, K: 3, Q: 2, J: 1 } }
 //     scoring: { type: makers | rubber }
 //
 // The dealer rotates each hand; the player to the dealer's left is dealt to
@@ -69,7 +92,24 @@ function settings(ctx) {
     lowWins: scoring.type === 'penalty',
     auction: c.auction || null,
     bowers: !!c.bowers,
+    trumpAnytime: !!c.trumpAnytime,
+    hands: handSequence(c.handSizes, ctx.seats),
   }
+}
+
+// The size of each hand in turn, where hands change size: null when every
+// hand is dealt as `deal:` says and the game is played to a target.
+function handSequence(spec, seats) {
+  if (!spec) return null
+  let start = null
+  if (typeof spec.start === 'number') start = spec.start
+  else for (let n = seats; n >= 1 && start === null; n--) if (spec.start?.[n] !== undefined) start = Number(spec.start[n])
+  if (!start) return null
+  const down = Array.from({ length: start }, (_, i) => start - i)
+  if (spec.then === 'down') return down
+  if (spec.then === 'up') return [...down].reverse()
+  // down-up: to one card and back, the one-card hand played once.
+  return [...down, ...down.slice(0, -1).reverse()]
 }
 
 // A card's suit and rank in play, once trump is known: the bowers change both.
@@ -109,7 +149,8 @@ function dealHand(slice, handNo, ctx) {
   const seats = ctx.seats
   const dealer = (seats - 1 + handNo) % seats
   const ids = createRng((slice.seed ^ Math.imul(handNo + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
-  const dealt = deal(ids, { ...(ctx.config.deal || {}), players: seats })
+  const perPlayer = s.hands ? s.hands[handNo] : ctx.config.deal?.perPlayer
+  const dealt = deal(ids, { ...(ctx.config.deal || {}), perPlayer, players: seats })
   const hands = Array.from({ length: seats }, () => [])
   dealt.hands.forEach((hand, p) => { hands[(dealer + 1 + p) % seats] = hand })
   let trump = null, trumpCard = null
@@ -118,6 +159,13 @@ function dealHand(slice, handNo, ctx) {
     const last = dealt.hands.map(h => h[h.length - 1])[seats - 1]
     trumpCard = last
     trump = ctx.card(last)?.suit || null
+  } else if (t === 'next-card') {
+    // Oh Hell: the next card of the pack is turned; none is left when the
+    // whole pack has been dealt, and the hand has no trumps.
+    trumpCard = dealt.drawPile?.[0] || null
+    trump = trumpCard ? ctx.card(trumpCard).suit : null
+  } else if (t === 'first-lead') {
+    trump = null
   } else if (t && t !== 'none') {
     trump = suitName(t)
   }
@@ -149,6 +197,8 @@ function dealHand(slice, handNo, ctx) {
     leader: null,
     next,
   }
+  if (s.scoring.type === 'all-fours') fresh.tricks = []
+  if (s.auction === 'pitch') return pitchDeal(fresh, dealer, ctx)
   if (s.auction === 'order-up') return orderUpDeal(fresh, dealer, ctx)
   if (s.auction === 'contract') return contractDeal(fresh, dealer)
   return fresh
@@ -181,6 +231,8 @@ function playable(slice, seat, ctx) {
   }
   const led = suitOf(slice.trick[0].card)
   const following = hand.filter(id => suitOf(id) === led)
+  // Pitch: holding the suit led, a player follows or trumps.
+  if (following.length && s.trumpAnytime && slice.trump) return hand.filter(id => suitOf(id) === led || suitOf(id) === slice.trump)
   if (following.length) return following
   if (slice.trickNo === 0 && s.forbidden.size) {
     const allowed = hand.filter(id => !s.forbidden.has(id) && !s.forbidden.has(suitOf(id)))
@@ -228,6 +280,14 @@ function scoreHand(slice, ctx) {
     }
     return { delta, bags }
   }
+  if (sc.type === 'exact') {
+    // A point a trick, and the bonus only for taking exactly the bid.
+    for (let seat = 0; seat < ctx.seats; seat++) {
+      delta[s.teamOf(seat)] += slice.won[seat] * (sc.perTrick ?? 1) + (slice.won[seat] === slice.bids[seat] ? (sc.bonus ?? 10) : 0)
+    }
+    return { delta, bags }
+  }
+  if (sc.type === 'all-fours') return { delta: scoreAllFours(slice, ctx, s).delta, bags }
   if (sc.type === 'makers') return { delta: scoreMakers(slice, s.teams), bags }
   const tricksOf = (side) => (s.teams.length ? s.teams[side].reduce((n, seat) => n + slice.won[seat], 0) : slice.won[side])
   if (sc.type === 'contract') {
@@ -266,6 +326,13 @@ function scoreHand(slice, ctx) {
   return { delta, bags }
 }
 
+// After the last hand of a fixed number, the highest score wins.
+function finalLeader(scores) {
+  const best = Math.max(...scores)
+  const leaders = scores.map((v, i) => (v === best ? i : -1)).filter(i => i >= 0)
+  return leaders.length === 1 ? leaders[0] : 'draw'
+}
+
 function gameOver(scores, s) {
   if (s.target === null) return null
   if (!scores.some(v => v >= s.target)) return null
@@ -284,13 +351,14 @@ function gameOver(scores, s) {
 //   type   select | suit (the deck's suits, after `values`) | number | boolean | text | multi
 //   words  a number setting's other values, written as words (`rounds: open`)
 const SETTINGS = [
-  { key: 'trump', label: 'Trumps', type: 'suit', values: [{ value: 'none', label: 'No trumps' }, { value: 'last-card', label: "The dealer's last card, turned" }], default: 'none' },
+  { key: 'trump', label: 'Trumps', type: 'suit', values: [{ value: 'none', label: 'No trumps' }, { value: 'last-card', label: "The dealer's last card, turned" }, { value: 'next-card', label: 'The next card of the pack, turned' }, { value: 'first-lead', label: "The suit of the pitcher's first lead" }], default: 'none' },
   { key: 'leadsWith', label: 'First trick led with', type: 'text', placeholder: 'e.g. 2-clubs', hint: 'Blank: the player left of the dealer leads.' },
   { key: 'breaking', label: 'Not led until broken', type: 'suit', values: [{ value: '', label: 'Any suit may be led' }] },
   { key: 'target', label: 'Game to', type: 'number', min: 1, max: 10000, hint: 'Hands are played until a score reaches this.' },
-  { key: 'auction', label: 'Before play', type: 'select', values: [{ value: '', label: 'No auction' }, { value: 'order-up', label: 'Order up the turned card' }, { value: 'contract', label: 'Bid a contract' }] },
+  { key: 'auction', label: 'Before play', type: 'select', values: [{ value: '', label: 'No auction' }, { value: 'order-up', label: 'Order up the turned card' }, { value: 'contract', label: 'Bid a contract' }, { value: 'pitch', label: 'Bid for points, the dealer may steal (Pitch)' }] },
   { key: 'bowers', label: 'Bowers: the trump-colour Jacks rank highest', type: 'boolean' },
   { key: 'goingAlone', label: 'A maker may go alone', type: 'boolean' },
+  { key: 'trumpAnytime', label: 'A trump may be played even when able to follow suit', type: 'boolean' },
 ]
 
 export const trickTaking = {
@@ -312,6 +380,7 @@ export const trickTaking = {
     const s = settings(ctx)
     if (slice.phase === 'order' || slice.phase === 'dealer-discard') return orderUpMoves(slice, seat, ctx)
     if (slice.phase === 'auction') return contractMoves(slice, seat)
+    if (slice.phase === 'pitch-bid') return pitchMoves(slice, seat, ctx)
     if (slice.phase === 'pass') {
       if (slice.gives[seat]) return []
       return choose(slice.hands[seat], s.passing.count || 3).map(cards => ({ action: 'give', cards }))
@@ -319,8 +388,13 @@ export const trickTaking = {
     if (slice.phase === 'bid') {
       const min = s.bidding.min ?? 0
       const max = s.bidding.max ?? slice.hands[seat].length
+      // The hook: the last to bid may not make the bids total the tricks.
+      const others = slice.bids.filter((b, i) => i !== seat && b !== null)
+      const forbidden = s.bidding.hook && others.length === ctx.seats - 1
+        ? slice.hands[seat].length - others.reduce((n, b) => n + b, 0)
+        : null
       const out = []
-      for (let v = min; v <= max; v++) out.push({ action: 'bid', value: v })
+      for (let v = min; v <= max; v++) if (v !== forbidden) out.push({ action: 'bid', value: v })
       return out
     }
     return playable(slice, seat, ctx).map(id => ({ action: 'play', cards: [id] }))
@@ -331,6 +405,7 @@ export const trickTaking = {
     const seats = ctx.seats
     if (slice.phase === 'order' || slice.phase === 'dealer-discard') return orderUpApply(move, slice, seat, ctx, (x) => startPlay(x, ctx))
     if (slice.phase === 'auction') return contractApply(move, slice, seat, ctx, (x) => startPlay(x, ctx), () => dealHand(slice, slice.hand + 1, ctx))
+    if (slice.phase === 'pitch-bid') return pitchApply(move, slice, seat, ctx, (x) => startPlay(x, ctx))
     if (move.action === 'give') {
       const gives = slice.gives.map((g, i) => (i === seat ? move.cards : g))
       if (gives.some(g => g === null)) return { ...slice, gives, next: (seat + 1) % seats }
@@ -351,6 +426,8 @@ export const trickTaking = {
 
     const id = move.cards[0]
     const card = ctx.card(id)
+    // Pitch: the pitcher's first card names trumps.
+    if (ctx.config.trump === 'first-lead' && !slice.trump && !slice.trick.length) slice = { ...slice, trump: card.suit }
     const hands = slice.hands.map((h, i) => (i === seat ? h.filter(c => c !== id) : h))
     const trick = [...slice.trick, { seat, card: id }]
     const led = ctx.card(trick[0].card).suit
@@ -362,6 +439,7 @@ export const trickTaking = {
     const points = trick.reduce((n, p) => n + s.penaltyOf(p.card), 0)
     const taken = slice.taken.map((n, i) => (i === winner ? n + points : n))
     const after = { ...slice, hands, trick: [], lastTrick: { plays: trick, winner }, trickNo: slice.trickNo + 1, broken, won, taken, next: winner }
+    if (slice.tricks) after.tricks = [...slice.tricks, { plays: trick, winner }]
     if (hands.some((h, i) => i !== slice.out && h.length)) return after
 
     if (s.scoring.type === 'rubber') {
@@ -379,7 +457,12 @@ export const trickTaking = {
     const { delta, bags } = scoreHand(after, ctx)
     const scores = after.scores.map((v, i) => v + delta[i])
     const lastHand = { won, taken, bids: after.bids, delta }
-    const decided = gameOver(scores, s)
+    if (s.scoring.type === 'all-fours') Object.assign(lastHand, scoreAllFours(after, ctx, s).awarded)
+    const lastOfSequence = s.hands && after.hand + 1 >= s.hands.length
+    const decided = s.scoring.type === 'all-fours'
+      ? allFoursWinner(lastHand, scores, s)
+      : lastOfSequence ? finalLeader(scores) : gameOver(scores, s)
+    if (decided === 'draw') return { ...after, scores, bags, lastHand, phase: 'over', finished: 'draw', winningSide: null, next: null }
     if (decided !== null) {
       const winnerSeat = s.teams.length ? s.teams[decided][0] : decided
       return { ...after, scores, bags, lastHand, phase: 'over', finished: winnerSeat, winningSide: decided, next: null }
@@ -420,6 +503,18 @@ export const trickTaking = {
       const recent = view.calls.slice(-8).map(c => `${name(c.seat)} ${c.call}`).join(' · ')
       groups.push({ label: recent || `${name(view.next)} to call first`, cards: [] })
     }
+    if (view.phase === 'pitch-bid') {
+      const said = view.calls.map(c => `${name(c.seat)} ${c.call}`).join(' · ')
+      groups.push({ label: said || `${name(view.next)} to bid first`, cards: [] })
+    }
+    if (view.pitch && view.phase === 'play') {
+      groups.push({ label: `${name(view.pitch.seat)} pitches for ${bidName(view.pitch.value)}${view.trump ? ` · trumps ${view.trump}` : ': the first card led names trumps'}`, cards: [] })
+    }
+    if (view.lastHand?.points && !view.trick.length && view.trickNo === 0) {
+      const h = view.lastHand
+      const sideName = (i) => (i === null ? 'nobody' : name(settings(ctx).teams[i]?.[0] ?? i))
+      groups.push({ label: `Last hand: High ${sideName(h.high)}, Low ${sideName(h.low)}, Jack ${sideName(h.jack)}, Game ${sideName(h.game)}${h.made ? '' : ' · pitcher set back'}`, cards: [] })
+    }
     if (view.contract) {
       const c = view.contract
       groups.push({ label: `Contract ${c.level}${c.strain}${c.doubled === 4 ? ' redoubled' : c.doubled === 2 ? ' doubled' : ''} by ${name(c.declarer)}`, cards: [] })
@@ -441,6 +536,7 @@ export const trickTaking = {
     if (slice.finished === null) return null
     const s = settings(ctx)
     const shown = ctx.displayNames || ctx.names
+    if (slice.finished === 'draw') return `A tie, ${slice.scores.join('–')}`
     const side = slice.winningSide
     const who = s.teams.length ? s.teams[side].map(i => shown[i]).join(' & ') : shown[side]
     const verb = s.teams.length ? 'win' : 'wins'
@@ -457,7 +553,8 @@ export const trickTaking = {
       parts.push(`games ${view.rubber.games[side]}`, `below ${view.rubber.below[side]}`, `total ${view.scores[side]}`)
       return parts.join(' · ')
     }
-    if (view.bids[seat] !== null && view.bids[seat] !== undefined) parts.push(`bid ${view.bids[seat] === 0 && s.bidding?.nil ? 'nil' : view.bids[seat]}`)
+    if (view.bids[seat] !== null && view.bids[seat] !== undefined) parts.push(`bid ${view.bids[seat] === 0 && s.bidding?.nil ? 'nil' : s.auction === 'pitch' ? bidName(view.bids[seat]) : view.bids[seat]}`)
+    if (s.hands) parts.push(`hand ${view.hand + 1} of ${s.hands.length}`)
     if (s.scoring.type === 'penalty') parts.push(`${view.taken[seat]} this hand`)
     parts.push(`score ${view.scores[side]}`)
     return parts.join(' · ')
@@ -469,6 +566,7 @@ export const trickTaking = {
     const card = (id) => ctx.card(id)
     const hand = view.hands[seat]
     if (view.phase === 'order' || view.phase === 'dealer-discard' || view.phase === 'auction') return auctionPolicy(view, seat, moves, ctx)
+    if (view.phase === 'pitch-bid') return pitchPolicy(view, seat, moves, ctx)
     if (view.phase === 'pass') {
       // Pass what is most likely to take points or tricks the seat does not want.
       const danger = (id) => s.penaltyOf(id) * 20 + rankOf(card(id))
@@ -487,8 +585,11 @@ export const trickTaking = {
         else if (r === top - 2 && n >= 3) est += 0.4
       }
       if (view.trump) est += Math.max(0, (suits.get(view.trump) || 0) - 3)
-      const bid = Math.max(1, Math.round(est))
-      return moves.find(m => m.value === bid) || moves[moves.length - 1]
+      // An exact bid may be zero; elsewhere a seat bids at least one. Where
+      // the hook forbids the estimate, the nearest bid allowed.
+      const bid = Math.max(s.scoring.type === 'exact' ? 0 : 1, Math.round(est))
+      const near = [...moves].sort((a, b) => Math.abs(a.value - bid) - Math.abs(b.value - bid))
+      return moves.find(m => m.value === bid) || (s.scoring.type === 'exact' ? near[0] : moves[moves.length - 1])
     }
 
     const options = moves.map(m => m.cards[0])
@@ -496,7 +597,9 @@ export const trickTaking = {
     const lowest = (ids) => [...ids].sort(byRank)[0]
     const highest = (ids) => [...ids].sort(byRank).reverse()[0]
     const play = (id) => moves.find(m => m.cards[0] === id)
-    const avoid = s.scoring.type === 'penalty' || (view.bids[seat] === 0 && s.bidding?.nil)
+    // A seat that has its exact bid wants no more tricks.
+    const exactMade = s.scoring.type === 'exact' && view.won[seat] >= (view.bids[seat] ?? 0)
+    const avoid = s.scoring.type === 'penalty' || (view.bids[seat] === 0 && s.bidding?.nil) || exactMade
 
     if (!view.trick.length) {
       if (avoid) return play(lowest(options))

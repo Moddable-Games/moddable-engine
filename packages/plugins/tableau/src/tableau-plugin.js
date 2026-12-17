@@ -36,7 +36,7 @@ export const CONFIG_KEYS = new Set([
   'options',
   // trick-taking
   'trump', 'leadsWith', 'breaking', 'firstTrickForbids', 'passing', 'bidding', 'partnerships', 'scoring', 'target',
-  'auction', 'bowers', 'goingAlone',
+  'auction', 'bowers', 'goingAlone', 'handSizes', 'trumpAnytime',
   // war
   'warFaceDown',
   // shedding
