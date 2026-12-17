@@ -7,9 +7,14 @@ import { runHexcrawl, squareOfHexes } from './hexcrawl.js'
 // description for each hex."
 //
 // The tables are the Mausritter hub's, read from the rules site when the map
-// is first made, so a re-transcription there reaches every map.
+// is first made, so a re-transcription there reaches every map. A page given
+// another rules root (a checkout beside the engine, as the play page uses off
+// production) reads the same path there, so a table changed on rules dev can
+// be seen before it is published.
 
-export const MAUSRITTER_TABLES_URL = 'https://rules.moddable.games/games/mausritter/data/hexcrawl-tables.json'
+export const MAUSRITTER_TABLES_PATH = 'games/mausritter/data/hexcrawl-tables.json'
+export const MAUSRITTER_RULES_BASE = 'https://rules.moddable.games/'
+export const MAUSRITTER_TABLES_URL = MAUSRITTER_RULES_BASE + MAUSRITTER_TABLES_PATH
 
 export const MAUSRITTER_ATTRIBUTION = 'This work is based on Mausritter (https://mausritter.com), a product of Losing Games and Isaac Williams, and is licensed for use under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence.'
 
@@ -44,26 +49,35 @@ const COLOURS = {
 
 let tables = null
 let loading = null
+let failure = null
 
 // The tables, fetched once. A caller with its own copy (a test, a page
 // working offline) hands it over with `useTables`.
 export function useMausritterTables(data) {
   tables = Array.isArray(data) ? data : data?.tables || null
+  failure = null
+}
+
+// Why the tables could not be read, once a load has failed.
+export function mausritterLoadError() {
+  return failure
 }
 
 export function mausritterTablesLoaded() {
   return !!tables
 }
 
-export function loadMausritterTables(fetchImpl = globalThis.fetch) {
+export function loadMausritterTables({ fetch: fetchImpl = globalThis.fetch, rulesBase = MAUSRITTER_RULES_BASE } = {}) {
   if (tables) return Promise.resolve(tables)
   if (!loading) {
-    loading = fetchImpl(MAUSRITTER_TABLES_URL)
+    const url = rulesBase + MAUSRITTER_TABLES_PATH
+    loading = fetchImpl(url)
       .then(res => {
-        if (!res.ok) throw new Error(`Mausritter tables: HTTP ${res.status}`)
+        if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`)
         return res.json()
       })
       .then(data => { useMausritterTables(data); return tables })
+      .catch(err => { failure = err.message; throw err })
       .finally(() => { loading = null })
   }
   return loading
@@ -73,7 +87,10 @@ export function loadMausritterTables(fetchImpl = globalThis.fetch) {
 export function generateMausritter(seed) {
   if (!tables) {
     const hexes = squareOfHexes(MAUSRITTER_HEXCRAWL.size).map(h => ({ q: h.q, r: h.r, id: h.id, type: 'unknown' }))
-    return { hexes, annotations: { caption: 'Loading the hex contents tables from rules.moddable.games…' } }
+    const caption = failure
+      ? `The hex contents tables could not be loaded (${failure}), so no hex has been rolled.`
+      : 'Loading the hex contents tables…'
+    return { hexes, annotations: { caption } }
   }
   const { hexes, hook } = runHexcrawl(MAUSRITTER_HEXCRAWL, tables, seed)
   const settlements = hexes.filter(h => h.settlement)
@@ -97,7 +114,8 @@ registerGame('mausritter', {
   styles: ['classic'],
   attribution: MAUSRITTER_ATTRIBUTION,
   isLoaded: mausritterTablesLoaded,
-  load: () => loadMausritterTables(),
+  loadError: mausritterLoadError,
+  load: (opts = {}) => loadMausritterTables({ rulesBase: opts.rulesBase }),
   getColors: () => COLOURS,
   getDescriptions: () => ({
     countryside: { name: 'Countryside' },

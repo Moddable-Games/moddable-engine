@@ -78,10 +78,22 @@ describe('Mausritter hexcrawl', () => {
     expect(blank.hexes).toHaveLength(25)
     expect(blank.hexes.every(h => h.type === 'unknown')).toBe(true)
     const asked = []
-    await loadMausritterTables(async (url) => { asked.push(url); return { ok: true, json: async () => DATA } })
+    await loadMausritterTables({ fetch: async (url) => { asked.push(url); return { ok: true, json: async () => DATA } } })
     expect(asked).toEqual([MAUSRITTER_TABLES_URL])
     expect(config.isLoaded()).toBe(true)
     expect(config.generate(5, 0, 'x').hexes.find(h => h.id === 'C3').type).toBe('settlement')
+  })
+
+  test('a failed load says so on the map, and another rules root is read at the same path', async () => {
+    useMausritterTables(null)
+    const asked = []
+    const missing = async (url) => { asked.push(url); return { ok: false, status: 404 } }
+    await expect(loadMausritterTables({ fetch: missing, rulesBase: '../../moddable-rules/' })).rejects.toThrow('404')
+    expect(asked).toEqual(['../../moddable-rules/games/mausritter/data/hexcrawl-tables.json'])
+    expect(getGameConfig('mausritter').loadError()).toMatch(/404/)
+    expect(generateMausritter('x').annotations.caption).toMatch(/could not be loaded.*404/)
+    useMausritterTables(DATA)
+    expect(getGameConfig('mausritter').loadError()).toBeNull()
   })
 
   test('every drawn map carries the CC BY attribution, its text escaped', () => {

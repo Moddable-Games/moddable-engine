@@ -464,13 +464,17 @@ function hexImageOpts(gameConfig, hexes, style) {
 }
 
 // A generator whose tables come from elsewhere (the Mausritter hexcrawl reads
-// them from the rules site) draws its blank map first, loads, and draws again.
+// them from the rules) draws its blank map first, loads, and draws again;
+// after a failed load it draws once more to say so, and does not retry. The
+// rules are the ones this page reads everywhere else: the published site in
+// production, the checkout beside the engine off it.
+const hexLoadsPending = new WeakSet()
 function whenHexDataLoaded(gameConfig, redraw) {
-  if (!gameConfig.load || gameConfig.isLoaded()) return
-  gameConfig.load().then(redraw).catch(err => {
-    const info = document.getElementById('info-text')
-    if (info) info.textContent = `Could not load the map's tables: ${err.message}`
-  })
+  if (!gameConfig.load || gameConfig.isLoaded() || (gameConfig.loadError && gameConfig.loadError())) return
+  if (hexLoadsPending.has(gameConfig)) return
+  hexLoadsPending.add(gameConfig)
+  const done = () => { hexLoadsPending.delete(gameConfig); redraw() }
+  gameConfig.load({ rulesBase: RULES_BASE }).then(done, done)
 }
 
 function renderHexGenerator(entry) {
@@ -519,9 +523,11 @@ function renderHexGenerator(entry) {
 
   const playerSelect = document.getElementById('hex-players-select')
   const playerGroup = document.getElementById('hex-players-group')
+  // A generator that declares no players (defaultPlayers: 0, no counts) has
+  // no players to choose.
   const pCounts = gameConfig.playerCounts
     ? gameConfig.playerCounts(size, layout)
-    : parsePlayerCounts(entry.players)
+    : gameConfig.defaultPlayers === 0 ? [] : parsePlayerCounts(entry.players)
   if (pCounts && pCounts.length > 1) {
     playerSelect.innerHTML = pCounts.map(n => `<option value="${n}"${n === players ? ' selected' : ''}>${n} players</option>`).join('')
     playerGroup.hidden = false
