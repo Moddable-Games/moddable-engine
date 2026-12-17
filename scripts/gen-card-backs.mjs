@@ -3,7 +3,8 @@
  * Draws our own card backs, for decks whose face set has none (engine#205).
  *
  * The German-suited faces (mfrasca-skat) come without a back, so a Skat or
- * Schafkopf hand held by another seat had nothing to show. The back is a set of
+ * Schafkopf hand held by another seat had nothing to show; nor do the Brescia
+ * Italian and Atlas Russian faces (zzandro-brescia, fomin-atlas, engine#238). The back is a set of
  * its own: the faces' licence and author stay theirs, and a variant names the
  * back through `pieces.art` (`card-back: mce-card-backs/german`).
  *
@@ -54,6 +55,10 @@ function latticeBack({ width, height, radius, ink, paper, line }) {
 const BACKS = {
   // mfrasca-skat faces are 158 x 246.
   german: latticeBack({ width: 158, height: 246, radius: 11, ink: '#1d4f7a', paper: '#fff', line: '#5d8fbf' }),
+  // zzandro-brescia faces are 45 x 90 (mm), twice as tall as wide.
+  italian: latticeBack({ width: 158, height: 316, radius: 11, ink: '#7a1d2a', paper: '#fff', line: '#bf5d6b' }),
+  // fomin-atlas faces are 360 x 540.
+  russian: latticeBack({ width: 158, height: 237, radius: 11, ink: '#1d6a3e', paper: '#fff', line: '#5dbf86' }),
 }
 
 fs.mkdirSync(OUT, { recursive: true })

@@ -171,6 +171,9 @@ NODE_OPTIONS='--experimental-vm-modules' npx jest
 ## Changelog
 
 #### 2026-12-17
+- Three card sets in the piece gallery: our own 78-card tarot (21 trumps from seed to world, the Excuse, four suits with a cavalier, and a back to match, drawn by `scripts/gen-tarot-set.mjs`), the Brescia Italian 40 (ZZandro, CC BY-SA 4.0) and the Atlas Russian 36 (Dmitry Fomin, CC0), fetched by `scripts/fetch-commons-cards.mjs`, which checks every file's licence and author on Commons. Italian and Russian backs drawn to match their faces
+- New decks `tarot-78`, `italian-40` and `russian-36`; a tarot pack stripped of pips (Königrufen's 54) is declared in frontmatter as `pips: { red, black }`
+- `api/pieces/index.json` is now built from the gallery: it was a hand copy, 22 sets behind
 - The Generate page shows each RPG tool live: the games are listed on one side and the chosen one runs, embedded, on the other, with a link to its full page. Character generators open on a rolled character (`?mode=random` or `create` on the address)
 - The reference tool rolls: a Roll button on every oracle and table category rolls each of its tables once on that table's own dice and lays the results out as cards, each naming its table, dice and roll
 - An RPG tool's game list holds only the RPGs and its tool list only their two tools; it used to list every family in the rules, and choosing a board game there drew a board that could not be played. The nav marks Generate, not Play, on any generator

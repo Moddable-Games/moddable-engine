@@ -411,6 +411,11 @@ outputs.push({
 // copies of the same list is how they drift, so the source is copied verbatim.
 outputs.push({ path: 'api/tiles/index.json', content: tileIndexJson })
 
+// 6c. api/pieces/index.json — the published copy of the piece gallery, the
+// same way. It was a hand copy, and stood 19 sets behind the gallery for four
+// months before anyone looked.
+outputs.push({ path: 'api/pieces/index.json', content: fs.readFileSync(resolve('pieces/gallery-index.json'), 'utf-8') })
+
 // 7. Patch HTML stat values
 const frontmatterOnlyCount = stats.playableVariants - 1
 const frontmatterPct = Math.floor((frontmatterOnlyCount / stats.playableVariants) * 100)
