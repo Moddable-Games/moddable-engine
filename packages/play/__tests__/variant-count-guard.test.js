@@ -79,6 +79,11 @@ const MINIMUM_PLAYABLE = {
   'standard-dice': 5,
   'bavarian-32': 2,
   'flower-48': 4,
+  // The packs of engine#238, played through the same plugin (engine#239):
+  // Scopa and Briscola; Durak; Belote.
+  'italian-40': 2,
+  'russian-36': 1,
+  'french-32': 1,
   mahjong: 5,
   morris: 7,
   // 13 until hasami-shogi was measured capturing 11 times by displacement

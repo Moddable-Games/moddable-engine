@@ -1960,6 +1960,18 @@
     "creatable": true
   },
   {
+    "family": "french-32",
+    "familyLabel": "French 32-Card Games",
+    "variant": "belote",
+    "key": "belote",
+    "label": "Belote",
+    "group": "Other",
+    "playable": true,
+    "path": "content/games/belote/standard.md",
+    "shape": "trump-points",
+    "creatable": true
+  },
+  {
     "family": "go",
     "familyLabel": "Go",
     "variant": "13x13",
@@ -2177,6 +2189,30 @@
     "label": "Y (Small — 9)",
     "group": "Other",
     "playable": true,
+    "creatable": true
+  },
+  {
+    "family": "italian-40",
+    "familyLabel": "Italian 40-Card Games",
+    "variant": "briscola",
+    "key": "briscola",
+    "label": "Briscola",
+    "group": "Other",
+    "playable": true,
+    "path": "content/games/briscola/standard.md",
+    "shape": "trick-taking",
+    "creatable": true
+  },
+  {
+    "family": "italian-40",
+    "familyLabel": "Italian 40-Card Games",
+    "variant": "scopa",
+    "key": "scopa",
+    "label": "Scopa",
+    "group": "Other",
+    "playable": true,
+    "path": "content/games/scopa/standard.md",
+    "shape": "building",
     "creatable": true
   },
   {
@@ -2557,6 +2593,18 @@
     "label": "Royal Game of Ur (Standard)",
     "group": "Other",
     "playable": true,
+    "creatable": true
+  },
+  {
+    "family": "russian-36",
+    "familyLabel": "Russian 36-Card Games",
+    "variant": "durak",
+    "key": "durak",
+    "label": "Durak",
+    "group": "Other",
+    "playable": true,
+    "path": "content/games/durak/standard.md",
+    "shape": "bouts",
     "creatable": true
   },
   {

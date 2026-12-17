@@ -1,6 +1,6 @@
 {
   "meta": {
-    "count": 338,
+    "count": 342,
     "generated": "2026-12-17"
   },
   "boards": [
@@ -1010,6 +1010,11 @@
       "url": "/boards/svgs/flower-48--oicho-kabu.svg"
     },
     {
+      "id": "french-32--belote",
+      "file": "french-32--belote.svg",
+      "url": "/boards/svgs/french-32--belote.svg"
+    },
+    {
       "id": "go--13x13",
       "file": "go--13x13.svg",
       "url": "/boards/svgs/go--13x13.svg"
@@ -1128,6 +1133,16 @@
       "id": "hex--y-small",
       "file": "hex--y-small.svg",
       "url": "/boards/svgs/hex--y-small.svg"
+    },
+    {
+      "id": "italian-40--briscola",
+      "file": "italian-40--briscola.svg",
+      "url": "/boards/svgs/italian-40--briscola.svg"
+    },
+    {
+      "id": "italian-40--scopa",
+      "file": "italian-40--scopa.svg",
+      "url": "/boards/svgs/italian-40--scopa.svg"
     },
     {
       "id": "landlords-game--1904-original",
@@ -1333,6 +1348,11 @@
       "id": "royal-ur--standard",
       "file": "royal-ur--standard.svg",
       "url": "/boards/svgs/royal-ur--standard.svg"
+    },
+    {
+      "id": "russian-36--durak",
+      "file": "russian-36--durak.svg",
+      "url": "/boards/svgs/russian-36--durak.svg"
     },
     {
       "id": "senet--standard",

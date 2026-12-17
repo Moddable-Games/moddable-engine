@@ -2010,6 +2010,16 @@
     "playable": true
   },
   {
+    "family": "french-32",
+    "familyTitle": "French 32-Card Games",
+    "variant": "belote",
+    "variantTitle": "Belote",
+    "topology": "tableau",
+    "svg": "svgs/french-32--belote.svg",
+    "rulesUrl": "french-32/games/belote/index.html",
+    "playable": true
+  },
+  {
     "family": "go",
     "familyTitle": "Go — Official Rulebook",
     "variant": "13x13",
@@ -2247,6 +2257,26 @@
     "topology": "hex",
     "svg": "svgs/hex--y-small.svg",
     "rulesUrl": "hex/variants/y-small/index.html",
+    "playable": true
+  },
+  {
+    "family": "italian-40",
+    "familyTitle": "Italian 40-Card Games",
+    "variant": "briscola",
+    "variantTitle": "Briscola",
+    "topology": "tableau",
+    "svg": "svgs/italian-40--briscola.svg",
+    "rulesUrl": "italian-40/games/briscola/index.html",
+    "playable": true
+  },
+  {
+    "family": "italian-40",
+    "familyTitle": "Italian 40-Card Games",
+    "variant": "scopa",
+    "variantTitle": "Scopa",
+    "topology": "tableau",
+    "svg": "svgs/italian-40--scopa.svg",
+    "rulesUrl": "italian-40/games/scopa/index.html",
     "playable": true
   },
   {
@@ -2657,6 +2687,16 @@
     "topology": "grid",
     "svg": "svgs/royal-ur--standard.svg",
     "rulesUrl": "royal-ur/index.html",
+    "playable": true
+  },
+  {
+    "family": "russian-36",
+    "familyTitle": "Russian 36-Card Games",
+    "variant": "durak",
+    "variantTitle": "Durak",
+    "topology": "tableau",
+    "svg": "svgs/russian-36--durak.svg",
+    "rulesUrl": "russian-36/games/durak/index.html",
     "playable": true
   },
   {

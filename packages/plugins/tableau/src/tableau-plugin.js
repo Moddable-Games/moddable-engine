@@ -36,7 +36,7 @@ export const CONFIG_KEYS = new Set([
   'options',
   // trick-taking
   'trump', 'leadsWith', 'breaking', 'firstTrickForbids', 'passing', 'bidding', 'partnerships', 'scoring', 'target',
-  'auction', 'bowers', 'goingAlone', 'handSizes', 'trumpAnytime',
+  'auction', 'bowers', 'goingAlone', 'handSizes', 'trumpAnytime', 'follow', 'refill',
   // war
   'warFaceDown',
   // shedding
@@ -61,6 +61,12 @@ export const CONFIG_KEYS = new Set([
   'chips', 'hitSoft17', 'blinds', 'odds', 'shooters',
   // fishing
   'field', 'cardValues', 'goThreshold',
+  // building (Casino, Scopa)
+  'builds', 'capture', 'mustCapture', 'sweep', 'redeal',
+  // bouts (Durak)
+  'boutLimit', 'trumpExchange', 'neighboursFrom',
+  // trump points (Belote)
+  'trumpOrder', 'trumpValues', 'lastTrick', 'capot', 'dealBefore', 'dealAfter', 'declarations',
   // wall (mahjong)
   'minimum', 'handSize', 'multipleWinners', 'readyOnOriginal', 'dealerBonus', 'continuedDealBonus',
   'startingPoints', 'deadWall', 'riichi', 'riichiWall', 'furiten', 'counters', 'noten', 'dealerKeeps',

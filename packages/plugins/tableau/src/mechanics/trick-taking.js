@@ -1,6 +1,6 @@
 import { deal } from '../../../../component-deck/index.js'
 import { createRng } from '../../../../core/index.js'
-import { ordering, cardIdOf, suitName } from '../cards.js'
+import { ordering, cardIdOf, suitName, rankName } from '../cards.js'
 import {
   orderUpDeal, orderUpMoves, orderUpApply, bowerSuit, bowerRank, scoreMakers,
   contractDeal, contractMoves, contractApply, scoreRubber, suitLabel,
@@ -58,6 +58,22 @@ import { pitchDeal, pitchMoves, pitchApply, pitchPolicy, scoreAllFours, allFours
 //     scoring: { type: all-fours, smudge: 5, gameValues: { 10: 10, A: 4, K: 3, Q: 2, J: 1 } }
 //     scoring: { type: makers | rubber }
 //
+// A game played for card points, drawing from a stock after every trick, with
+// no duty to follow suit (Briscola):
+//
+//     follow: free            # any card may be played (default: suit, follow if able)
+//     trump: turned-under     # the card after the deal, turned and put under the
+//                             # stock: its suit is trumps and it is drawn last
+//     refill: true            # after each trick, each player draws from the stock,
+//                             # the winner first, while it lasts
+//     scoring: { type: card-points, values: { 1: 11, 3: 10, R: 4, C: 3, F: 2 } }
+//                             # a card's points by rank; the side with the most
+//                             # points wins the deal, and equal points draw. With
+//                             # a `target`, deals are played until a side reaches it
+//
+// Partnerships hold only when every seat they name is at the table, so a game
+// for two or four (`deal: { playerCounts: [2, 4] }`) plays the two alone.
+//
 // The dealer rotates each hand; the player to the dealer's left is dealt to
 // first, passes first, bids first and, unless `leadsWith` says otherwise, leads.
 
@@ -67,8 +83,12 @@ function settings(ctx) {
   const c = ctx.config
   const names = ctx.names
   const seatOf = (name) => (typeof name === 'number' ? name : names.indexOf(name))
-  const teams = (c.partnerships || []).map(team => team.map(seatOf))
+  // A partnership naming a seat not at the table (two playing a game for two
+  // or four) is not played.
+  const named = (c.partnerships || []).map(team => team.map(seatOf))
+  const teams = named.length && named.flat().every(i => i >= 0 && i < ctx.seats) ? named : []
   const scoring = c.scoring || { type: 'over-book', book: 6 }
+  const values = new Map(Object.entries(scoring.type === 'card-points' ? scoring.values || {} : {}).map(([rank, pts]) => [rankName(rank), Number(pts)]))
   const penalties = new Map()
   // A key naming a card - `Q-spades` - is that card; any other is a suit.
   for (const [key, pts] of Object.entries(scoring.points || {})) penalties.set(key.includes('-') ? cardIdOf(key) : suitName(key), pts)
@@ -80,6 +100,7 @@ function settings(ctx) {
     penaltyOf: (id) => {
       const card = ctx.card(id)
       if (!card) return 0
+      if (values.size) return values.get(card.rank) || 0
       if (penalties.has(id)) return penalties.get(id)
       return penalties.get(card.suit) || 0
     },
@@ -93,6 +114,8 @@ function settings(ctx) {
     auction: c.auction || null,
     bowers: !!c.bowers,
     trumpAnytime: !!c.trumpAnytime,
+    follow: c.follow || 'suit',
+    refill: !!c.refill,
     hands: handSequence(c.handSizes, ctx.seats),
   }
 }
@@ -154,6 +177,7 @@ function dealHand(slice, handNo, ctx) {
   const hands = Array.from({ length: seats }, () => [])
   dealt.hands.forEach((hand, p) => { hands[(dealer + 1 + p) % seats] = hand })
   let trump = null, trumpCard = null
+  let drawPile = dealt.drawPile || []
   const t = ctx.config.trump
   if (t === 'last-card') {
     const last = dealt.hands.map(h => h[h.length - 1])[seats - 1]
@@ -164,6 +188,12 @@ function dealHand(slice, handNo, ctx) {
     // whole pack has been dealt, and the hand has no trumps.
     trumpCard = dealt.drawPile?.[0] || null
     trump = trumpCard ? ctx.card(trumpCard).suit : null
+  } else if (t === 'turned-under') {
+    // Briscola: the card after the deal is turned and goes under the stock,
+    // so it is the last card drawn.
+    trumpCard = drawPile[0] || null
+    trump = trumpCard ? ctx.card(trumpCard).suit : null
+    if (trumpCard) drawPile = [...drawPile.slice(1), trumpCard]
   } else if (t === 'first-lead') {
     trump = null
   } else if (t && t !== 'none') {
@@ -178,7 +208,7 @@ function dealHand(slice, handNo, ctx) {
     ...slice,
     hands,
     community: [],
-    drawPile: dealt.drawPile || [],
+    drawPile,
     hand: handNo,
     dealer,
     trump,
@@ -229,6 +259,7 @@ function playable(slice, seat, ctx) {
     }
     return hand
   }
+  if (s.follow === 'free') return hand
   const led = suitOf(slice.trick[0].card)
   const following = hand.filter(id => suitOf(id) === led)
   // Pitch: holding the suit led, a player follows or trumps.
@@ -288,6 +319,11 @@ function scoreHand(slice, ctx) {
     return { delta, bags }
   }
   if (sc.type === 'all-fours') return { delta: scoreAllFours(slice, ctx, s).delta, bags }
+  if (sc.type === 'card-points') {
+    // The card points each side took in its tricks.
+    for (let seat = 0; seat < ctx.seats; seat++) delta[s.teamOf(seat)] += slice.taken[seat]
+    return { delta, bags }
+  }
   if (sc.type === 'makers') return { delta: scoreMakers(slice, s.teams), bags }
   const tricksOf = (side) => (s.teams.length ? s.teams[side].reduce((n, seat) => n + slice.won[seat], 0) : slice.won[side])
   if (sc.type === 'contract') {
@@ -351,7 +387,9 @@ function gameOver(scores, s) {
 //   type   select | suit (the deck's suits, after `values`) | number | boolean | text | multi
 //   words  a number setting's other values, written as words (`rounds: open`)
 const SETTINGS = [
-  { key: 'trump', label: 'Trumps', type: 'suit', values: [{ value: 'none', label: 'No trumps' }, { value: 'last-card', label: "The dealer's last card, turned" }, { value: 'next-card', label: 'The next card of the pack, turned' }, { value: 'first-lead', label: "The suit of the pitcher's first lead" }], default: 'none' },
+  { key: 'trump', label: 'Trumps', type: 'suit', values: [{ value: 'none', label: 'No trumps' }, { value: 'last-card', label: "The dealer's last card, turned" }, { value: 'next-card', label: 'The next card of the pack, turned' }, { value: 'turned-under', label: 'The next card, turned under the stock and drawn last' }, { value: 'first-lead', label: "The suit of the pitcher's first lead" }], default: 'none' },
+  { key: 'follow', label: 'Following suit', type: 'select', values: [{ value: '', label: 'Follow suit if able' }, { value: 'free', label: 'Any card may be played' }] },
+  { key: 'refill', label: 'Draw from the stock after each trick, winner first', type: 'boolean' },
   { key: 'leadsWith', label: 'First trick led with', type: 'text', placeholder: 'e.g. 2-clubs', hint: 'Blank: the player left of the dealer leads.' },
   { key: 'breaking', label: 'Not led until broken', type: 'suit', values: [{ value: '', label: 'Any suit may be led' }] },
   { key: 'target', label: 'Game to', type: 'number', min: 1, max: 10000, hint: 'Hands are played until a score reaches this.' },
@@ -439,8 +477,15 @@ export const trickTaking = {
     const points = trick.reduce((n, p) => n + s.penaltyOf(p.card), 0)
     const taken = slice.taken.map((n, i) => (i === winner ? n + points : n))
     const after = { ...slice, hands, trick: [], lastTrick: { plays: trick, winner }, trickNo: slice.trickNo + 1, broken, won, taken, next: winner }
+    if (s.refill && slice.drawPile.length) {
+      // Each player draws in turn, the winner first, while the stock lasts.
+      const drawPile = [...slice.drawPile]
+      const refilled = hands.map(h => [...h])
+      for (let k = 0, seatNow = winner; k < inPlay(slice, ctx) && drawPile.length; k++, seatNow = nextIn(slice, seatNow, ctx)) refilled[seatNow].push(drawPile.shift())
+      Object.assign(after, { hands: refilled, drawPile })
+    }
     if (slice.tricks) after.tricks = [...slice.tricks, { plays: trick, winner }]
-    if (hands.some((h, i) => i !== slice.out && h.length)) return after
+    if (after.hands.some((h, i) => i !== slice.out && h.length)) return after
 
     if (s.scoring.type === 'rubber') {
       const { rubber, over } = scoreRubber(after, s.teams)
@@ -459,9 +504,11 @@ export const trickTaking = {
     const lastHand = { won, taken, bids: after.bids, delta }
     if (s.scoring.type === 'all-fours') Object.assign(lastHand, scoreAllFours(after, ctx, s).awarded)
     const lastOfSequence = s.hands && after.hand + 1 >= s.hands.length
+    // A game for card points with no target is one deal: the most points win.
+    const oneDeal = s.scoring.type === 'card-points' && s.target === null
     const decided = s.scoring.type === 'all-fours'
       ? allFoursWinner(lastHand, scores, s)
-      : lastOfSequence ? finalLeader(scores) : gameOver(scores, s)
+      : lastOfSequence || oneDeal ? finalLeader(scores) : gameOver(scores, s)
     if (decided === 'draw') return { ...after, scores, bags, lastHand, phase: 'over', finished: 'draw', winningSide: null, next: null }
     if (decided !== null) {
       const winnerSeat = s.teams.length ? s.teams[decided][0] : decided
@@ -523,7 +570,10 @@ export const trickTaking = {
       groups.push({ label: `Dummy · ${name(view.dummy)}`, cards: view.hands[view.dummy], selectable: view.viewer === view.declarer && view.next === view.dummy })
     }
     if (view.maker !== null && view.maker !== undefined && view.trump) groups.push({ label: `${name(view.maker)} made ${suitLabel(view.trump)}${view.alone ? ', alone' : ''}`, cards: [] })
-    if (view.trumpCard && view.trickNo === 0 && !view.trick.length) groups.push({ label: `Trump: ${view.trump} (turned)`, cards: [view.trumpCard] })
+    if (ctx.config.trump === 'turned-under' && view.trumpCard && view.drawPile.length) {
+      // The turned trump lies under the stock, face up, until it is drawn.
+      groups.push({ label: `Trump: ${view.trump} · ${view.drawPile.length} in the stock, this one last`, cards: [view.trumpCard] })
+    } else if (view.trumpCard && view.trickNo === 0 && !view.trick.length) groups.push({ label: `Trump: ${view.trump} (turned)`, cards: [view.trumpCard] })
     if (view.trick.length) {
       groups.push({ label: `${view.trump ? `Trump ${view.trump} · ` : ''}Led by ${name(view.trick[0].seat)}`, cards: view.trick.map(p => p.card) })
     } else if (view.lastTrick) {
@@ -556,6 +606,10 @@ export const trickTaking = {
     if (view.bids[seat] !== null && view.bids[seat] !== undefined) parts.push(`bid ${view.bids[seat] === 0 && s.bidding?.nil ? 'nil' : s.auction === 'pitch' ? bidName(view.bids[seat]) : view.bids[seat]}`)
     if (s.hands) parts.push(`hand ${view.hand + 1} of ${s.hands.length}`)
     if (s.scoring.type === 'penalty') parts.push(`${view.taken[seat]} this hand`)
+    if (s.scoring.type === 'card-points') {
+      parts.push(`${view.taken[seat]} points taken`)
+      if (s.target === null) return parts.join(' · ')
+    }
     parts.push(`score ${view.scores[side]}`)
     return parts.join(' · ')
   },
@@ -601,6 +655,8 @@ export const trickTaking = {
     const exactMade = s.scoring.type === 'exact' && view.won[seat] >= (view.bids[seat] ?? 0)
     const avoid = s.scoring.type === 'penalty' || (view.bids[seat] === 0 && s.bidding?.nil) || exactMade
 
+    if (s.scoring.type === 'card-points') return play(cardPointsPlay(view, seat, options, ctx, s))
+
     if (!view.trick.length) {
       if (avoid) return play(lowest(options))
       const nonTrump = options.filter(id => card(id).suit !== view.trump)
@@ -632,6 +688,33 @@ export const trickTaking = {
     if (move.action === 'give') return `passes ${move.cards.length}`
     return move.cards.map(id => ctx.card(id)?.display || id).join(' ')
   },
+}
+
+// How a computer seat plays for card points (Briscola). Lead the cheapest card.
+// Win a trick with a card of the suit led when possible, since its own points
+// come back; spend a trump only on a trick worth ten or more. Playing last to a
+// trick a partner is winning, give it the most points that are not trumps.
+function cardPointsPlay(view, seat, options, ctx, s) {
+  const { rankOf } = ordering(ctx.config)
+  const pts = (id) => s.penaltyOf(id)
+  const isTrump = (id) => view.trump && suitIn(ctx, id, view.trump) === view.trump
+  const cost = (id) => pts(id) * 100 + (isTrump(id) ? 50 : 0) + rankOf(ctx.card(id))
+  const cheapest = (ids) => [...ids].sort((a, b) => cost(a) - cost(b))[0]
+  if (!view.trick.length) return cheapest(options)
+
+  const trickPoints = view.trick.reduce((n, p) => n + pts(p.card), 0)
+  const last = view.trick.length === inPlay(view, ctx) - 1
+  const current = trickWinner(view.trick, view.trump, ctx)
+  if (s.teams.length && s.teamOf(current) === s.teamOf(seat)) {
+    const plain = options.filter(id => !isTrump(id))
+    if (last && plain.length) return [...plain].sort((a, b) => pts(b) - pts(a) || cost(a) - cost(b))[0]
+    return cheapest(options)
+  }
+  const winners = options.filter(id => trickWinner([...view.trick, { seat, card: id }], view.trump, ctx) === seat)
+  const plainWinners = winners.filter(id => !isTrump(id))
+  if (plainWinners.length) return [...plainWinners].sort((a, b) => pts(b) - pts(a) || cost(a) - cost(b))[0]
+  if (winners.length && trickPoints >= 10) return cheapest(winners)
+  return cheapest(options)
 }
 
 // How a computer seat bids. Euchre: order up or name a suit holding three

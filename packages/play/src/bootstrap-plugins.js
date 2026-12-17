@@ -27,7 +27,7 @@ registerVariants('morris', {})
 registerVariants('hex', {})
 registerVariants('landlords-game', {})
 registerVariants('backgammon', {})
-for (const family of ['standard-52', 'bavarian-32', 'flower-48', 'double-six-dominoes', 'mahjong', 'standard-dice']) registerVariants(family, {})
+for (const family of ['standard-52', 'bavarian-32', 'flower-48', 'double-six-dominoes', 'mahjong', 'standard-dice', 'italian-40', 'russian-36', 'french-32']) registerVariants(family, {})
 
 registerEvaluator('chess', chessEvaluate)
 registerEvaluator('go', goEvaluate)

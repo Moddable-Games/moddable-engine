@@ -19,8 +19,13 @@ export function renderTableauLayout(config) {
   const players = dealSpec.defaultPlayers || 4
   const activeDealSpec = { ...dealSpec, players }
 
-  const createOpts = deckConfig.dealOpts ? deckConfig.dealOpts(dealSpec, players) : dealSpec
-  const cards = createDeck(deckType, createOpts)
+  // The pack as the game declares it - a subset of ranks, jokers, several
+  // packs - so the deal drawn is one the game could deal.
+  const deckSpec = components.deck && typeof components.deck === 'object' ? components.deck : {}
+  const createOpts = deckConfig.dealOpts ? deckConfig.dealOpts(dealSpec, players) : { ...deckSpec, ...dealSpec }
+  const copies = deckConfig.dealOpts ? 1 : Math.max(1, Number(deckSpec.count) || 1)
+  const one = createDeck(deckType, createOpts)
+  const cards = copies === 1 ? one : Array.from({ length: copies }, (_, k) => one.map(c => ({ ...c, id: `${c.id}#${k + 1}` }))).flat()
   const shuffled = shuffle(cards, seed)
   const dealResult = deal(shuffled, activeDealSpec)
 

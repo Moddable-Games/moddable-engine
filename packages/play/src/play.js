@@ -55,7 +55,7 @@ const TOPOLOGIES = {
   triangular: (config) => createTriangularTopology(config),
 }
 
-const COMPONENT_FAMILIES = ['standard-52', 'bavarian-32', 'flower-48', 'double-six-dominoes', 'mahjong', 'standard-dice']
+const COMPONENT_FAMILIES = ['standard-52', 'bavarian-32', 'flower-48', 'double-six-dominoes', 'mahjong', 'standard-dice', 'italian-40', 'russian-36', 'french-32']
 
 const PLUGIN_FACTORIES = {
   chess: createChessPlugin,
