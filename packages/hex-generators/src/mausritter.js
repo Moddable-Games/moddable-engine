@@ -116,7 +116,7 @@ registerGame('mausritter', {
   attribution: MAUSRITTER_ATTRIBUTION,
   isLoaded: mausritterTablesLoaded,
   loadError: mausritterLoadError,
-  load: (opts = {}) => loadMausritterTables({ rulesBase: opts.rulesBase }),
+  load: (opts = {}) => loadMausritterTables({ fetch: opts.fetch, rulesBase: opts.rulesBase }),
   getColors: () => COLOURS,
   getDescriptions: () => ({
     countryside: { name: 'Countryside' },

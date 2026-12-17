@@ -3,6 +3,7 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-17
+- Hex SDK: `prepare(game)` loads the tables a generator rolls on (Mausritter), and `generate()` refuses to run before they arrive instead of returning the blank placeholder map. Results carry the generator's `hook` on its own, `listGames()` carries each game's licence credit, its layouts and whether it needs preparing, and `generate()` now passes `opts.layout` through. It used to pass a random-number generator where Twilight and Colony expect a layout name, so SDK callers always got the default board
 - The RPG reference and character tools read the rules from beside the engine wherever it is served, not only from the one local path they were written on; on any other root, CI's included, they found no tables
 - French Tarot plays on the engine's own tarot cards, through a new `taker` shape: a one-round auction of four contracts, the dog shown and exchanged or set aside unseen by contract, a discard that keeps Kings, trumps and the Excuse, trumping and overtrumping, the Excuse kept by its side for a half-point card and changing sides in the last trick, targets set by the oudlers captured, petit au bout, handfuls, slams, and scores that always total zero. A game is four deals, or 8, 12 or 16 chosen on the play page
 - Königrufen has its 54-card pack and a table diagram; it is not yet played
