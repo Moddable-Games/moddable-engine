@@ -3332,6 +3332,26 @@
     "playable": true
   },
   {
+    "family": "tarot-78",
+    "familyTitle": "Tarot 78-Card Games",
+    "variant": "french-tarot",
+    "variantTitle": "French Tarot",
+    "topology": "tableau",
+    "svg": "svgs/tarot-78--french-tarot.svg",
+    "rulesUrl": "tarot-78/games/french-tarot/index.html",
+    "playable": true
+  },
+  {
+    "family": "tarot-78",
+    "familyTitle": "Tarot 78-Card Games",
+    "variant": "konigrufen",
+    "variantTitle": "Königrufen",
+    "topology": "tableau",
+    "svg": "svgs/tarot-78--konigrufen.svg",
+    "rulesUrl": "tarot-78/games/konigrufen/index.html",
+    "playable": false
+  },
+  {
     "family": "xiangqi",
     "familyTitle": "Xiangqi — Official Rulebook",
     "variant": "banqi",

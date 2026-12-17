@@ -1,6 +1,6 @@
 {
   "meta": {
-    "count": 342,
+    "count": 344,
     "generated": "2026-12-17"
   },
   "boards": [
@@ -1668,6 +1668,16 @@
       "id": "tafl--tawlbwrdd",
       "file": "tafl--tawlbwrdd.svg",
       "url": "/boards/svgs/tafl--tawlbwrdd.svg"
+    },
+    {
+      "id": "tarot-78--french-tarot",
+      "file": "tarot-78--french-tarot.svg",
+      "url": "/boards/svgs/tarot-78--french-tarot.svg"
+    },
+    {
+      "id": "tarot-78--konigrufen",
+      "file": "tarot-78--konigrufen.svg",
+      "url": "/boards/svgs/tarot-78--konigrufen.svg"
     },
     {
       "id": "xiangqi--banqi",

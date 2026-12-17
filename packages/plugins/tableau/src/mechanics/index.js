@@ -25,6 +25,7 @@ import { tableaus } from './tableaus.js'
 import { wall } from './wall.js'
 import { bouts } from './bouts.js'
 import { trumpPoints } from './trump-points.js'
+import { taker } from './taker.js'
 
 // The shapes of game the tableau plugin knows, by the name a game's
 // frontmatter gives as `game:`.
@@ -56,4 +57,5 @@ export const MECHANICS = {
   wall,
   bouts,
   'trump-points': trumpPoints,
+  taker,
 }

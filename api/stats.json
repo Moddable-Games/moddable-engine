@@ -1,16 +1,16 @@
 {
   "generated": "2026-12-17",
   "pieces": 134,
-  "boards": 342,
-  "boardFamilies": 37,
+  "boards": 344,
+  "boardFamilies": 38,
   "tiles": 11,
   "puzzles": 1831,
   "puzzlesByType": {
     "standard": 1116,
     "variants": 715
   },
-  "playableVariants": 329,
-  "playableFamilies": 34,
+  "playableVariants": 330,
+  "playableFamilies": 35,
   "playableByFamily": {
     "agon": 1,
     "asalto": 2,
@@ -45,6 +45,7 @@
     "stern-halma": 5,
     "surakarta": 1,
     "tafl": 4,
+    "tarot-78": 1,
     "xiangqi": 9
   },
   "topologies": 8,
@@ -92,6 +93,7 @@
     "stern-halma": 0,
     "surakarta": 0,
     "tafl": 0,
+    "tarot-78": 0,
     "xiangqi": 0
   },
   "frontmatterOnlyByFamily": {
@@ -128,6 +130,7 @@
     "stern-halma": 5,
     "surakarta": 1,
     "tafl": 4,
+    "tarot-78": 1,
     "xiangqi": 9
   },
   "tests": 9462,

@@ -23,10 +23,10 @@ behind the architecture. What changed and when is in [`CHANGELOG.md`](./CHANGELO
 Counted from the data on every build, so these figures are the site's own:
 
 <!-- readme-status:start -->
-- **329 playable variants in 34 families**: chess (150), shogi (24), standard-52 (23), draughts (20), go (12), xiangqi (9), backgammon (8), hex (8), mancala (8), morris (7), landlords-game (5), mahjong (5), standard-dice (5), stern-halma (5), double-six-dominoes (4), flower-48 (4), lattaque (4), tafl (4), pachisi (3), reversi (3), asalto (2), bavarian-32 (2), halma (2), italian-40 (2), agon (1), chaupar (1), dou-shou-qi (1), fanorona (1), french-32 (1), nyout (1), royal-ur (1), russian-36 (1), senet (1), surakarta (1)
+- **330 playable variants in 35 families**: chess (150), shogi (24), standard-52 (23), draughts (20), go (12), xiangqi (9), backgammon (8), hex (8), mancala (8), morris (7), landlords-game (5), mahjong (5), standard-dice (5), stern-halma (5), double-six-dominoes (4), flower-48 (4), lattaque (4), tafl (4), pachisi (3), reversi (3), asalto (2), bavarian-32 (2), halma (2), italian-40 (2), agon (1), chaupar (1), dou-shou-qi (1), fanorona (1), french-32 (1), nyout (1), royal-ur (1), russian-36 (1), senet (1), surakarta (1), tarot-78 (1)
 - **15 plugins**: backgammon, chess, combat, draughts, go, hex, hop, landlords-game, mancala, morris, race, reversi, shogi, tableau, xiangqi. A family with no plugin of its own names a host in its rulebook (`engine.plugin`)
 - **8 topologies**: graph, grid, hex, hexagonal-trisection, pit, tableau, track, triangular
-- **134 piece and card sets**, 11 tile sets, 342 board diagrams, 1,831 puzzles
+- **134 piece and card sets**, 11 tile sets, 344 board diagrams, 1,831 puzzles
 - **7 hex map generators**: colony, endless, mausritter, mongo, nukes, talisman, twilight; and a character generator and reference tables for every RPG in the rules
 - **9,458 tests passing** across the fast and slow tiers, plus Playwright end-to-end specs
 <!-- readme-status:end -->

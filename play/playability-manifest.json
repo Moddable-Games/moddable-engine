@@ -3294,6 +3294,18 @@
     "creatable": true
   },
   {
+    "family": "tarot-78",
+    "familyLabel": "Tarot 78-Card Games",
+    "variant": "french-tarot",
+    "key": "french-tarot",
+    "label": "French Tarot",
+    "group": "Other",
+    "playable": true,
+    "path": "content/games/french-tarot/standard.md",
+    "shape": "taker",
+    "creatable": true
+  },
+  {
     "family": "xiangqi",
     "familyLabel": "Xiangqi",
     "variant": "banqi",

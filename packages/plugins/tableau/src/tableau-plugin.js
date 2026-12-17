@@ -67,6 +67,8 @@ export const CONFIG_KEYS = new Set([
   'boutLimit', 'trumpExchange', 'neighboursFrom',
   // trump points (Belote)
   'trumpOrder', 'trumpValues', 'lastTrick', 'capot', 'dealBefore', 'dealAfter', 'declarations',
+  // taker (French Tarot)
+  'packet', 'dog', 'contracts', 'oudlers', 'targets', 'base', 'petitAuBout', 'handfuls', 'slam', 'petitSec', 'deals',
   // wall (mahjong)
   'minimum', 'handSize', 'multipleWinners', 'readyOnOriginal', 'dealerBonus', 'continuedDealBonus',
   'startingPoints', 'deadWall', 'riichi', 'riichiWall', 'furiten', 'counters', 'noten', 'dealerKeeps',
