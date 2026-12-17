@@ -431,7 +431,22 @@ const pluginNames = fs.readdirSync(resolve('packages/plugins'), { withFileTypes:
   .sort()
 const pluginProse = pluginNames.map(n => (n === 'landlords-game' ? "the Landlord's Game" : n)).join(', ').replace(/, ([^,]+)$/, ' and $1')
 
+// The README's status, between its readme-status markers: what plays, on what,
+// with what, counted from the same data as the site's pages.
+const readmeStatus = [
+  `- **${stats.playableVariants} playable variants in ${stats.playableFamilies} families**: ${Object.entries(stats.familyCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([f, n]) => `${f} (${n})`).join(', ')}`,
+  `- **${pluginNames.length} plugins**: ${pluginNames.join(', ')}. A family with no plugin of its own names a host in its rulebook (\`engine.plugin\`)`,
+  `- **${TOPOLOGY_TYPES.length} topologies**: ${[...TOPOLOGY_TYPES].sort().join(', ')}`,
+  `- **${stats.pieces} piece and card sets**, ${stats.tiles} tile sets, ${stats.boards} board diagrams, ${stats.puzzles.toLocaleString()} puzzles`,
+  `- **${mapGenerators.length} hex map generators**: ${mapGenerators.join(', ')}; and a character generator and reference tables for every RPG in the rules`,
+  `- **${stats.testsPassing.toLocaleString()} tests passing** across the fast and slow tiers, plus Playwright end-to-end specs`,
+].join('\n')
+
 const htmlPatches = [
+  {
+    file: 'README.md',
+    replacements: [[/(<!-- readme-status:start -->)[\s\S]*?(<!-- readme-status:end -->)/, `$1\n${readmeStatus}\n$2`]],
+  },
   {
     file: 'docs/sdk.html',
     replacements: [[/(<!-- sdk-table:start -->)[\s\S]*?(<!-- sdk-table:end -->)/, `$1\n${sdkTable}\n  $2`]],
