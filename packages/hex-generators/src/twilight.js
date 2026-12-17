@@ -232,6 +232,7 @@ return result;
 
 registerGame('twilight', {
 label: 'Twilight',
+description: 'Galactic map for 3 to 8 players.',
 orientation: 'flat',
 sizes: [
     { value: 3, label: 'Standard' }

@@ -23,6 +23,7 @@ ACCENTS = {
     'boards': {'primary': (45, 212, 191), 'secondary': (20, 160, 150)},
     'pieces': {'primary': (194, 158, 96), 'secondary': (150, 120, 70)},
     'tiles': {'primary': (64, 160, 224), 'secondary': (40, 120, 180)},
+    'generate': {'primary': (251, 191, 36), 'secondary': (200, 150, 30)},
     'docs': {'primary': (232, 228, 223), 'secondary': (138, 133, 126)},
     'api': {'primary': (96, 200, 128), 'secondary': (60, 160, 96)},
 }
@@ -225,6 +226,7 @@ SCHEMATIC_MAP = {
     'boards': draw_board_schematic,
     'pieces': draw_piece_schematic,
     'tiles': draw_hex_schematic,
+    'generate': draw_hex_schematic,
     'docs': draw_doc_schematic,
     'api': draw_topology_schematic,
 }
@@ -349,6 +351,13 @@ PAGES = [
         'eyebrow': 'Tile Gallery',
         'title': 'Game Tiles',
         'subtitle': 'Hex, square, and rectangle tiles. Terrain, mahjong, star systems, and more.',
+    },
+    {
+        'slug': 'generate',
+        'type': 'generate',
+        'eyebrow': 'Generators',
+        'title': 'Generate',
+        'subtitle': 'Hex maps, RPG characters and oracle tables, seeded and shareable.',
     },
     {
         'slug': 'docs',

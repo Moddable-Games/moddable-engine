@@ -34,6 +34,7 @@
     <nav class="header-nav">
       <a href="play/" class="nav-link">Play</a>
       <a href="create/" class="nav-link">Create</a>
+      <a href="generate/" class="nav-link">Generate</a>
       <a href="boards/" class="nav-link">Boards</a>
       <a href="pieces/" class="nav-link">Pieces</a>
       <a href="tiles/" class="nav-link">Tiles</a>
@@ -112,6 +113,13 @@
         <span class="feature-status feature-status--live">Live</span>
       </a>
 
+      <a href="generate/" class="feature-card">
+        <div class="feature-icon">&#x2684;</div>
+        <h3 class="feature-title">Generate</h3>
+        <p class="feature-desc">Hex maps for board games and hexcrawls, RPG characters rolled by each game's own procedure, and oracle tables. Seeded, so a link brings back the same result.</p>
+        <span class="feature-status feature-status--live">Live</span>
+      </a>
+
       <a href="pieces/" class="feature-card">
         <div class="feature-icon">&#x2656;</div>
         <h3 class="feature-title">Pieces</h3>
@@ -133,18 +141,25 @@
         <span class="feature-status feature-status--live">Live</span>
       </a>
 
-    </div>
+      <a href="api/" class="feature-card">
+        <div class="feature-icon">&#x7B;&#x7D;</div>
+        <h3 class="feature-title">API</h3>
+        <p class="feature-desc">Static JSON for pieces, boards, tiles and puzzles, with discovery files so agents and tools can find and use the engine.</p>
+        <span class="feature-status feature-status--live">Live</span>
+      </a>
 
-    <a href="https://github.com/Moddable-Games/moddable-engine" class="source-callout" target="_blank" rel="noopener">
-      <div class="source-callout-inner">
-        <span class="source-icon">&#x2B22;</span>
-        <div class="source-text">
-          <h3 class="source-title">Open Source</h3>
-          <p class="source-desc">Pure ESM, zero dependencies, no build step. 14 packages composing into a universal game runtime. MIT licensed.</p>
+      <a href="https://github.com/Moddable-Games/moddable-engine" class="source-callout" target="_blank" rel="noopener">
+        <div class="source-callout-inner">
+          <span class="source-icon">&#x2B22;</span>
+          <div class="source-text">
+            <h3 class="source-title">Open Source</h3>
+            <p class="source-desc">Pure ESM, zero dependencies, no build step. 14 packages composing into a universal game runtime. MIT licensed.</p>
+          </div>
+          <span class="source-arrow">&#x2192;</span>
         </div>
-        <span class="source-arrow">&#x2192;</span>
-      </div>
-    </a>
+      </a>
+
+    </div>
   </div>
 </section>
 
@@ -341,6 +356,7 @@ play_render_board  | play_check_status</code></pre>
       <div class="footer-col">
         <h4 class="footer-heading">Engine</h4>
         <a href="play/">Play</a>
+        <a href="generate/">Generate</a>
         <a href="boards/">Boards</a>
         <a href="pieces/">Pieces</a>
         <a href="tiles/">Tiles</a>

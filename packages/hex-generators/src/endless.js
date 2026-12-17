@@ -241,6 +241,7 @@ function generate(size, players, seed) {
 
 registerGame('endless', {
     label: 'Endless Skies',
+    description: 'Exploration map of star systems, fixed layout.',
     orientation: 'pointy',
     sizes: [
         { value: 5, label: '5 Rings (91 hexes)' }

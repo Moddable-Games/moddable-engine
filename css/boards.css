@@ -119,6 +119,9 @@
 .boards-canvas {
   display: flex;
   flex-direction: column;
+  /* A grid column's minimum is its content's width: without this, a long
+     hover line in the info bar widened the column and pushed the map aside. */
+  min-width: 0;
   background: var(--bg-deep);
 }
 
@@ -209,6 +212,7 @@ body:not(.create-table-mode) .table-only {
 }
 .info-text {
   flex: 1;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

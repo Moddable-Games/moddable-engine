@@ -27,6 +27,7 @@ Interactive tools (puzzle generation, board rendering, piece lookup) are availab
 - **Piece sets** — 131 SVG piece collections across chess, shogi, xiangqi, Go, draughts, backgammon, and more
 - **Board layouts** — 338 rendered SVG diagrams spanning 34 game families and all supported topologies
 - **Tile sets** — 11 hex tile galleries for strategy map games
+- **Generators** — 7 seeded hex map generators (colony, endless, mausritter, mongo, nukes, talisman, twilight) and RPG character and oracle tools, at https://engine.moddable.games/generate/
 - **Puzzles** — 1,831 puzzles (1,116 standard chess + 715 across 10 families) with positions, solutions, per-record licences and AI-measured difficulty
 
 ## Architecture

@@ -556,6 +556,7 @@ var layouts = {
 
 registerGame('colony', {
     label: 'Colony',
+    description: 'Resource and trade map, 3 to 4 rings.',
     orientation: 'pointy',
     sizes: [
         { value: 2, label: 'Standard' }

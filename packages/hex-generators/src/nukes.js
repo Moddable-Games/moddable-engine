@@ -27,6 +27,7 @@ return match ? parseInt(match[1]) : -1;
 
 registerGame('nukes', {
 label: 'Nukes',
+description: 'Area control map, 2 to 6 rings.',
 orientation: 'pointy',
 sizes: [
     { value: 2, label: '2 Rings (12 hexes)' },

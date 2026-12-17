@@ -825,10 +825,13 @@ function bindHexHover(gameConfig) {
       text += ` — ${type}`
     }
     infoText.textContent = text
+    // The line truncates to keep the map in place; the whole text is its tooltip.
+    infoText.title = text
   })
 
   svgContainer.addEventListener('mouseleave', () => {
     infoText.textContent = 'Hover over a hex'
+    infoText.title = ''
   })
 }
 

@@ -266,6 +266,9 @@ const mcpJson = readJSON('.well-known/mcp.json')
 mcpJson.description = `Universal board game engine with piece sets (${stats.pieces}), board layouts (${stats.boards}), tile galleries (${stats.tiles}), and puzzles across ${stats.puzzleFamilies} game families (${stats.puzzles.toLocaleString()}). AI tools available via MCP.`
 outputs.push({ path: '.well-known/mcp.json', content: JSON.stringify(mcpJson, null, 2) + '\n' })
 
+// The map generators are the registry's, so a new one is counted without an edit here.
+const mapGenerators = [...getRegisteredGames()].sort()
+
 // 4. llms.txt
 const llmsTxt = `# Moddable Engine
 
@@ -296,6 +299,7 @@ Interactive tools (puzzle generation, board rendering, piece lookup) are availab
 - **Piece sets** — ${stats.pieces} SVG piece collections across chess, shogi, xiangqi, Go, draughts, backgammon, and more
 - **Board layouts** — ${stats.boards} rendered SVG diagrams spanning ${stats.boardFamilies} game families and all supported topologies
 - **Tile sets** — ${stats.tiles} hex tile galleries for strategy map games
+- **Generators** — ${mapGenerators.length} seeded hex map generators (${mapGenerators.join(', ')}) and RPG character and oracle tools, at https://engine.moddable.games/generate/
 - **Puzzles** — ${stats.puzzles.toLocaleString()} puzzles (${stats.puzzleStandard.toLocaleString()} standard chess + ${stats.puzzleVariant} across ${stats.puzzleFamilies} families) with positions, solutions, per-record licences and AI-measured difficulty
 
 ## Architecture
@@ -323,6 +327,7 @@ const staticPages = [
   { path: '/boards/', priority: '0.9' },
   { path: '/pieces/', priority: '0.8' },
   { path: '/tiles/', priority: '0.8' },
+  { path: '/generate/', priority: '0.8' },
   { path: '/docs/', priority: '0.8' },
   { path: '/api/', priority: '0.8' },
   { path: '/llms.txt', priority: '0.5' },

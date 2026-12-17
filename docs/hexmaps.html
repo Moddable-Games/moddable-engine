@@ -32,6 +32,7 @@
     <nav class="header-nav">
       <a href="../play/" class="nav-link">Play</a>
       <a href="../create/" class="nav-link">Create</a>
+      <a href="../generate/" class="nav-link">Generate</a>
       <a href="../boards/" class="nav-link">Boards</a>
       <a href="../pieces/" class="nav-link">Pieces</a>
       <a href="../tiles/" class="nav-link">Tiles</a>
@@ -97,7 +98,7 @@
   <h1>Hex Maps</h1>
   <p class="docs-lede">6 game generators with deterministic seeded output, SVG rendering, and a headless SDK for server-side consumers.</p>
 
-  <p>Open any of them on the play page, with controls for size, layout, players, tile style and seed: <a href="../play/?game=nukes">Nukes</a>, <a href="../play/?game=twilight">Twilight</a>, <a href="../play/?game=colony">Colony</a>, <a href="../play/?game=talisman">Talisman</a>, <a href="../play/?game=mongo">Planet Mongo</a>, <a href="../play/?game=endless">Endless Skies</a>, <a href="../play/?game=mausritter">Mausritter hexcrawl</a>. The page's address carries every choice, so a link opens the same map.</p>
+  <p>Open any of them on the play page, with controls for size, layout, players, tile style and seed: <a href="../play/?game=nukes">Nukes</a>, <a href="../play/?game=twilight">Twilight</a>, <a href="../play/?game=colony">Colony</a>, <a href="../play/?game=talisman">Talisman</a>, <a href="../play/?game=mongo">Planet Mongo</a>, <a href="../play/?game=endless">Endless Skies</a>, <a href="../play/?game=mausritter">Mausritter hexcrawl</a>. The page's address carries every choice, so a link opens the same map. The <a href="../generate/">Generate</a> page lists every generator with a preview.</p>
 
   <h2 id="embed">Embed via iframe</h2>
   <p>Embed a hex map generator into any page. The same seed always produces the same map.</p>
@@ -300,6 +301,7 @@ const data = await res.json()
       <div class="footer-col">
         <h4 class="footer-heading">Engine</h4>
         <a href="../play/">Play</a>
+        <a href="../generate/">Generate</a>
         <a href="../boards/">Boards</a>
         <a href="../pieces/">Pieces</a>
         <a href="../tiles/">Tiles</a>

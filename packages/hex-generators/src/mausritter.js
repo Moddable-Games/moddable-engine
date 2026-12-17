@@ -107,6 +107,7 @@ export function generateMausritter(seed) {
 
 registerGame('mausritter', {
   label: 'Mausritter hexcrawl',
+  description: "A 5×5 hexcrawl of one-mile hexes: terrain, landmarks and mouse settlements rolled on Mausritter's own tables.",
   orientation: 'pointy',
   sizes: [{ value: 5, label: '5×5 one-mile hexes' }],
   defaultSize: 5,
