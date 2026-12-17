@@ -78,6 +78,13 @@ const _captureBurstTheme = {
 export const CAPTURE_BURST_THEME = _captureBurstTheme
 
 
+// The two tools every RPG in the rules corpus publishes, by the variant name
+// its links use: ?game={rpg}&variant=character-sheet (rpg-chargen) and
+// &variant=reference (rpg-provider). No board game uses either name. A game
+// key can be both an RPG and a hex map generator (mausritter), so one of these
+// in the address is what says the RPG tool is wanted.
+export const RPG_TOOL_VARIANTS = ['character-sheet', 'reference']
+
 export const RULES_BASE = typeof location !== 'undefined' && location.hostname === 'engine.moddable.games'
   ? 'https://rules.moddable.games/'
   : '../../moddable-rules/'
@@ -114,7 +121,7 @@ let _galleryIndex = null
 export async function loadGalleryIndex() {
   if (_galleryIndex) return _galleryIndex
   try {
-    const resp = await fetch('../pieces/gallery-index.json?v=1.0.57')
+    const resp = await fetch('../pieces/gallery-index.json?v=1.0.58')
     if (!resp.ok) throw new Error(`gallery-index.json: ${resp.status}`)
     _galleryIndex = await resp.json()
   } catch (e) {
@@ -156,7 +163,7 @@ let _playabilityManifest = null
 export async function loadPlayabilityManifest() {
   if (_playabilityManifest) return _playabilityManifest
   try {
-    const resp = await fetch('../play/playability-manifest.json?v=1.0.57')
+    const resp = await fetch('../play/playability-manifest.json?v=1.0.58')
     if (!resp.ok) throw new Error(resp.status)
     _playabilityManifest = await resp.json()
   } catch {

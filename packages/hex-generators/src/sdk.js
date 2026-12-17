@@ -13,6 +13,7 @@ export function listGames() {
     return {
       key,
       label: config.label || key,
+      description: config.description || null,
       defaultSize: config.defaultSize || 5,
       defaultPlayers: config.defaultPlayers || 2,
       orientation: config.orientation || 'pointy',

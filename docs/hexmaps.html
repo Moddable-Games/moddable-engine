@@ -7,7 +7,7 @@
 <meta name="description" content="Hex map SDK, embed protocol, and game reference for the Moddable Engine.">
 <meta property="og:title" content="Hex Maps — Moddable Engine">
 <meta property="og:description" content="6 game generators with deterministic seeded output, SVG rendering, and a headless SDK.">
-<meta property="og:image" content="https://engine.moddable.games/og/docs.png?v=1.0.57">
+<meta property="og:image" content="https://engine.moddable.games/og/docs.png?v=1.0.58">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://engine.moddable.games/docs/hexmaps.html">
@@ -16,11 +16,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Hex Maps — Moddable Engine">
 <meta name="twitter:description" content="6 game generators with deterministic seeded output, SVG rendering, and a headless SDK.">
-<meta name="twitter:image" content="https://engine.moddable.games/og/docs.png?v=1.0.57">
+<meta name="twitter:image" content="https://engine.moddable.games/og/docs.png?v=1.0.58">
 <meta name="theme-color" content="#0a0d2a">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-<link rel="stylesheet" href="../css/home.css?v=1.0.57">
-<link rel="stylesheet" href="../css/docs.css?v=1.0.57">
+<link rel="stylesheet" href="../css/home.css?v=1.0.58">
+<link rel="stylesheet" href="../css/docs.css?v=1.0.58">
 </head>
 <body>
 <header class="site-header">
@@ -32,6 +32,7 @@
     <nav class="header-nav">
       <a href="../play/" class="nav-link">Play</a>
       <a href="../create/" class="nav-link">Create</a>
+      <a href="../generate/" class="nav-link">Generate</a>
       <a href="../boards/" class="nav-link">Boards</a>
       <a href="../pieces/" class="nav-link">Pieces</a>
       <a href="../tiles/" class="nav-link">Tiles</a>
@@ -97,7 +98,7 @@
   <h1>Hex Maps</h1>
   <p class="docs-lede">6 game generators with deterministic seeded output, SVG rendering, and a headless SDK for server-side consumers.</p>
 
-  <p>Open any of them on the play page, with controls for size, layout, players, tile style and seed: <a href="../play/?game=nukes">Nukes</a>, <a href="../play/?game=twilight">Twilight</a>, <a href="../play/?game=colony">Colony</a>, <a href="../play/?game=talisman">Talisman</a>, <a href="../play/?game=mongo">Planet Mongo</a>, <a href="../play/?game=endless">Endless Skies</a>. The page's address carries every choice, so a link opens the same map.</p>
+  <p>Open any of them on the play page, with controls for size, layout, players, tile style and seed: <a href="../play/?game=nukes">Nukes</a>, <a href="../play/?game=twilight">Twilight</a>, <a href="../play/?game=colony">Colony</a>, <a href="../play/?game=talisman">Talisman</a>, <a href="../play/?game=mongo">Planet Mongo</a>, <a href="../play/?game=endless">Endless Skies</a>, <a href="../play/?game=mausritter">Mausritter hexcrawl</a>. The page's address carries every choice, so a link opens the same map. The <a href="../generate/">Generate</a> page lists every generator with a preview.</p>
 
   <h2 id="embed">Embed via iframe</h2>
   <p>Embed a hex map generator into any page. The same seed always produces the same map.</p>
@@ -113,7 +114,7 @@
     <thead><tr><th>Param</th><th>Values</th><th>Default</th></tr></thead>
     <tbody>
       <tr><td><code>embed</code></td><td><code>1</code></td><td>Required for embed mode</td></tr>
-      <tr><td><code>game</code></td><td><code>nukes</code> | <code>twilight</code> | <code>colony</code> | <code>talisman</code> | <code>mongo</code> | <code>endless</code></td><td>Required</td></tr>
+      <tr><td><code>game</code></td><td><code>nukes</code> | <code>twilight</code> | <code>colony</code> | <code>talisman</code> | <code>mongo</code> | <code>endless</code> | <code>mausritter</code></td><td>Required</td></tr>
       <tr><td><code>style</code></td><td><code>artistic</code> | <code>classic</code> | <code>kenney</code> | <code>realistic</code></td><td><code>artistic</code></td></tr>
       <tr><td><code>size</code></td><td>Integer (ring count)</td><td>Game default</td></tr>
       <tr><td><code>players</code></td><td>Integer</td><td>Game default</td></tr>
@@ -257,6 +258,7 @@ const result = exportGameData('twilight', { size: 3, seed: '12345' })
       <tr><td><code>talisman</code></td><td>Talisman (fantasy adventure)</td><td>3–5 rings</td><td>artistic, classic, kenney, realistic</td></tr>
       <tr><td><code>mongo</code></td><td>Planet Mongo (pulp sci-fi)</td><td>Fixed layout</td><td>artistic, classic</td></tr>
       <tr><td><code>endless</code></td><td>Endless Skies (exploration)</td><td>Fixed layout</td><td>artistic, classic</td></tr>
+      <tr><td><code>mausritter</code></td><td>Mausritter hexcrawl: hex type, landmark, detail and settlements rolled on the hub's tables, read from rules.moddable.games (CC BY 4.0, attribution drawn on every map)</td><td>5×5</td><td>classic</td></tr>
     </tbody>
   </table>
 
@@ -299,6 +301,7 @@ const data = await res.json()
       <div class="footer-col">
         <h4 class="footer-heading">Engine</h4>
         <a href="../play/">Play</a>
+        <a href="../generate/">Generate</a>
         <a href="../boards/">Boards</a>
         <a href="../pieces/">Pieces</a>
         <a href="../tiles/">Tiles</a>
@@ -321,9 +324,9 @@ const data = await res.json()
     </div>
     <div class="footer-bottom">
       <span>&copy; 2012&ndash;2026 Moddable Games. MIT License.</span>
-      <span class="footer-version">v1.0.57</span>
+      <span class="footer-version">v1.0.58</span>
     </div>
   </div>
-</footer><script src="../js/site-nav.js?v=1.0.57"></script>
+</footer><script src="../js/site-nav.js?v=1.0.58"></script>
 </body>
 </html>

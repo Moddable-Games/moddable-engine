@@ -137,6 +137,7 @@ function generate(size, players, seed) {
 
 registerGame('mongo', {
     label: 'Mongo',
+    description: 'Planet Mongo, a pulp sci-fi map, fixed layout.',
     orientation: 'pointy',
     sizes: [
         { value: 6, label: '6 Rings (127 hexes)' }

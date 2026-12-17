@@ -1,7 +1,7 @@
 {
   "meta": {
-    "count": 335,
-    "generated": "2026-09-28"
+    "count": 344,
+    "generated": "2026-12-17"
   },
   "boards": [
     {
@@ -1010,6 +1010,11 @@
       "url": "/boards/svgs/flower-48--oicho-kabu.svg"
     },
     {
+      "id": "french-32--belote",
+      "file": "french-32--belote.svg",
+      "url": "/boards/svgs/french-32--belote.svg"
+    },
+    {
       "id": "go--13x13",
       "file": "go--13x13.svg",
       "url": "/boards/svgs/go--13x13.svg"
@@ -1128,6 +1133,16 @@
       "id": "hex--y-small",
       "file": "hex--y-small.svg",
       "url": "/boards/svgs/hex--y-small.svg"
+    },
+    {
+      "id": "italian-40--briscola",
+      "file": "italian-40--briscola.svg",
+      "url": "/boards/svgs/italian-40--briscola.svg"
+    },
+    {
+      "id": "italian-40--scopa",
+      "file": "italian-40--scopa.svg",
+      "url": "/boards/svgs/italian-40--scopa.svg"
     },
     {
       "id": "landlords-game--1904-original",
@@ -1335,6 +1350,11 @@
       "url": "/boards/svgs/royal-ur--standard.svg"
     },
     {
+      "id": "russian-36--durak",
+      "file": "russian-36--durak.svg",
+      "url": "/boards/svgs/russian-36--durak.svg"
+    },
+    {
       "id": "senet--standard",
       "file": "senet--standard.svg",
       "url": "/boards/svgs/senet--standard.svg"
@@ -1480,6 +1500,11 @@
       "url": "/boards/svgs/standard-52--canasta.svg"
     },
     {
+      "id": "standard-52--casino",
+      "file": "standard-52--casino.svg",
+      "url": "/boards/svgs/standard-52--casino.svg"
+    },
+    {
       "id": "standard-52--crazy-eights",
       "file": "standard-52--crazy-eights.svg",
       "url": "/boards/svgs/standard-52--crazy-eights.svg"
@@ -1523,6 +1548,16 @@
       "id": "standard-52--klondike",
       "file": "standard-52--klondike.svg",
       "url": "/boards/svgs/standard-52--klondike.svg"
+    },
+    {
+      "id": "standard-52--oh-hell",
+      "file": "standard-52--oh-hell.svg",
+      "url": "/boards/svgs/standard-52--oh-hell.svg"
+    },
+    {
+      "id": "standard-52--pitch",
+      "file": "standard-52--pitch.svg",
+      "url": "/boards/svgs/standard-52--pitch.svg"
     },
     {
       "id": "standard-52--poker",
@@ -1633,6 +1668,16 @@
       "id": "tafl--tawlbwrdd",
       "file": "tafl--tawlbwrdd.svg",
       "url": "/boards/svgs/tafl--tawlbwrdd.svg"
+    },
+    {
+      "id": "tarot-78--french-tarot",
+      "file": "tarot-78--french-tarot.svg",
+      "url": "/boards/svgs/tarot-78--french-tarot.svg"
+    },
+    {
+      "id": "tarot-78--konigrufen",
+      "file": "tarot-78--konigrufen.svg",
+      "url": "/boards/svgs/tarot-78--konigrufen.svg"
     },
     {
       "id": "xiangqi--banqi",

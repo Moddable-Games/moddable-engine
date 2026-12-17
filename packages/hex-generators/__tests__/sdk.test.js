@@ -49,9 +49,10 @@ describe('hex SDK — editHex', () => {
 })
 
 describe('hex SDK — existing functions', () => {
-  it('listGames returns all 6 games', () => {
+  it('listGames returns all 7 games', () => {
     const games = listGames()
-    expect(games.length).toBe(6)
+    expect(games.length).toBe(7)
+    expect(games.map(g => g.key)).toContain('mausritter')
     expect(games.map(g => g.key)).toContain('nukes')
     expect(games.map(g => g.key)).toContain('twilight')
   })

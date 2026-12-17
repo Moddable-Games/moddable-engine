@@ -119,6 +119,9 @@
 .boards-canvas {
   display: flex;
   flex-direction: column;
+  /* A grid column's minimum is its content's width: without this, a long
+     hover line in the info bar widened the column and pushed the map aside. */
+  min-width: 0;
   background: var(--bg-deep);
 }
 
@@ -209,6 +212,7 @@ body:not(.create-table-mode) .table-only {
 }
 .info-text {
   flex: 1;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -422,6 +426,19 @@ body:not(.create-table-mode) .table-only {
   cursor: pointer;
 }
 .rpg-clear-table:hover { background: rgba(180,60,60,0.3); }
+
+.rpg-roll {
+  padding: 6px 16px;
+  border: 1px solid rgba(180,140,80,0.5);
+  border-radius: 4px;
+  background: rgba(180,140,80,0.18);
+  color: #e3c48c;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rpg-roll:hover { background: rgba(180,140,80,0.32); }
+.rpg-roll[hidden] { display: none; }
 
 .rpg-results {
   flex: 1;
@@ -1142,4 +1159,25 @@ body:not(.create-table-mode) .table-only {
 /* The play page's "Play Interactive" link, below the controls. */
 .play-interactive-group {
   margin-top: 12px;
+}
+
+/* RPG tools. Embedded (the Generate page's live example, say), the host
+   chooses the game and the tool, so the pickers and the map info bar go; the
+   full page links back to all of it. The reference tool has nothing to hover
+   or export, so its info bar goes everywhere. */
+body.rpg-tool.embed-mode #game-group,
+body.rpg-tool.embed-mode #variant-group,
+body.rpg-tool.embed-mode .hex-info-bar,
+body.rpg-tool--reference .hex-info-bar {
+  display: none;
+}
+
+/* Embedded with its pickers gone, the reference tool's sidebar holds nothing,
+   so the canvas takes the whole frame. */
+body.rpg-tool--reference.embed-mode .boards-sidebar {
+  display: none;
+}
+body.rpg-tool--reference.embed-mode .boards-app {
+  grid-template-columns: 1fr;
+  border-top: 0;
 }

@@ -473,8 +473,138 @@ describe('trick-taking', () => {
     })
   })
 
-  test('four policy seats play Whist, Hearts and Spades through to a result', () => {
-    for (const variant of ['whist', 'hearts', 'spades']) {
+  describe('Oh Hell', () => {
+    const OH_HELL = {
+      handSizes: { start: { 3: 10, 4: 10, 5: 10, 6: 8, 7: 7 }, then: 'down-up' },
+      trump: 'next-card', bidding: { min: 0, hook: true },
+      scoring: { type: 'exact', perTrick: 1, bonus: 10 },
+    }
+    const seven = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+
+    test('"With 7 players the hands are 7, 6, 5, 4, 3, 2, 1, 2, 3, 4, 5, 6, 7"', () => {
+      const plugin = make(OH_HELL, seven)
+      let s = fresh(plugin)
+      const sizes = []
+      for (let hand = 0; hand < 13; hand++) {
+        sizes.push(s.hands[0].length)
+        // Play the hand out: everyone bids what is allowed, then plays.
+        while (s.phase !== 'over' && s.hand === hand) s = plugin.applyMove(plugin.getLegalMoves(s, turn(s.next))[0], s, turn(s.next))
+      }
+      expect(sizes).toEqual([7, 6, 5, 4, 3, 2, 1, 2, 3, 4, 5, 6, 7])
+      expect(s.phase).toBe('over')
+    })
+
+    test('the card after the deal is turned for trumps, and none when the pack is all dealt', () => {
+      const plugin = make({ ...OH_HELL, handSizes: { start: 13, then: 'down' } })
+      const full = fresh(plugin)
+      expect(full.hands[0]).toHaveLength(13)
+      expect(full.trump).toBeNull()
+      const ten = fresh(make(OH_HELL))
+      expect(ten.trumpCard).toBe(ten.drawPile[0])
+      expect(ten.trump).toBe(plugin.cardOf(ten.trumpCard).suit)
+    })
+
+    test('the hook: the dealer may not make the bids total the tricks', () => {
+      const plugin = make(OH_HELL)
+      let s = fresh(plugin)
+      expect(s.phase).toBe('bid')
+      // Three bids of 3 in a ten-card hand: the dealer may not bid 1.
+      for (let k = 0; k < 3; k++) s = plugin.applyMove({ action: 'bid', value: 3 }, s, turn(s.next))
+      expect(s.next).toBe(s.dealer)
+      const values = plugin.getLegalMoves(s, turn(s.dealer)).map(m => m.value)
+      expect(values).not.toContain(1)
+      expect(values).toContain(0)
+      expect(values).toContain(10)
+    })
+
+    test('a trick a point, and ten more for taking exactly the bid, zero included', () => {
+      const plugin = make(OH_HELL)
+      const s = at(plugin, fresh(plugin), {
+        phase: 'play', trickNo: 9, trump: 'spades', trick: [], bids: [3, 0, 2, 4], won: [3, 0, 3, 3],
+        hands: [['hearts_2'], ['hearts_3'], ['hearts_4'], ['hearts_A']],
+      })
+      const end = [0, 1, 2, 3].reduce((st, i) => plugin.applyMove({ action: 'play', cards: [st.hands[i][0]] }, st, turn(i)), { ...s, next: 0 })
+      // West takes the last trick and makes 4 exactly; east's nil is made.
+      expect(end.lastHand.delta).toEqual([13, 10, 3, 14])
+    })
+  })
+
+  describe('Pitch', () => {
+    const PITCH = {
+      auction: 'pitch', trump: 'first-lead', trumpAnytime: true, partnerships: [['north', 'south'], ['east', 'west']],
+      scoring: { type: 'all-fours', smudge: 5 }, target: 21, deal: { perPlayer: 6 },
+    }
+    const plugin = make(PITCH)
+
+    test('one round of bids; the dealer may steal by matching, and must bid two when the others pass', () => {
+      let s = fresh(plugin)
+      expect(s.phase).toBe('pitch-bid')
+      expect(s.hands.map(h => h.length)).toEqual([6, 6, 6, 6])
+      s = plugin.applyMove({ action: 'bid', value: '3' }, s, turn(s.next))
+      expect(plugin.getLegalMoves(s, turn(s.next)).map(m => m.value ?? m.action)).toEqual(['4', 'smudge', 'pass'])
+      s = plugin.applyMove({ action: 'pass' }, s, turn(s.next))
+      s = plugin.applyMove({ action: 'pass' }, s, turn(s.next))
+      expect(s.next).toBe(s.dealer)
+      expect(plugin.getLegalMoves(s, turn(s.dealer)).map(m => m.value ?? m.action)).toEqual(['3', '4', 'smudge', 'pass'])
+      const stolen = plugin.applyMove({ action: 'bid', value: '3' }, s, turn(s.dealer))
+      expect(stolen.phase).toBe('play')
+      expect(stolen.pitch).toEqual({ seat: stolen.dealer, value: 3 })
+      expect(stolen.next).toBe(stolen.dealer)
+
+      let forced = fresh(plugin)
+      for (let k = 0; k < 3; k++) forced = plugin.applyMove({ action: 'pass' }, forced, turn(forced.next))
+      expect(plugin.getLegalMoves(forced, turn(forced.dealer)).map(m => m.value ?? m.action)).toEqual(['2', '3', '4', 'smudge'])
+    })
+
+    test('the pitcher\'s first card names trumps, and a trump may be played by a player able to follow', () => {
+      const s = at(plugin, fresh(plugin), {
+        phase: 'play', trickNo: 0, trick: [], trump: null, pitch: { seat: 0, value: 2 }, bids: [2, null, null, null], tricks: [],
+        hands: [['clubs_A', 'hearts_2'], ['hearts_K', 'clubs_3', 'diamonds_4'], ['clubs_4'], ['clubs_5']], next: 0,
+      })
+      const led = plugin.applyMove({ action: 'play', cards: ['hearts_2'] }, s, turn(0))
+      expect(led.trump).toBe('hearts')
+      const next = at(plugin, led, { trickNo: 1, trick: [{ seat: 0, card: 'clubs_A' }], hands: [[], ['hearts_K', 'clubs_3', 'diamonds_4'], [], []] })
+      expect(plugin.getLegalMoves(next, turn(1)).map(m => m.cards[0]).sort()).toEqual(['clubs_3', 'hearts_K'])
+    })
+
+    test('High, Low, Jack and Game, and the pitcher set back by the bid when short of it', () => {
+      // North (pitcher, bid 3) and south against east and west, trumps hearts.
+      const tricks = [
+        { plays: [{ seat: 0, card: 'hearts_A' }, { seat: 1, card: 'hearts_2' }, { seat: 2, card: 'clubs_2' }, { seat: 3, card: 'clubs_3' }], winner: 0 },
+        { plays: [{ seat: 0, card: 'clubs_4' }, { seat: 1, card: 'hearts_J' }, { seat: 2, card: 'clubs_5' }, { seat: 3, card: 'clubs_10' }], winner: 1 },
+        { plays: [{ seat: 1, card: 'spades_10' }, { seat: 2, card: 'spades_K' }, { seat: 3, card: 'spades_2' }, { seat: 0, card: 'spades_3' }], winner: 1 },
+      ]
+      const base = at(plugin, fresh(plugin), {
+        phase: 'play', trump: 'hearts', pitch: { seat: 0, value: 3 }, bids: [3, null, null, null], tricks, scores: [10, 10],
+        trickNo: 5, trick: [], hands: [['diamonds_2'], ['diamonds_3'], ['diamonds_4'], ['diamonds_5']], next: 0,
+      })
+      const end = [0, 1, 2, 3].reduce((st, i) => plugin.applyMove({ action: 'play', cards: [st.hands[i][0]] }, st, turn(i)), base)
+      // High (A) north-south; Low (2, taken by north) north-south; Jack east-west;
+      // Game: east-west 10+1+10+3 = 24 against north-south's 4.
+      expect([end.lastHand.high, end.lastHand.low, end.lastHand.jack, end.lastHand.game]).toEqual([0, 0, 1, 1])
+      expect(end.lastHand.delta).toEqual([-3, 2])
+    })
+
+    test('a side wins at 21 only on a hand it bid and made', () => {
+      const tricks = [{ plays: [{ seat: 0, card: 'hearts_A' }, { seat: 1, card: 'hearts_2' }, { seat: 2, card: 'hearts_10' }, { seat: 3, card: 'clubs_3' }], winner: 0 }]
+      const base = at(plugin, fresh(plugin), {
+        phase: 'play', trump: 'hearts', bids: [null, 2, null, null], tricks, trickNo: 5, trick: [],
+        hands: [['diamonds_2'], ['diamonds_3'], ['diamonds_4'], ['diamonds_5']], next: 0,
+      })
+      const play = (s) => [0, 1, 2, 3].reduce((st, i) => plugin.applyMove({ action: 'play', cards: [st.hands[i][0]] }, st, turn(i)), s)
+      // North-south take High, Low and Game against east's bid of 2 (no jack
+      // of trumps was dealt, so nobody scores Jack): 20 + 3, but no win.
+      const notBidder = play(at(plugin, base, { pitch: { seat: 1, value: 2 }, scores: [20, 0] }))
+      expect(notBidder.lastHand.jack).toBeNull()
+      expect(notBidder.scores[0]).toBe(23)
+      expect(plugin.checkWin(notBidder)).toBeNull()
+      const bidder = play(at(plugin, base, { pitch: { seat: 0, value: 2 }, bids: [2, null, null, null], scores: [20, 0] }))
+      expect(plugin.checkWin(bidder)).toBe(0)
+    })
+  })
+
+  test('four policy seats play Whist, Hearts, Spades, Oh Hell and Pitch through to a result', () => {
+    for (const variant of ['whist', 'hearts', 'spades', 'oh-hell', 'pitch']) {
       const game = createGameForFamily('standard-52', { variant, rngSeed: 5 })
       const ai = createAI('standard-52', variant, { difficulty: 'medium' })
       let result = null
@@ -1771,6 +1901,126 @@ describe('fishing (Koi-Koi, Hana-Awase, Go-Stop)', () => {
         expect(game.applyMove(ai.pickMove(st.slice, st.players.currentIndex)).ok).toBe(true)
       }
       expect(game.getState().slice.finished).not.toBeNull()
+    }
+  })
+})
+
+describe('building (Casino)', () => {
+  const CASINO = {
+    game: 'building', cardsEach: 4, field: 4, partnerships: [[0, 2], [1, 3]], target: 21,
+    scoring: { mostCards: 3, mostSpades: 1, cards: { 'A-spades': 1, 'A-hearts': 1, 'A-diamonds': 1, 'A-clubs': 1, '10-diamonds': 2, '2-spades': 1 } },
+  }
+  const make = (players) => createTableauPluginFor('standard-52')(CASINO, { definition: { players, components: { deck: { type: 'standard-52', jokers: 0 } } } })
+  const plugin = make(['p1', 'p2'])
+  const fresh = (p = plugin) => p.init({}, { request: () => ({ shuffle: a => a, nextInt: () => 42 }) })
+  const table = (patch) => ({ ...fresh(), drawPile: [], builds: [], piles: [[], []], lastCapturer: null, ...patch })
+  const key = (m) => [...m.cards].sort().join(',')
+  const moves = (s, seat, action) => plugin.getLegalMoves(s, turn(seat)).filter(m => !action || m.action === action)
+
+  test('four cards each and four to the table, then four more each until the pack is gone', () => {
+    let s = fresh()
+    expect(s.hands.map(h => h.length)).toEqual([4, 4])
+    expect(s.loose).toHaveLength(4)
+    expect(s.drawPile).toHaveLength(40)
+    // Six deals with two players: play every card and count the redeals.
+    let deals = 1
+    while (s.deals === 1) {
+      const before = s.drawPile.length
+      s = plugin.applyMove(moves(s, s.next)[0], s, turn(s.next))
+      if (s.drawPile.length < before) { deals++; expect(s.loose.length + s.builds.length).toBeGreaterThan(0) }
+    }
+    expect(deals).toBe(6)
+  })
+
+  test('"an 8 can take 8, 6 and 2, and 5 and 3; or 8, 5, 2 and A; but not all six cards"', () => {
+    const s = table({ hands: [['clubs_8'], ['hearts_K']], loose: ['hearts_A', 'clubs_2', 'spades_3', 'hearts_5', 'diamonds_6', 'diamonds_8'], next: 0 })
+    const taken = moves(s, 0, 'capture').map(key)
+    expect(taken).toContain(['clubs_8', 'diamonds_8', 'diamonds_6', 'clubs_2', 'hearts_5', 'spades_3'].sort().join(','))
+    expect(taken).toContain(['clubs_8', 'diamonds_8', 'hearts_5', 'clubs_2', 'hearts_A'].sort().join(','))
+    // Taking only some is allowed: the 8 alone.
+    expect(taken).toContain(['clubs_8', 'diamonds_8'].sort().join(','))
+    expect(Math.max(...moves(s, 0, 'capture').map(m => m.cards.length))).toBe(6)
+  })
+
+  test('a picture card captures one picture card of its rank, and builds nothing', () => {
+    const s = table({ hands: [['clubs_K'], ['hearts_2']], loose: ['hearts_K', 'spades_K', 'hearts_3'], next: 0 })
+    expect(moves(s, 0, 'capture').map(key).sort()).toEqual(['clubs_K,hearts_K', 'clubs_K,spades_K'])
+    expect(moves(s, 0, 'build')).toEqual([])
+  })
+
+  test('a build needs a card held to capture it, and is then taken whole by that value only', () => {
+    const s = table({ hands: [['clubs_4', 'hearts_9', 'spades_7'], ['diamonds_9', 'clubs_K']], loose: ['diamonds_5', 'hearts_2'], next: 0 })
+    const built = moves(s, 0, 'build')
+    expect(built.find(m => m.value === 9 && key(m) === 'clubs_4,diamonds_5')).toBeDefined()
+    // Building 6 (4 on 2) needs a 6 in hand, and there is none.
+    expect(built.find(m => m.value === 6)).toBeUndefined()
+    const after = plugin.applyMove({ action: 'build', cards: ['clubs_4', 'diamonds_5'], value: 9 }, s, turn(0))
+    expect(after.builds).toEqual([{ cards: ['clubs_4', 'diamonds_5'], value: 9, owner: 0 }])
+    // The 5 in the build can no longer be taken alone; the 9 takes the build.
+    const theirs = moves(after, 1, 'capture').map(key)
+    expect(theirs).toContain('clubs_4,diamonds_5,diamonds_9')
+    expect(theirs.some(k => k === 'diamonds_5,diamonds_9')).toBe(false)
+  })
+
+  test('a single build is increased by a card from hand; a multiple build keeps its value', () => {
+    const single = table({ hands: [['hearts_2', 'clubs_9'], ['clubs_K']], loose: [], builds: [{ cards: ['spades_3', 'hearts_4'], value: 7, owner: 1 }], next: 0 })
+    const raised = moves(single, 0, 'build').find(m => m.value === 9)
+    expect(raised).toBeDefined()
+    expect(plugin.applyMove(raised, single, turn(0)).builds).toEqual([{ cards: ['hearts_2', 'spades_3', 'hearts_4'], value: 9, owner: 0 }])
+    const multiple = table({ hands: [['hearts_2', 'clubs_9'], ['clubs_K']], loose: [], builds: [{ cards: ['spades_3', 'hearts_4', 'clubs_7'], value: 7, owner: 1 }], next: 0 })
+    expect(moves(multiple, 0, 'build').find(m => m.value === 9)).toBeUndefined()
+  })
+
+  test('while you own a build you may not trail, nor play away the card that captures it', () => {
+    const s = table({ hands: [['clubs_9', 'hearts_3'], ['clubs_K']], loose: ['spades_K'], builds: [{ cards: ['clubs_4', 'diamonds_5'], value: 9, owner: 0 }], next: 0 })
+    const all = moves(s, 0)
+    expect(all.filter(m => m.action === 'trail')).toEqual([])
+    // The 9 captures the build; the 3 may not trail; nothing leaves the build uncapturable.
+    expect(all.map(key)).toEqual(['clubs_4,clubs_9,diamonds_5'])
+  })
+
+  test('the last capturer takes the table, and a hand scores 11 points between the sides', () => {
+    const s = table({
+      hands: [['hearts_7'], ['clubs_8']], loose: ['diamonds_10', 'spades_2'], next: 0, scores: [0, 0], lastCapturer: 1,
+      piles: [['spades_A', 'spades_3', 'spades_4', 'hearts_A'], ['clubs_A', 'diamonds_A', 'clubs_3']],
+    })
+    let end = plugin.applyMove({ action: 'trail', cards: ['hearts_7'] }, s, turn(0))
+    end = plugin.applyMove({ action: 'trail', cards: ['clubs_8'] }, end, turn(1))
+    // Seat 1 took last: 10♦, 2♠, 7♥ and 8♣ join its pile, which makes 7 cards
+    // to 4 and 2 spades to 3. Seat 0: aces 2 and most spades 1; seat 1: aces 2,
+    // Big Casino 2, Little Casino 1 and most cards 3.
+    expect(end.lastHand.points).toEqual([3, 8])
+    expect(end.lastHand.points[0] + end.lastHand.points[1]).toBe(11)
+  })
+
+  test('the first to 21 wins; a tie at the top plays another deal', () => {
+    const last = (scores) => plugin.applyMove({ action: 'trail', cards: ['hearts_7'] }, table({
+      hands: [['hearts_7'], []], loose: [], scores, lastCapturer: 0, next: 0,
+      piles: [['spades_A', 'spades_2', 'diamonds_10', 'hearts_A', 'clubs_A', 'diamonds_A'], ['clubs_3']],
+    }), turn(0))
+    expect(plugin.checkWin(last([15, 25]))).toBe(0)
+    const tied = last([10, 21])
+    expect(tied.lastHand.points).toEqual([11, 0])
+    expect(plugin.checkWin(tied)).toBeNull()
+    expect(tied.hands[0]).toHaveLength(4)
+  })
+
+  test('four players play as partners opposite; three each for themselves', () => {
+    expect(fresh(make(['a', 'b', 'c', 'd'])).scores).toHaveLength(2)
+    expect(fresh(make(['a', 'b', 'c'])).scores).toHaveLength(3)
+  })
+
+  test('policy seats play Casino through to a result, two to four players', () => {
+    for (const players of [2, 3, 4]) {
+      const game = createGameForFamily('standard-52', { variant: 'casino', rngSeed: 3, settings: { players } })
+      const p = make(Array.from({ length: players }, (_, i) => `p${i}`))
+      let result = null
+      for (let ply = 0; ply < 5000 && (result?.winner === undefined || result?.winner === null); ply++) {
+        const st = game.getState()
+        result = game.applyMove(p.policy(st.slice, st.players.currentIndex, game.getLegalMoves()))
+        expect(result.ok).toBe(true)
+      }
+      expect(typeof result.winner).toBe('number')
     }
   })
 })

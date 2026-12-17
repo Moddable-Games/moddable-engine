@@ -27,3 +27,18 @@ describe('the play page opens an RPG character sheet or reference in play.js', (
     expect(opensRpgTool(search)).toBe(false)
   })
 })
+
+// `mausritter` is a hex map generator and an RPG. The rules site links its
+// character sheet and reference as ?game=mausritter&variant=..., and those
+// opened the hexcrawl map once the generator was registered.
+describe('an RPG tool asked for by name wins over a hex map of the same name', () => {
+  it.each(['?game=mausritter&variant=character-sheet', '?game=mausritter&variant=reference', '?embed=1&game=mausritter&variant=reference'])('%s opens the RPG tool', (search) => {
+    expect(opensRpgTool(search)).toBe(true)
+    expect(opensHexMap(search)).toBe(false)
+  })
+
+  it('and ?game=mausritter alone is the map', () => {
+    expect(opensHexMap('?game=mausritter')).toBe(true)
+    expect(opensRpgTool('?game=mausritter')).toBe(false)
+  })
+})

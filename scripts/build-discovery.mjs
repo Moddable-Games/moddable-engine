@@ -266,6 +266,9 @@ const mcpJson = readJSON('.well-known/mcp.json')
 mcpJson.description = `Universal board game engine with piece sets (${stats.pieces}), board layouts (${stats.boards}), tile galleries (${stats.tiles}), and puzzles across ${stats.puzzleFamilies} game families (${stats.puzzles.toLocaleString()}). AI tools available via MCP.`
 outputs.push({ path: '.well-known/mcp.json', content: JSON.stringify(mcpJson, null, 2) + '\n' })
 
+// The map generators are the registry's, so a new one is counted without an edit here.
+const mapGenerators = [...getRegisteredGames()].sort()
+
 // 4. llms.txt
 const llmsTxt = `# Moddable Engine
 
@@ -296,6 +299,7 @@ Interactive tools (puzzle generation, board rendering, piece lookup) are availab
 - **Piece sets** — ${stats.pieces} SVG piece collections across chess, shogi, xiangqi, Go, draughts, backgammon, and more
 - **Board layouts** — ${stats.boards} rendered SVG diagrams spanning ${stats.boardFamilies} game families and all supported topologies
 - **Tile sets** — ${stats.tiles} hex tile galleries for strategy map games
+- **Generators** — ${mapGenerators.length} seeded hex map generators (${mapGenerators.join(', ')}) and RPG character and oracle tools, at https://engine.moddable.games/generate/
 - **Puzzles** — ${stats.puzzles.toLocaleString()} puzzles (${stats.puzzleStandard.toLocaleString()} standard chess + ${stats.puzzleVariant} across ${stats.puzzleFamilies} families) with positions, solutions, per-record licences and AI-measured difficulty
 
 ## Architecture
@@ -323,6 +327,7 @@ const staticPages = [
   { path: '/boards/', priority: '0.9' },
   { path: '/pieces/', priority: '0.8' },
   { path: '/tiles/', priority: '0.8' },
+  { path: '/generate/', priority: '0.8' },
   { path: '/docs/', priority: '0.8' },
   { path: '/api/', priority: '0.8' },
   { path: '/llms.txt', priority: '0.5' },
@@ -406,6 +411,11 @@ outputs.push({
 // copies of the same list is how they drift, so the source is copied verbatim.
 outputs.push({ path: 'api/tiles/index.json', content: tileIndexJson })
 
+// 6c. api/pieces/index.json — the published copy of the piece gallery, the
+// same way. It was a hand copy, and stood 19 sets behind the gallery for four
+// months before anyone looked.
+outputs.push({ path: 'api/pieces/index.json', content: fs.readFileSync(resolve('pieces/gallery-index.json'), 'utf-8') })
+
 // 7. Patch HTML stat values
 const frontmatterOnlyCount = stats.playableVariants - 1
 const frontmatterPct = Math.floor((frontmatterOnlyCount / stats.playableVariants) * 100)
@@ -421,7 +431,22 @@ const pluginNames = fs.readdirSync(resolve('packages/plugins'), { withFileTypes:
   .sort()
 const pluginProse = pluginNames.map(n => (n === 'landlords-game' ? "the Landlord's Game" : n)).join(', ').replace(/, ([^,]+)$/, ' and $1')
 
+// The README's status, between its readme-status markers: what plays, on what,
+// with what, counted from the same data as the site's pages.
+const readmeStatus = [
+  `- **${stats.playableVariants} playable variants in ${stats.playableFamilies} families**: ${Object.entries(stats.familyCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([f, n]) => `${f} (${n})`).join(', ')}`,
+  `- **${pluginNames.length} plugins**: ${pluginNames.join(', ')}. A family with no plugin of its own names a host in its rulebook (\`engine.plugin\`)`,
+  `- **${TOPOLOGY_TYPES.length} topologies**: ${[...TOPOLOGY_TYPES].sort().join(', ')}`,
+  `- **${stats.pieces} piece and card sets**, ${stats.tiles} tile sets, ${stats.boards} board diagrams, ${stats.puzzles.toLocaleString()} puzzles`,
+  `- **${mapGenerators.length} hex map generators**: ${mapGenerators.join(', ')}; and a character generator and reference tables for every RPG in the rules`,
+  `- **${stats.testsPassing.toLocaleString()} tests passing** across the fast and slow tiers, plus Playwright end-to-end specs`,
+].join('\n')
+
 const htmlPatches = [
+  {
+    file: 'README.md',
+    replacements: [[/(<!-- readme-status:start -->)[\s\S]*?(<!-- readme-status:end -->)/, `$1\n${readmeStatus}\n$2`]],
+  },
   {
     file: 'docs/sdk.html',
     replacements: [[/(<!-- sdk-table:start -->)[\s\S]*?(<!-- sdk-table:end -->)/, `$1\n${sdkTable}\n  $2`]],

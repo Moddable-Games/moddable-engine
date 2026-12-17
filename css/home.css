@@ -251,10 +251,28 @@ a { color: inherit; text-decoration: none; }
 .section-sub--spaced { margin-top: 2rem; }
 .text-link { color: var(--cosmic-glow); transition: color 0.15s; }
 .text-link:hover { color: var(--cosmic-pale); }
+/* Fixed column counts per width, so the Open Source card (the grid's last
+   item) can fill what the last row leaves: the rest of the row when cards are
+   missing from it, a whole row of its own when the row above is full. Its
+   place among the children says which, for any number of cards. */
 .feature-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(2, 1fr);
   gap: 24px;
+}
+.feature-grid > .source-callout:nth-child(2n + 1) { grid-column: 1 / -1; }
+@media (min-width: 1000px) {
+  .feature-grid { grid-template-columns: repeat(3, 1fr); }
+  .feature-grid > .source-callout:nth-child(n) { grid-column: auto; }
+  .feature-grid > .source-callout:nth-child(3n + 1) { grid-column: 1 / -1; }
+  .feature-grid > .source-callout:nth-child(3n + 2) { grid-column: span 2; }
+}
+@media (min-width: 1180px) {
+  .feature-grid { grid-template-columns: repeat(4, 1fr); }
+  .feature-grid > .source-callout:nth-child(n) { grid-column: auto; }
+  .feature-grid > .source-callout:nth-child(4n + 1) { grid-column: 1 / -1; }
+  .feature-grid > .source-callout:nth-child(4n + 2) { grid-column: span 3; }
+  .feature-grid > .source-callout:nth-child(4n + 3) { grid-column: span 2; }
 }
 .feature-card {
   position: relative;
@@ -306,13 +324,15 @@ a { color: inherit; text-decoration: none; }
 }
 
 .source-callout {
-  display: block;
-  margin-top: 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
-  padding: 28px 36px;
+  padding: 28px;
   transition: border-color 0.2s, box-shadow 0.2s;
+  container-type: inline-size;
 }
 .source-callout:hover {
   border-color: var(--border-glow);
@@ -329,6 +349,11 @@ a { color: inherit; text-decoration: none; }
   flex-shrink: 0;
 }
 .source-text { flex: 1; }
+/* One card wide, it stacks like the cards beside it. */
+@container (max-width: 420px) {
+  .source-callout-inner { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .source-arrow { display: none; }
+}
 .source-title {
   font-family: var(--font-display);
   font-weight: 600;

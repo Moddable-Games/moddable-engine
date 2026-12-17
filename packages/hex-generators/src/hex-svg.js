@@ -23,6 +23,35 @@ var ANNOTATION_STYLES = {
     friendly: { stroke: '#c9a84c', strokeWidth: 3 }
 };
 
+function escapeXml(text) {
+    return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// Text broken into lines of about `width` characters, at spaces.
+function wrap(text, width) {
+    var words = String(text).split(/\s+/);
+    var lines = [];
+    var line = '';
+    for (var i = 0; i < words.length; i++) {
+        var next = line ? line + ' ' + words[i] : words[i];
+        if (next.length > width && line) {
+            lines.push(line);
+            line = words[i];
+        } else {
+            line = next;
+        }
+    }
+    if (line) lines.push(line);
+    return lines;
+}
+
+// How tall a caption is, and its lines, for a drawing `w` wide.
+function captionLines(annotations, w) {
+    if (!annotations || !annotations.caption) return [];
+    return wrap(annotations.caption, Math.max(20, Math.floor(w / 5)));
+}
+var CAPTION_LINE = 11;
+
 function merge(defaults, overrides) {
     var result = {};
     for (var k in defaults) result[k] = defaults[k];
@@ -87,7 +116,7 @@ function renderHexes(hexes, opts) {
         svg += ' data-q="' + hex.q + '" data-r="' + hex.r + '"';
         if (hex.type) svg += ' data-type="' + hex.type + '"';
         if (hex.id) svg += ' data-id="' + hex.id + '"';
-        if (hex.tileName) svg += ' data-name="' + hex.tileName.replace(/"/g, '&quot;') + '"';
+        if (hex.tileName) svg += ' data-name="' + escapeXml(hex.tileName) + '"';
         svg += ' class="hex-cell"';
         svg += '/>\n';
 
@@ -167,6 +196,24 @@ function renderAnnotations(hexes, annotations, opts) {
         }
     }
 
+    // A few words on a hex (a landmark's name), up to three short lines.
+    if (annotations.labels) {
+        var fs = opts.hexSize * 0.2;
+        for (var k = 0; k < annotations.labels.length; k++) {
+            var lab = annotations.labels[k];
+            if (!lab.text) continue;
+            var lpos = hexCenter(lab, opts);
+            var lines = wrap(lab.text, 12).slice(0, 3);
+            var top = lpos.y + opts.hexSize * 0.45 - (lines.length - 1) * fs * 1.1;
+            for (var ln = 0; ln < lines.length; ln++) {
+                svg += '<text x="' + lpos.x.toFixed(2) + '" y="' + (top + ln * fs * 1.1).toFixed(2) + '" ';
+                svg += 'text-anchor="middle" font-size="' + fs.toFixed(1) + '" fill="#fff" ';
+                svg += 'stroke="rgba(0,0,0,0.55)" stroke-width="' + (fs * 0.18).toFixed(2) + '" paint-order="stroke" ';
+                svg += 'pointer-events="none" font-family="sans-serif">' + escapeXml(lines[ln]) + '</text>\n';
+            }
+        }
+    }
+
     if (annotations.tokens) {
         for (var t = 0; t < annotations.tokens.length; t++) {
             var tok = annotations.tokens[t];
@@ -202,6 +249,19 @@ function renderAnnotations(hexes, annotations, opts) {
     }
 
     svg += '</g>\n';
+
+    var caption = captionLines(annotations, computeViewBox(hexes, opts).w);
+    if (caption.length) {
+        var cvb = computeViewBox(hexes, opts);
+        var legendGap = (annotations.legend && annotations.legend.length > 0) ? 25 : 0;
+        var cy = cvb.y + cvb.h + legendGap;
+        svg += '<g class="caption">\n';
+        for (var c = 0; c < caption.length; c++) {
+            svg += '<text x="' + (cvb.x + cvb.w / 2).toFixed(2) + '" y="' + (cy + (c + 1) * CAPTION_LINE - 2).toFixed(2) + '" ';
+            svg += 'text-anchor="middle" font-size="8.5" fill="#aaa" font-family="sans-serif">' + escapeXml(caption[c]) + '</text>\n';
+        }
+        svg += '</g>\n';
+    }
 
     if (annotations.legend && annotations.legend.length > 0) {
         var vb = computeViewBox(hexes, opts);
@@ -259,7 +319,7 @@ function toAnnotatedSVG(hexes, annotations, options) {
     var opts = merge(DEFAULTS, options);
     var legendExtra = (annotations && annotations.legend && annotations.legend.length > 0) ? 25 : 0;
     var vb = computeViewBox(hexes, opts);
-    vb.h += legendExtra;
+    vb.h += legendExtra + captionLines(annotations, vb.w).length * CAPTION_LINE + (annotations && annotations.caption ? 4 : 0);
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" ';
     svg += 'viewBox="' + vb.x.toFixed(2) + ' ' + vb.y.toFixed(2) + ' ' + vb.w.toFixed(2) + ' ' + vb.h.toFixed(2) + '" ';
     svg += 'width="' + Math.round(vb.w) + '" height="' + Math.round(vb.h) + '">\n';

@@ -70,32 +70,28 @@ const GAME_NAMES = FAMILIES.length
 
 const allFiles = PACKAGES.flatMap(pkg => srcFiles(pkg))
 
+// A deck definition naming the deck it defines is not game knowledge leaking
+// into core: that is its whole purpose, the way a font file names its
+// typeface. Decks are components a game composes, not games the engine knows.
+// So in a deck file, the line that registers the deck's key and the line that
+// gives its label are passed, and nothing else in the file is. (These were
+// once allowlist entries, one per deck; every new pack added two.)
+const DECK_FILE = /^packages\/component-deck\/src\/decks\/[^/]+\.js$/
+const DECK_SELF_NAME = /^\s*(registerDeck\(|label:)/
+
 // Each entry is `file|matched-name`, with the reason it is allowed.
-//
-// The component-deck entries are not game knowledge leaking into core: a deck
-// definition's whole purpose is to name the deck it defines, the same way a
-// font file names its typeface. They are components a game composes, not a
-// game the engine knows about.
 const ALLOWLIST = new Set([
   'packages/play/src/embed.js|chess',                       // default family for a bare embed URL
   'packages/schema/src/validate.js|chess',                  // example text inside an error message
-  'packages/component-deck/src/decks/bavarian-32.js|bavarian-32',
-  'packages/component-deck/src/decks/bavarian-32.js|bavarian 32',
-  'packages/component-deck/src/decks/dominoes-28.js|double-six dominoes',
-  'packages/component-deck/src/decks/mahjong-136.js|mahjong',
-  'packages/component-deck/src/decks/standard-52.js|standard-52',
-  'packages/component-deck/src/decks/standard-52.js|standard 52',
-  'packages/component-deck/src/decks/standard-dice.js|standard-dice',
-  'packages/component-deck/src/decks/standard-dice.js|standard dice',
-  'packages/component-deck/src/standard-52.js|standard-52',
+  'packages/component-deck/src/standard-52.js|standard-52', // the deck's legacy schema type
   'packages/render/src/render-tableau.js|standard-dice',    // deck-type fallback, engine#140
 ])
 
-// Shrink-only. The remaining entries are component identities and one
-// deck-type fallback; the tableau prose sniff left with the dead board-
+// Shrink-only. The remaining entries are two mentions of chess, the standard
+// deck's legacy schema type and one deck-type fallback; the tableau prose sniff left with the dead board-
 // inference path in engine#140. Deleting one is progress; adding one is a
 // regression.
-const ALLOWLIST_CEILING = 13
+const ALLOWLIST_CEILING = 4
 
 describe('no game knowledge in non-plugin packages', () => {
   // A guard that scans nothing passes. Without the corpus this test would
@@ -123,6 +119,7 @@ describe('no game knowledge in non-plugin packages', () => {
 
         const match = line.match(GAME_NAMES)
         if (!match) continue
+        if (DECK_FILE.test(rel) && DECK_SELF_NAME.test(line)) continue
 
         const key = `${rel}|${match[0].toLowerCase()}`
         if (ALLOWLIST.has(key)) continue

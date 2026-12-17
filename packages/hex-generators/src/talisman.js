@@ -155,6 +155,7 @@ doom:      { name: 'Hand of Doom', desc: 'all players roll fate' }
 
 registerGame('talisman', {
 label: 'Talisman',
+description: 'Fantasy adventure board, 3 to 5 rings.',
 orientation: 'pointy',
 sizes: [
     { value: 4, label: '4 Rings (Standard)' },
