@@ -19,9 +19,23 @@ export function listGames() {
       orientation: config.orientation || 'pointy',
       styles: config.styles || ['classic'],
       sizes: config.sizes || null,
-      playerCounts: config.playerCounts ? config.playerCounts(config.defaultSize) : null,
+      layouts: config.layouts || null,
+      defaultLayout: config.defaultLayout || null,
+      playerCounts: config.playerCounts ? config.playerCounts(config.defaultSize, config.defaultLayout) : null,
+      // The credit a game's licence asks to be shown with its maps.
+      attribution: config.attribution || null,
+      needsPrepare: typeof config.load === 'function',
     }
   })
+}
+
+// Some generators roll on tables fetched from elsewhere. Await this once before
+// generating: it loads what the game needs, and resolves at once for a game
+// that needs nothing. `opts` may name `rulesBase` or pass a `fetch`.
+export async function prepare(game, opts = {}) {
+  const config = getGameConfig(game)
+  if (!config) throw new Error(`Unknown hex game: ${game}`)
+  if (config.load && !(config.isLoaded && config.isLoaded())) await config.load(opts)
 }
 
 export function generate(game, opts = {}) {
@@ -29,12 +43,23 @@ export function generate(game, opts = {}) {
   if (!config) throw new Error(`Unknown hex game: ${game}`)
   const size = opts.size || config.defaultSize || 5
   const players = opts.players || config.defaultPlayers || 2
+  // A generator that rolls on fetched tables would otherwise return a blank
+  // placeholder map, which looks like a result and is not one.
+  if (config.isLoaded && !config.isLoaded()) {
+    const why = config.loadError && config.loadError()
+    throw new Error(why
+      ? `The ${game} tables could not be loaded (${why})`
+      : `The ${game} tables are not loaded: await prepare('${game}') first`)
+  }
   const seed = opts.seed || String(Math.floor(Math.random() * 9999999999))
-  const rng = createSeededRng(seed)
-  const result = config.generate(size, players, seed, rng)
+  // The fourth argument is the layout (twilight, colony). Generators seed
+  // themselves from `seed`.
+  const layout = opts.layout || config.defaultLayout || null
+  const result = config.generate(size, players, seed, layout)
   const hexes = result.hexes || result
   const annotations = result.annotations || null
-  return { hexes, annotations, seed, game, size, players }
+  const hook = result.hook || null
+  return { hexes, annotations, hook, seed, game, size, players, layout }
 }
 
 export function renderSvg(game, opts = {}) {

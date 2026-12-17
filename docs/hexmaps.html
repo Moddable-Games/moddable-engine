@@ -7,7 +7,7 @@
 <meta name="description" content="Hex map SDK, embed protocol, and game reference for the Moddable Engine.">
 <meta property="og:title" content="Hex Maps — Moddable Engine">
 <meta property="og:description" content="6 game generators with deterministic seeded output, SVG rendering, and a headless SDK.">
-<meta property="og:image" content="https://engine.moddable.games/og/docs.png?v=1.0.58">
+<meta property="og:image" content="https://engine.moddable.games/og/docs.png?v=1.0.59">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://engine.moddable.games/docs/hexmaps.html">
@@ -16,11 +16,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Hex Maps — Moddable Engine">
 <meta name="twitter:description" content="6 game generators with deterministic seeded output, SVG rendering, and a headless SDK.">
-<meta name="twitter:image" content="https://engine.moddable.games/og/docs.png?v=1.0.58">
+<meta name="twitter:image" content="https://engine.moddable.games/og/docs.png?v=1.0.59">
 <meta name="theme-color" content="#0a0d2a">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-<link rel="stylesheet" href="../css/home.css?v=1.0.58">
-<link rel="stylesheet" href="../css/docs.css?v=1.0.58">
+<link rel="stylesheet" href="../css/home.css?v=1.0.59">
+<link rel="stylesheet" href="../css/docs.css?v=1.0.59">
 </head>
 <body>
 <header class="site-header">
@@ -181,6 +181,7 @@ iframe.contentWindow.postMessage({ type: 'hexmap:editHex', q: 0, r: 1 }, '*')</c
 
   <pre><code>import {
   listGames,
+  prepare,
   generate,
   renderSvg,
   getHexInfo,
@@ -197,12 +198,20 @@ iframe.contentWindow.postMessage({ type: 'hexmap:editHex', q: 0, r: 1 }, '*')</c
   <p>Returns all registered games with metadata.</p>
   <pre><code>const games = listGames()
 // [{ key: 'nukes', label: 'nukes', defaultSize: 5, defaultPlayers: 4,
-//    orientation: 'pointy', styles: ['artistic','classic','kenney'] }]</code></pre>
+//    orientation: 'pointy', styles: ['artistic','classic','kenney'],
+//    layouts: null, defaultLayout: null, attribution: null, needsPrepare: false }]</code></pre>
+  <p><code>attribution</code> is the credit a game's licence asks to be shown with its maps. <code>layouts</code> lists the boards a game can lay out (Twilight's player counts and Hyper Imperium, Colony's Seafarers scenarios).</p>
+
+  <h3>prepare(game, opts?)</h3>
+  <p>Some generators roll on tables fetched from the rules site (Mausritter, marked <code>needsPrepare</code>). Await <code>prepare()</code> once before generating; for any other game it resolves at once. <code>opts</code> may name a <code>rulesBase</code> or pass a <code>fetch</code>. Until the tables have loaded, <code>generate()</code> throws rather than return an unrolled map.</p>
+  <pre><code>await prepare('mausritter')
+const { hexes, hook, annotations } = generate('mausritter', { seed: 'meadow' })</code></pre>
 
   <h3>generate(game, opts?)</h3>
-  <p>Generate a map. Same seed always produces the same result.</p>
+  <p>Generate a map. Same seed always produces the same result. <code>opts.layout</code> picks one of the game's <code>layouts</code>.</p>
   <pre><code>const result = generate('nukes', { size: 4, players: 4, seed: 'abc123' })
-// { hexes: [{q, r, type, ...}], annotations: [...], seed, game, size, players }</code></pre>
+// { hexes: [{q, r, type, ...}], annotations, hook, seed, game, size, players, layout }</code></pre>
+  <p><code>hook</code> is the generator's adventure hook on its own (Mausritter's first session), or <code>null</code>.</p>
 
   <h3>renderSvg(game, opts?)</h3>
   <p>Generate and render as SVG in one call. No DOM required.</p>
@@ -324,9 +333,9 @@ const data = await res.json()
     </div>
     <div class="footer-bottom">
       <span>&copy; 2012&ndash;2026 Moddable Games. MIT License.</span>
-      <span class="footer-version">v1.0.58</span>
+      <span class="footer-version">v1.0.59</span>
     </div>
   </div>
-</footer><script src="../js/site-nav.js?v=1.0.58"></script>
+</footer><script src="../js/site-nav.js?v=1.0.59"></script>
 </body>
 </html>
