@@ -3349,7 +3349,7 @@
     "topology": "tableau",
     "svg": "svgs/tarot-78--konigrufen.svg",
     "rulesUrl": "tarot-78/games/konigrufen/index.html",
-    "playable": false
+    "playable": true
   },
   {
     "family": "xiangqi",
