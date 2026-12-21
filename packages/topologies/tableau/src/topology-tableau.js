@@ -117,8 +117,13 @@ function buildCells(config) {
     for (let f = 0; f < (foundations || 4); f++) {
       cells.push({ key: `foundation-${f}`, cellType: 'foundation', index: f })
     }
-    cells.push({ key: 'draw', cellType: 'draw' })
-    cells.push({ key: 'waste', cellType: 'discard' })
+    // A stock and a waste pile unless declared absent (`stock: false`,
+    // `waste: false`), and `reserve` free cells.
+    if (config.stock !== false) cells.push({ key: 'draw', cellType: 'draw' })
+    if (config.waste !== false) cells.push({ key: 'waste', cellType: 'discard' })
+    for (let r = 0; r < (Number(config.reserve) || 0); r++) {
+      cells.push({ key: `reserve-${r}`, cellType: 'reserve', index: r })
+    }
   } else if (layout === 'wall') {
     for (let p = 0; p < players; p++) {
       cells.push({ key: `hand-${p}`, cellType: 'hand', player: p })

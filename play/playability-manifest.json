@@ -3306,6 +3306,18 @@
     "creatable": true
   },
   {
+    "family": "tarot-78",
+    "familyLabel": "Tarot 78-Card Games",
+    "variant": "konigrufen",
+    "key": "konigrufen",
+    "label": "Königrufen",
+    "group": "Other",
+    "playable": true,
+    "path": "content/games/konigrufen/standard.md",
+    "shape": "calling",
+    "creatable": true
+  },
+  {
     "family": "xiangqi",
     "familyLabel": "Xiangqi",
     "variant": "banqi",

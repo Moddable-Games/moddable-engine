@@ -5,20 +5,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tarot 78-Card Games — Moddable Engine</title>
-<meta name="description" content="Tarot 78-Card Games: 1 playable variant from one engine. Trick-taking games for the 78-card tarot pack.">
+<meta name="description" content="Tarot 78-Card Games: 2 playable variants from one engine. Trick-taking games for the 78-card tarot pack.">
 <meta property="og:title" content="Tarot 78-Card Games — Moddable Engine">
-<meta property="og:description" content="Tarot 78-Card Games: 1 playable variant from one engine. Trick-taking games for the 78-card tarot pack.">
-<meta property="og:image" content="https://engine.moddable.games/og/homepage.png?v=1.0.59">
+<meta property="og:description" content="Tarot 78-Card Games: 2 playable variants from one engine. Trick-taking games for the 78-card tarot pack.">
+<meta property="og:image" content="https://engine.moddable.games/og/homepage.png?v=1.0.60">
 <meta property="og:url" content="https://engine.moddable.games/families/tarot-78/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Moddable Engine">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Tarot 78-Card Games — Moddable Engine">
-<meta name="twitter:description" content="Tarot 78-Card Games: 1 playable variant from one engine. Trick-taking games for the 78-card tarot pack.">
-<meta name="twitter:image" content="https://engine.moddable.games/og/homepage.png?v=1.0.59">
+<meta name="twitter:description" content="Tarot 78-Card Games: 2 playable variants from one engine. Trick-taking games for the 78-card tarot pack.">
+<meta name="twitter:image" content="https://engine.moddable.games/og/homepage.png?v=1.0.60">
 <meta name="theme-color" content="#0a0d2a">
 <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
-<link rel="stylesheet" href="../../css/families.css?v=1.0.59">
+<link rel="stylesheet" href="../../css/families.css?v=1.0.60">
 </head>
 <body>
 
@@ -50,7 +50,7 @@
     <p class="hero-lede">Trick-taking games for the 78-card tarot pack. The 78-card tarot pack supports 2 games: French Tarot and Königrufen. Both are trick-taking games in which a fifth suit of trumps outranks the four ordinary suits and card points decide the hand.</p>
     <div class="hero-meta">
       <div class="hero-meta-item">
-        <span class="hero-meta-value" data-stat="variants">1</span>
+        <span class="hero-meta-value" data-stat="variants">2</span>
         <span class="hero-meta-label">Variants</span>
       </div>
       <div class="hero-meta-item">
@@ -108,10 +108,48 @@
       <p class="board-caption">French Tarot</p>
     </div>
   </div>
+
+  <div class="showcase-pair">
+    <div class="showcase-code">
+      <h3>Königrufen <a href="https://rules.moddable.games/tarot-78/games/konigrufen/" class="rules-link" target="_blank" rel="noopener">Rules</a></h3>
+      <p class="showcase-desc">Austrian Tarock with a 54-card pack. An auction over fourteen contracts; in the commonest, the declarer calls a King and its holder becomes a secret partner. The six-card talon is shown in two halves of three, and the declarer takes one. Bonuses such as Pagat ultimo (winning the last trick with the lowest trump) are scored separately from the game.</p>
+      <pre><code>engine:
+  topology:
+    type: tableau
+    layout: radial
+  players: [player1, player2, player3, player4]
+  plugins:
+    tarot-78:
+      game: calling
+      packet: 6
+      talon: 6
+      excuseHigh: true
+      rankOrder:
+        red: [K, Q, C, J, A, 2, 3, 4]
+        black: [K, Q, C, J, 10, 9, 8, 7]
+      cardPoints:
+        trull: 5
+        K: 5
+        Q: 4
+        C: 3
+        J: 2
+        other: 1
+      trull: [excuse, trumps_21, trumps_1]
+      target: 36
+      contracts:
+        - name: Rufer
+          value: 1
+  # …</code></pre>
+    </div>
+    <div class="showcase-board">
+      <iframe src="../../play/?embed=1&amp;family=tarot-78&amp;variant=konigrufen" loading="lazy" title="Königrufen"></iframe>
+      <p class="board-caption">Königrufen</p>
+    </div>
+  </div>
 </section>
 
 <section class="family-cta">
-  <h2>Play All <span data-stat="variants">1</span> Variant</h2>
+  <h2>Play All <span data-stat="variants">2</span> Variants</h2>
   <p>Every Tarot 78-Card Games variant is playable against the AI or another player.</p>
   <div class="cta-actions">
     <a href="../../play/?family=tarot-78" class="btn btn--primary">Play Tarot 78-Card Games</a>
@@ -153,12 +191,12 @@
     </div>
     <div class="footer-bottom">
       <span>&copy; 2012&ndash;2026 Moddable Games. MIT License.</span>
-      <span class="footer-version">v1.0.59</span>
+      <span class="footer-version">v1.0.60</span>
     </div>
   </div>
 </footer>
 
-<script src="../../js/families.js?v=1.0.59"></script>
-<script src="../../js/site-nav.js?v=1.0.59"></script>
+<script src="../../js/families.js?v=1.0.60"></script>
+<script src="../../js/site-nav.js?v=1.0.60"></script>
 </body>
 </html>

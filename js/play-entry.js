@@ -49,7 +49,7 @@ function startGamePlay() {
   root.id = 'game-play-root'
   root.className = 'game-play'
   document.querySelector('.boards-app').before(root)
-  import('./game-play.js?v=1.0.59').then(m => m.initGamePlay(root)).catch(e => {
+  import('./game-play.js?v=1.0.60').then(m => m.initGamePlay(root)).catch(e => {
     console.error('[game-play] load failed:', e)
     root.textContent = 'Failed to load: ' + e.message
   })
@@ -70,7 +70,7 @@ if (typeof document === 'undefined') {
   markGenerateActive()
   // Which RPG tool is open, for the stylesheet (css/boards.css).
   if (isRpgTool) document.body.classList.add('rpg-tool', `rpg-tool--${params.get('variant')}`)
-  import('./play.js?v=1.0.59')
+  import('./play.js?v=1.0.60')
 } else if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', startGamePlay)
 } else {

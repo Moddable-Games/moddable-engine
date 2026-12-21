@@ -27,7 +27,11 @@ export function renderTableauLayout(config) {
   const one = createDeck(deckType, createOpts)
   const cards = copies === 1 ? one : Array.from({ length: copies }, (_, k) => one.map(c => ({ ...c, id: `${c.id}#${k + 1}` }))).flat()
   const shuffled = shuffle(cards, seed)
-  const dealResult = deal(shuffled, activeDealSpec)
+  // A tableau layout deals into the columns its topology declares.
+  const cascade = layout === 'tableau' && Array.isArray(config.cascade) ? config.cascade : null
+  const dealResult = cascade
+    ? deal(shuffled, { ...activeDealSpec, layout: 'tableau', tableau: { columns: config.columns || cascade.length, cascade, faceUp: config.faceUp } })
+    : deal(shuffled, activeDealSpec)
 
   if (deckConfig.roll) {
     for (let i = 0; i < dealResult.hands.length; i++) {
@@ -69,7 +73,9 @@ function renderRadial(dealResult, deckConfig, players, seed, config, images) {
   const handHalfW = handWidth / 2
   const handHalfH = cardH / 2
   const separationNeeded = handWidth + 20
-  const minRingFromSeparation = separationNeeded / (2 * Math.sin(Math.PI / players))
+  // Hands round a ring need room between neighbours. One seat has none, and
+  // sin(PI) is 1.2e-16 in floating point, not 0: the ring ran to 1e17.
+  const minRingFromSeparation = players > 1 ? separationNeeded / (2 * Math.sin(Math.PI / players)) : 0
   const communityWidth = (dealResult.community?.length || 0) * (cardW + 4)
   const hasDrawPile = dealResult.drawPile && dealResult.drawPile.length > 0
   const drawPileWidth = hasDrawPile ? cardW + 8 : 0
@@ -149,52 +155,71 @@ function renderRadial(dealResult, deckConfig, players, seed, config, images) {
 
 function renderTableauSolitaire(dealResult, deckConfig, seed, config, images) {
   const cardW = 44, cardH = 64, colGap = 6, cascadeStep = 18, pad = 20
+  const step = cardW + colGap
   const numCols = dealResult.tableau.length
   const maxCascade = Math.max(...dealResult.tableau.map(col => col.length))
-  const tableauW = numCols * (cardW + colGap) - colGap
+  // The top row holds what the topology declares: a stock (unless `stock:
+  // false`), a waste pile (unless `waste: false`), `reserve` free cells, and
+  // the foundations. Each game has its own: FreeCell has no stock but four
+  // cells, Spider a stock with no waste and eight foundations.
+  const hasStock = config.stock !== false
+  const hasWaste = config.waste !== false
+  const reserve = Math.max(0, Number(config.reserve) || 0)
+  const foundations = Math.max(0, Number(config.foundations) || 4)
+  const leftSlots = (hasStock ? 1 : 0) + (hasWaste ? 1 : 0) + reserve
+  const topRowW = (leftSlots + foundations) * step - colGap + (leftSlots && foundations ? colGap * 2 : 0)
+  const tableauW = numCols * step - colGap
   const tableauH = cardH + (maxCascade - 1) * cascadeStep
   const foundationY = pad
   const tableauY = foundationY + cardH + 20
-  const totalW = tableauW + pad * 2
+  const totalW = Math.max(tableauW, topRowW) + pad * 2
   const totalH = tableauY + tableauH + pad + 20
   const outerPad = 20
   const w = totalW + outerPad * 2
   const h = totalH + outerPad * 2
+  const topY = outerPad + foundationY
 
   const els = []
   els.push({ tag: 'rect', attrs: { x: 0, y: 0, width: w, height: h, fill: '#1b5e3a', rx: 16 } })
   els.push({ tag: 'rect', attrs: { x: outerPad, y: outerPad, width: totalW, height: totalH, fill: '#2d7a4f', rx: 12, stroke: '#1a4a2e', 'stroke-width': 2 } })
 
+  const emptySlot = (x, text, fontSize, dash) => [
+    { tag: 'rect', attrs: { x, y: topY, width: cardW, height: cardH, fill: 'rgba(0,0,0,0.01)', stroke: 'rgba(255,255,255,0.3)', 'stroke-width': 1.5, rx: 3, 'stroke-dasharray': dash } },
+    { tag: 'text', attrs: { x: x + cardW / 2, y: topY + cardH / 2 + 4, 'text-anchor': 'middle', 'font-size': fontSize, fill: 'rgba(255,255,255,0.2)' }, text },
+  ]
+
   const suitSymbols = ['♠', '♥', '♣', '♦']
   const suitNames = ['Spades', 'Hearts', 'Clubs', 'Diamonds']
-  const foundationX = totalW - 4 * (cardW + colGap) - pad + colGap
-
-  for (let f = 0; f < 4; f++) {
-    const fx = outerPad + foundationX + f * (cardW + colGap)
-    const children = [
-      { tag: 'rect', attrs: { x: fx, y: outerPad + foundationY, width: cardW, height: cardH, fill: 'rgba(0,0,0,0.01)', stroke: 'rgba(255,255,255,0.3)', 'stroke-width': 1.5, rx: 3, 'stroke-dasharray': '4 2' } },
-      { tag: 'text', attrs: { x: fx + cardW / 2, y: outerPad + foundationY + cardH / 2 + 5, 'text-anchor': 'middle', 'font-size': 14, fill: 'rgba(255,255,255,0.2)' }, text: suitSymbols[f] },
-    ]
-    els.push({ tag: 'g', attrs: { 'data-zone': `Foundation — ${suitNames[f]} (build A→K)` }, children })
+  const foundationLeft = outerPad + totalW - pad - (foundations * step - colGap)
+  for (let f = 0; f < foundations; f++) {
+    const fx = foundationLeft + f * step
+    // Four foundations are one per suit; any other number are numbered.
+    const zone = foundations === 4 ? `Foundation — ${suitNames[f]} (build A→K)` : `Foundation ${f + 1} of ${foundations}`
+    els.push({ tag: 'g', attrs: { 'data-zone': zone }, children: emptySlot(fx, suitSymbols[f % 4], 14, '4 2') })
   }
 
-  const drawCount = dealResult.drawPile.length
-  const drawX = outerPad + pad
+  let slotX = outerPad + pad
   const backPath = getCardBackPath(deckConfig, images)
-  const drawChildren = []
-  if (backPath) {
-    drawChildren.push({ tag: 'image', attrs: { href: backPath, x: drawX, y: outerPad + foundationY, width: cardW, height: cardH, preserveAspectRatio: 'xMidYMid meet' } })
-  } else {
-    drawChildren.push({ tag: 'rect', attrs: { x: drawX, y: outerPad + foundationY, width: cardW, height: cardH, fill: '#2a3a6a', rx: 3, stroke: '#1a2a4a', 'stroke-width': 1 } })
+  if (hasStock) {
+    const drawCount = dealResult.drawPile.length
+    const drawChildren = []
+    if (backPath) {
+      drawChildren.push({ tag: 'image', attrs: { href: backPath, x: slotX, y: topY, width: cardW, height: cardH, preserveAspectRatio: 'xMidYMid meet' } })
+    } else {
+      drawChildren.push({ tag: 'rect', attrs: { x: slotX, y: topY, width: cardW, height: cardH, fill: '#2a3a6a', rx: 3, stroke: '#1a2a4a', 'stroke-width': 1 } })
+    }
+    drawChildren.push({ tag: 'text', attrs: { x: slotX + cardW / 2, y: topY + cardH / 2 + 4, 'text-anchor': 'middle', 'font-size': 11, fill: 'rgba(255,255,255,0.85)', 'font-weight': 'bold' }, text: String(drawCount) })
+    els.push({ tag: 'g', attrs: { 'data-zone': `Stock — ${drawCount} cards (face down)` }, children: drawChildren })
+    slotX += step
   }
-  drawChildren.push({ tag: 'text', attrs: { x: drawX + cardW / 2, y: outerPad + foundationY + cardH / 2 + 4, 'text-anchor': 'middle', 'font-size': 11, fill: 'rgba(255,255,255,0.85)', 'font-weight': 'bold' }, text: String(drawCount) })
-  els.push({ tag: 'g', attrs: { 'data-zone': `Stock — ${drawCount} cards (face down)` }, children: drawChildren })
-
-  const wasteX = drawX + cardW + colGap
-  els.push({ tag: 'g', attrs: { 'data-zone': 'Waste — draw cards here (empty at start)' }, children: [
-    { tag: 'rect', attrs: { x: wasteX, y: outerPad + foundationY, width: cardW, height: cardH, fill: 'rgba(0,0,0,0.01)', stroke: 'rgba(255,255,255,0.2)', 'stroke-width': 1, rx: 3, 'stroke-dasharray': '3 2' } },
-    { tag: 'text', attrs: { x: wasteX + cardW / 2, y: outerPad + foundationY + cardH / 2 + 4, 'text-anchor': 'middle', 'font-size': 9, fill: 'rgba(255,255,255,0.2)' }, text: 'waste' },
-  ] })
+  if (hasWaste) {
+    els.push({ tag: 'g', attrs: { 'data-zone': 'Waste — draw cards here (empty at start)' }, children: emptySlot(slotX, 'waste', 9, '3 2') })
+    slotX += step
+  }
+  for (let r = 0; r < reserve; r++) {
+    els.push({ tag: 'g', attrs: { 'data-zone': `Free cell ${r + 1} of ${reserve} (empty at start)` }, children: emptySlot(slotX, 'cell', 9, '3 2') })
+    slotX += step
+  }
 
   for (let col = 0; col < numCols; col++) {
     const colCards = dealResult.tableau[col]

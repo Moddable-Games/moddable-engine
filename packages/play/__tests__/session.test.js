@@ -138,10 +138,11 @@ describe('a seat sees what it may see, of the state and of the moves', () => {
     expect(seatView(black, 0).log).toEqual([{ ply: 1, seat: 0, move: { coord: 40 } }])
   })
 
-  it('a seat is offered the point a hidden stone fills, and trying it is turned down', () => {
+  it('a seat is offered the point a hidden stone fills, and the referee turns the try down, told to that seat only', () => {
     const black = play(phantom(), { coord: 40 }, 0).snapshot
     expect(seatView(black, 1).legalMoves).toContainEqual({ coord: 40 })
-    expect(play(black, { coord: 40 }, 1)).toMatchObject({ ok: false, code: 'ILLEGAL', reason: 'Illegal move' })
+    // A refused try is play, not an error (engine#244): its own code.
+    expect(play(black, { coord: 40 }, 1)).toMatchObject({ ok: false, code: 'REFUSED', announced: false })
     expect(play(black, { coord: 41 }, 1).ok).toBe(true)
   })
 

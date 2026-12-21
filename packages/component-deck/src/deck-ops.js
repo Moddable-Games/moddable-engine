@@ -66,7 +66,8 @@ export function deal(cards, dealSpec) {
 }
 
 function dealTableau(cards, tableau) {
-  const { columns, cascade } = tableau
+  // `faceUp: 'all'` deals every card face up; otherwise only each column's last.
+  const { columns, cascade, faceUp = 'top' } = tableau
   const result = {
     tableau: Array.from({ length: columns }, () => []),
     foundations: [],
@@ -82,7 +83,7 @@ function dealTableau(cards, tableau) {
         const card = cards[idx++]
         result.tableau[col].push({
           ...card,
-          faceUp: row === count - 1,
+          faceUp: faceUp === 'all' || row === count - 1,
         })
       }
     }
