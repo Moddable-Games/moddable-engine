@@ -225,10 +225,26 @@ export function createPlayerSystem(config) {
     return nextIndex(state).currentIndex
   }
 
+  // The seats due to play after the one recorded, each once, in the order
+  // they will play: a plugin settling what a move did to everyone still to
+  // move walks this, not the seat numbers (engine#246).
+  function seatsAfter(state) {
+    const seats = []
+    let s = state
+    for (let i = 0; i < players.length * 4 && seats.length < players.length - 1; i++) {
+      const next = nextIndex(s)
+      s = { ...s, ...next }
+      if (next.currentIndex === state.currentIndex) continue
+      if (!seats.includes(next.currentIndex)) seats.push(next.currentIndex)
+    }
+    return seats
+  }
+
   return {
     sliceName,
     initState,
     peekNext,
+    seatsAfter,
     current,
     getCurrentIndex,
     advance,
