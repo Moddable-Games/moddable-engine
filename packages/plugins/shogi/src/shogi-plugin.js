@@ -743,91 +743,8 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
 
     getLegalMoves(slice, full) {
       const playerIndex = full.__players.currentIndex
-      const allMoves = []
-
-      for (const i of playableCells(slice.board)) {
-        const piece = slice.board[i]
-        if (!piece || piece.owner !== playerIndex) continue
-        const pieceMoves = generatePieceMoves(slice.board, i, piece, playerIndex)
-
-        for (const m of pieceMoves) {
-          const [fromRow, fromCol] = rowCol(m.from)
-          const [toRow, toCol] = rowCol(m.to)
-          const canPromote = isInPromotionZone(toRow, toCol, playerIndex) || isInPromotionZone(fromRow, fromCol, playerIndex)
-          const choices = getPromotionChoices(piece.type)
-
-          if (canPromote && choices.length) {
-            // One move per target a piece may become. Mortal Shogi's pawn
-            // "promotes to Knight, Lance, Silver General, or Gold General", and
-            // offering only the first would quietly make three of those
-            // unreachable. A single-target promotion keeps `promote: true` so
-            // nothing that reads existing moves has to change.
-            if (choices.length === 1) allMoves.push({ ...m, promote: true })
-            else for (const target of choices) allMoves.push({ ...m, promote: target })
-            const advVec = advancementFor(playerIndex)
-            const isVertical = advVec[0] !== 0
-            const lastRank = isVertical ? (advVec[0] === -1 ? 0 : config.rows - 1) : (advVec[1] === -1 ? 0 : config.cols - 1)
-            const secondRank = isVertical ? (advVec[0] === -1 ? 1 : config.rows - 2) : (advVec[1] === -1 ? 1 : config.cols - 2)
-            const coordVal = isVertical ? toRow : toCol
-            const mustPromote = (piece.type === 'pawn' || piece.type === 'lance') && coordVal === lastRank
-            const mustPromoteKnight = piece.type === 'knight' &&
-              (advVec[0] === -1 || advVec[1] === -1 ? coordVal <= secondRank : coordVal >= secondRank)
-            if (!mustPromote && !mustPromoteKnight) {
-              allMoves.push(m)
-            }
-          } else {
-            allMoves.push(m)
-          }
-        }
-      }
-
-      if (config.drops !== false) {
-        const drops = generateDropMoves(slice.board, slice.hands[playerIndex], playerIndex)
-        allMoves.push(...drops)
-      }
-
-      const generated = config.moveFilter
-        ? config.moveFilter(allMoves, slice, { currentPlayer: playerIndex, config })
-        : allMoves
-
-      // With no royal piece there is no check to legalise against, so the
-      // generated list is already the legal list. Nor is there where the game
-      // is won by taking the royal rather than by mate - Sankaku Shogi "is won
-      // by capturing the opponent Emperor" - and leaving it en prise is a
-      // legal, losing move (`noCheck`).
-      if (isRoyalless() || config.noCheck) return generated
-
-      return generated.filter(m => {
-        const testBoard = cloneBoard(slice.board)
-        if (m.action === 'drop') {
-          testBoard[m.to] = { type: m.type, owner: playerIndex }
-        } else {
-          const mover = testBoard[m.from]
-          testBoard[m.from] = null
-          // The piece an area move takes on the way is gone in the position
-          // this is judging. Leaving it standing would test a board applyMove
-          // never produces: a Lion's second capture would not count towards
-          // getting out of check, and a piece it removed would still seem to
-          // give it.
-          if (m.via !== undefined && m.via !== m.to) testBoard[m.via] = null
-          testBoard[m.to] = mover
-          if (m.promote) {
-            const target = typeof m.promote === 'string' ? m.promote : getPromotedType(mover.type)
-            if (target) testBoard[m.to] = { ...testBoard[m.to], type: target }
-          }
-        }
-        if (isInCheck(testBoard, playerIndex)) return false
-        if (config.dropCheckmateLimit && config.playerCount <= 2 && m.action === 'drop' && m.type === 'pawn') {
-          const opponent = 1 - playerIndex
-          if (isInCheck(testBoard, opponent)) {
-            const testSlice = { ...slice, board: testBoard }
-            const oppFull = { __players: { currentIndex: opponent } }
-            const oppMoves = plugin.getLegalMoves(testSlice, oppFull)
-            if (oppMoves.length === 0) return false
-          }
-        }
-        return true
-      })
+      const { generated, tested } = generateMoves(slice, playerIndex)
+      return tested ? generated.filter(m => isLegalMove(slice, m, playerIndex)) : generated
     },
 
     checkWin(slice, full) {
@@ -903,14 +820,111 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
       const repeated = config.repetition ? repetitionOutcome(slice) : null
       if (config.noCheck) return repeated
 
-      if (isInCheck(slice.board, opponent)) {
-        const oppFull = { __players: { currentIndex: opponent } }
-        const oppMoves = this.getLegalMoves(slice, oppFull)
-        if (oppMoves.length === 0) return playerIndex
-      }
+      // "A player with no legal move loses", in check or not: Shogi has no
+      // stalemate, and Dobutsu's Lion can be boxed in without being attacked
+      // (engine#244). Checking only a side in check left that game hanging.
+      if (!hasLegalMove(slice, opponent)) return playerIndex
 
       return repeated
     },
+  }
+
+  // Every move `playerIndex` could make before any is tested for leaving its
+  // royal piece attacked, and whether those must be tested at all.
+  function generateMoves(slice, playerIndex) {
+    const allMoves = []
+
+    for (const i of playableCells(slice.board)) {
+      const piece = slice.board[i]
+      if (!piece || piece.owner !== playerIndex) continue
+      const pieceMoves = generatePieceMoves(slice.board, i, piece, playerIndex)
+
+      for (const m of pieceMoves) {
+        const [fromRow, fromCol] = rowCol(m.from)
+        const [toRow, toCol] = rowCol(m.to)
+        const canPromote = isInPromotionZone(toRow, toCol, playerIndex) || isInPromotionZone(fromRow, fromCol, playerIndex)
+        const choices = getPromotionChoices(piece.type)
+
+        if (canPromote && choices.length) {
+          // One move per target a piece may become. Mortal Shogi's pawn
+          // "promotes to Knight, Lance, Silver General, or Gold General", and
+          // offering only the first would quietly make three of those
+          // unreachable. A single-target promotion keeps `promote: true` so
+          // nothing that reads existing moves has to change.
+          if (choices.length === 1) allMoves.push({ ...m, promote: true })
+          else for (const target of choices) allMoves.push({ ...m, promote: target })
+          const advVec = advancementFor(playerIndex)
+          const isVertical = advVec[0] !== 0
+          const lastRank = isVertical ? (advVec[0] === -1 ? 0 : config.rows - 1) : (advVec[1] === -1 ? 0 : config.cols - 1)
+          const secondRank = isVertical ? (advVec[0] === -1 ? 1 : config.rows - 2) : (advVec[1] === -1 ? 1 : config.cols - 2)
+          const coordVal = isVertical ? toRow : toCol
+          const mustPromote = (piece.type === 'pawn' || piece.type === 'lance') && coordVal === lastRank
+          const mustPromoteKnight = piece.type === 'knight' &&
+            (advVec[0] === -1 || advVec[1] === -1 ? coordVal <= secondRank : coordVal >= secondRank)
+          if (!mustPromote && !mustPromoteKnight) {
+            allMoves.push(m)
+          }
+        } else {
+          allMoves.push(m)
+        }
+      }
+    }
+
+    if (config.drops !== false) {
+      const drops = generateDropMoves(slice.board, slice.hands[playerIndex], playerIndex)
+      allMoves.push(...drops)
+    }
+
+    const generated = config.moveFilter
+      ? config.moveFilter(allMoves, slice, { currentPlayer: playerIndex, config })
+      : allMoves
+
+    // With no royal piece there is no check to legalise against, so the
+    // generated list is already the legal list. Nor is there where the game
+    // is won by taking the royal rather than by mate - Sankaku Shogi "is won
+    // by capturing the opponent Emperor" - and leaving it en prise is a
+    // legal, losing move (`noCheck`).
+    return { generated, tested: !(isRoyalless() || config.noCheck) }
+  }
+
+  // Whether a move leaves `playerIndex`'s royal piece safe (and, where the
+  // variant says so, is not a pawn drop that mates).
+  function isLegalMove(slice, m, playerIndex) {
+    const testBoard = cloneBoard(slice.board)
+    if (m.action === 'drop') {
+      testBoard[m.to] = { type: m.type, owner: playerIndex }
+    } else {
+      const mover = testBoard[m.from]
+      testBoard[m.from] = null
+      // The piece an area move takes on the way is gone in the position
+      // this is judging. Leaving it standing would test a board applyMove
+      // never produces: a Lion's second capture would not count towards
+      // getting out of check, and a piece it removed would still seem to
+      // give it.
+      if (m.via !== undefined && m.via !== m.to) testBoard[m.via] = null
+      testBoard[m.to] = mover
+      if (m.promote) {
+        const target = typeof m.promote === 'string' ? m.promote : getPromotedType(mover.type)
+        if (target) testBoard[m.to] = { ...testBoard[m.to], type: target }
+      }
+    }
+    if (isInCheck(testBoard, playerIndex)) return false
+    if (config.dropCheckmateLimit && config.playerCount <= 2 && m.action === 'drop' && m.type === 'pawn') {
+      const opponent = 1 - playerIndex
+      if (isInCheck(testBoard, opponent)) {
+        const testSlice = { ...slice, board: testBoard }
+        const oppFull = { __players: { currentIndex: opponent } }
+        const oppMoves = plugin.getLegalMoves(testSlice, oppFull)
+        if (oppMoves.length === 0) return false
+      }
+    }
+    return true
+  }
+
+  // Whether `playerIndex` has a legal move: the first one found will do.
+  function hasLegalMove(slice, playerIndex) {
+    const { generated, tested } = generateMoves(slice, playerIndex)
+    return tested ? generated.some(m => isLegalMove(slice, m, playerIndex)) : generated.length > 0
   }
 
   function buildDefaultBoard() {

@@ -165,6 +165,19 @@ function withSettings(meta, family, settings) {
   return { ...meta, engine: applySettings(meta.engine, family, settings) }
 }
 
+// The whole state with the turn set to the seat that made the last move: the
+// side the pipeline asks `checkWin` from.
+// `loadedAt` is the history entry that was current when a position was loaded
+// over the game; while it still is, the history says nothing about this one.
+export function asMover(game, turn, loadedAt = null) {
+  const full = game.store.getAll()
+  const entry = game.history?.getCurrent?.() || null
+  const fromHistory = entry && entry !== loadedAt ? entry.stateBefore?.__players?.currentIndex : undefined
+  const mover = Number.isInteger(turn) ? turn : fromHistory
+  if (!Number.isInteger(mover) || !full.__players) return full
+  return { ...full, __players: { ...full.__players, currentIndex: mover } }
+}
+
 export function createGameForFamily(family, opts = {}) {
   const { variant, definition: userDefinition, rngSeed, settings } = opts
 
@@ -200,6 +213,8 @@ export function createGameForFamily(family, opts = {}) {
   // game that looks fine until someone tries to save it.
   const familyPlugin = findFamilyPlugin(game.registry.getPlugins(), family)
   const sliceKey = familyPlugin?.sliceName || family
+  // See `asMover`: a loaded position has no last mover the history knows.
+  let loadedAt = null
 
   return {
     getLegalMoves() {
@@ -210,11 +225,17 @@ export function createGameForFamily(family, opts = {}) {
       return game.execute(move)
     },
 
-    checkWin() {
+    // Asked the way the move pipeline asks it: from the side of the seat that
+    // made the last move, before the turn passed on. Asked from the next
+    // seat's side, "has the opponent a move?" is asked of the seat that just
+    // moved, and Dobutsu's 3x4 board often leaves that seat none (engine#244).
+    // `turn` names the mover where the history cannot (a game restored from a
+    // session snapshot); with neither, the current seat's side, as before.
+    checkWin(turn) {
       const slice = game.getState(sliceKey)
       const plugin = familyPlugin
       if (plugin && plugin.checkWin) {
-        return plugin.checkWin(slice, game.store.getAll())
+        return plugin.checkWin(slice, asMover(game, turn, loadedAt))
       }
       return null
     },
@@ -229,6 +250,7 @@ export function createGameForFamily(family, opts = {}) {
     },
 
     loadState(state) {
+      loadedAt = game.history?.getCurrent?.() || null
       if (state.slice) {
         game.store.set(sliceKey, state.slice, sliceKey)
       }

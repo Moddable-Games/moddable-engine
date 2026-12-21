@@ -129,6 +129,10 @@ function moves(game, seat) {
   return seat === current
 }
 
+// Whether this game offers tries a referee may turn down: it says what a seat
+// may try in place of its legal moves (Phantom Go, Kriegspiel, Dark Chess).
+const tries = ({ plugin }) => !!(plugin && typeof plugin.legalMovesForSeat === 'function')
+
 // What `seat` is offered to play. A plugin whose legal moves would give away
 // what the seat cannot see (Phantom Go: the points an opponent's hidden stone
 // fills) says what the seat may try instead, and the referee answers each try.
@@ -142,8 +146,11 @@ function offered(built, seat) {
   return game.getLegalMoves()
 }
 
-function statusOf(game, winner = null) {
-  const outcome = game.checkWin()
+// `turn` is the seat whose move the position follows (`snapshot.turn`): the
+// side `checkWin` is asked from, as the move pipeline asked it. A game rebuilt
+// from a snapshot has no history to say.
+function statusOf(game, winner = null, turn = undefined) {
+  const outcome = game.checkWin(turn)
   if (winner !== null && winner !== undefined) return { over: true, result: winner }
   if (outcome !== null && outcome !== undefined && outcome !== 'active') {
     return { over: outcome !== 'scoring', result: outcome }
@@ -234,7 +241,7 @@ export function applyMove(family, variant, snapshot, move, { seat, definition } 
   }
   const built = restore(snapshot, definition)
   const { game, plugin } = built
-  if (statusOf(game).over) return { ok: false, code: 'GAME_OVER', reason: 'The game is over' }
+  if (statusOf(game, null, snapshot.turn).over) return { ok: false, code: 'GAME_OVER', reason: 'The game is over' }
   if (!moves(game, seat)) return { ok: false, code: 'NOT_YOUR_TURN', reason: `Seat ${seat} is not to move` }
 
   const key = canonical(move)
@@ -243,12 +250,22 @@ export function applyMove(family, variant, snapshot, move, { seat, definition } 
   // Offered but not legal: a try that the referee turns down, as in Phantom
   // Go, where a player learns a point is taken by trying to play on it. The
   // game does not change, and the same seat tries again.
+  //
+  // `REFUSED` rather than `ILLEGAL`: in these games a refused try is play, not
+  // a fault, and a room says "the referee says no: try another move". Only
+  // the seat that tried is told (`announced: false`); no game here yet has
+  // its referee announce a refusal to the table.
   const legalMoves = game.getLegalMoves()
   const legal = plugin && typeof plugin.matchMove === 'function'
     ? plugin.matchMove(tried, legalMoves)
     : legalMoves.find(m => canonical(m) === key)
-  if (!legal) return { ok: false, code: 'ILLEGAL', reason: 'Illegal move' }
+  if (!legal) {
+    return tries(built)
+      ? { ok: false, code: 'REFUSED', reason: 'The referee says no: try another move', announced: false }
+      : { ok: false, code: 'ILLEGAL', reason: 'Illegal move' }
+  }
 
+  const turn = seatToMove(game)
   const prev = game.getState().slice
   const result = game.applyMove(legal)
   if (result && result.ok === false) return { ok: false, code: 'ILLEGAL', reason: 'Illegal move' }
@@ -257,8 +274,8 @@ export function applyMove(family, variant, snapshot, move, { seat, definition } 
   const told = toldOf(built, legal, seat, prev, next)
   if (told) entry.told = told
   const log = shownSince(built, snapshot.log, prev, next)
-  const after = capture({ ...snapshot, log: [...log, entry] }, built)
-  return { ok: true, snapshot: after, status: { ...statusOf(game, result?.winner ?? null), toMove: seatToMove(game) } }
+  const after = capture({ ...snapshot, log: [...log, entry], turn }, built)
+  return { ok: true, snapshot: after, status: { ...statusOf(game, result?.winner ?? null, turn), toMove: seatToMove(game) } }
 }
 
 // The moves a seat may know about, in order. Its own in full; another seat's as
@@ -284,7 +301,7 @@ export function seatView(snapshot, seat, { definition } = {}) {
   const { game } = built
   const seats = game.raw.definition.players.names.length
   if (seat < 0 || seat >= seats) throw new SessionError('NO_SUCH_SEAT', `This game has ${seats} seats`)
-  const status = statusOf(game)
+  const status = statusOf(game, null, snapshot.turn)
   return {
     schema: SNAPSHOT_SCHEMA,
     scope: 'seat',

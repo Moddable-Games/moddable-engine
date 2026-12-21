@@ -3,6 +3,10 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-21
+- Shogi: a player with no legal move loses whether in check or not, as every shogi page in the corpus says. Dobutsu could box a Lion in without attacking it, and the game then hung with the side to move offered nothing
+- `checkWin` is asked from the side of the seat that just moved wherever it is asked, as the move pipeline and the AI already asked it. Asked afterwards from the next seat's side, a session or the play page could call a game won a move early, or miss the end of one. Morris, which assumed the other side, now tests the seat to move next for stalemate
+- Sessions: a try the referee turns down (Phantom Go, Kriegspiel, Dark Chess) answers `REFUSED`, with `announced: false`, instead of `ILLEGAL`, so a room can say "try another move" rather than report a fault
+- Fog of War offers each seat its real legal moves. A seat there sees every square it can move to, so it makes no tries, but it was offered Kriegspiel-style ones and one in six was turned down
 - Patience diagrams are drawn as patience: Klondike, FreeCell and Spider deal into the columns their topology declares, with the top row each one has (Klondike's stock and waste, FreeCell's four free cells with every card face up, Spider's stock and eight foundations). They had been drawn as a card table with one draw pile, and Spider's single seat made its drawing 10^17 units wide
 - A tableau topology declares `stock`, `waste`, `reserve` and `faceUp`; its cells follow
 

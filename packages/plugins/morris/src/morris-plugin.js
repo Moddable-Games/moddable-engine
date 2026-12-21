@@ -290,9 +290,17 @@ export function createMorrisPlugin(variantConfig = {}, context = {}) {
 
     // Or stalemated: no legal move loses. A full shax board is not a
     // stalemate - the forfeit rule frees a point and play continues.
-    if (movesFor(slice, player).length === 0) {
+    //
+    // `player` has just moved: checkWin is asked before the turn passes, as
+    // the pipeline and the search both ask it. The side stalemated is the one
+    // to move next. Testing `player` here asked whether the mover could move
+    // again, so the pipeline never saw a stalemate (only a caller asking after
+    // the turn had passed did) and could call a player beaten for having
+    // boxed in its own men (engine#244).
+    const toMove = 1 - player
+    if (movesFor(slice, toMove).length === 0) {
       if (config.fullBoardRemovesLast && slice.lastPlaced && boardIsFull(slice)) return null
-      return 1 - player
+      return player
     }
     return null
   }

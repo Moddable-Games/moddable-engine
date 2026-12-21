@@ -1,6 +1,6 @@
 import { interactionModelFor, availableActions, modelForMoves, disambiguatingKey } from './interaction.js'
 import { findFamilyPlugin } from './find-plugin.js'
-import { getFamilies } from './play.js'
+import { getFamilies, asMover } from './play.js'
 
 export function createGameController(game, opts = {}) {
   const players = opts.players || {}
@@ -428,7 +428,7 @@ export function createGameController(game, opts = {}) {
     const moves = trueLegalMoves()
 
     if (plugin && plugin.checkWin) {
-      const outcome = plugin.checkWin(game.getState(plugin.sliceName), game.store.getAll())
+      const outcome = plugin.checkWin(game.getState(plugin.sliceName), asMover(game))
       if (outcome !== null && outcome !== undefined) {
         gameOver = true
         if (onGameEnd) onGameEnd(outcome)

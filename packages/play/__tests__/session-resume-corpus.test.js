@@ -49,15 +49,16 @@ function playBoth(family, variant, leaks) {
     }
     if (view.status.over) break
     // The seat plays from what it is offered, as a client would. A game that
-    // offers tries (Phantom Go) offers some the referee turns down, so the
-    // seat tries again; the reference then plays the move the session logged.
+    // offers tries (Phantom Go) offers some the referee turns down (REFUSED),
+    // so the seat tries again; the reference then plays the move the session
+    // logged. Any other refusal of an offered move is a fault, and reported.
     const offered = view.legalMoves
     if (!offered.length) return `${family}/${variant} ply ${ply}: seat ${seat} is to move and offered nothing`
     let result = null
     for (let k = 0; k < offered.length; k++) {
       const move = offered[(ply * 7 + 3 + k) % offered.length]
       result = applyMove(family, variant, JSON.parse(JSON.stringify(snapshot)), move, { seat })
-      if (result.ok || result.code !== 'ILLEGAL') break
+      if (result.ok || result.code !== 'REFUSED') break
     }
     if (!result.ok) return `${family}/${variant} ply ${ply}: ${result.code} ${result.reason}`
     reference.applyMove(result.snapshot.log[result.snapshot.log.length - 1].move)

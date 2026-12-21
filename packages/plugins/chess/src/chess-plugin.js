@@ -13,7 +13,7 @@ export const CONFIG_KEYS = new Set([
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
   'castlingFree', 'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'flip', 'kingLeap', 'mateRequires', 'initialSteps', 'loseWithout', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
   'faceoff', 'freeze', 'goal', 'matchEnds', 'promotionZone', 'randomSetup', 'rookType', 'rows', 'royalType', 'setup', 'transfer',
-  'stalemateMeaning', 'teams', 'terrain', 'torpedo', 'turnEffects', 'turnLogic', 'visibility', 'winCondition',
+  'seesItsMoves', 'stalemateMeaning', 'teams', 'terrain', 'torpedo', 'turnEffects', 'turnLogic', 'visibility', 'winCondition',
 ])
 
 
@@ -3773,8 +3773,21 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // same board with a stand-in opponent on every hidden square: a Pawn may
   // try a capture wherever it cannot see.
   function legalMovesForSeat(slice, seat, full) {
-    const view = projectForSeat(slice, seat)
     const players = { ...(full?.__players || {}), currentIndex: seat }
+    // `seesItsMoves`: a variant whose seat sees every square it can move to
+    // (Fog of War: "you see all squares your pieces can legally move to") has
+    // no tries. Its legal list names nothing the seat cannot see, and offering
+    // tries from its own board offered moves the master board refuses: a Pawn
+    // stepping onto a square a hidden piece fills (engine#244).
+    if (config.seesItsMoves) {
+      const own = new Map()
+      for (const m of getLegalMoves(slice, { ...(full || {}), __players: players, chess: slice })) {
+        const tried = triedAs(m)
+        own.set(JSON.stringify(tried), tried)
+      }
+      return [...own.values()]
+    }
+    const view = projectForSeat(slice, seat)
     const seen = new Map()
     const offer = m => {
       const tried = triedAs(m)
