@@ -8,9 +8,9 @@
       "engine-generated": 0
     },
     "license": "Per record: each record carries its own `license`, and `licenses` gives the basis for each source",
-    "count": 1831,
+    "count": 1829,
     "standard": 1116,
-    "variants": 715,
+    "variants": 713,
     "deduped": "2026-08-09",
     "removedDuplicates": 193,
     "polgarAdded": 200,
@@ -21,7 +21,7 @@
     },
     "schemaVersion": 2,
     "normalised": "2026-09-28",
-    "rejected": 386,
+    "rejected": 388,
     "quarantined": "2026-08-18",
     "lastGeneratedMerge": "2026-09-24",
     "licenses": {
@@ -42,7 +42,7 @@
         "basis": "taken from Laszlo Polgar, Chess: 5334 Problems, Combinations and Games (1994). No licence for this use is recorded; treat as not cleared"
       }
     },
-    "reverified": "2026-12-04",
+    "reverified": "2026-12-21",
     "aiRated": {
       "levels": [
         "beginner",
@@ -72687,206 +72687,6 @@
       "difficulty": "unsolved"
     },
     {
-      "id": "morris_shax_best_1",
-      "family": "morris",
-      "variant": "shax",
-      "variantSlug": "shax",
-      "state": {
-        "slice": {
-          "board": {
-            "n1": 0,
-            "n2": 0,
-            "n3": 1,
-            "n4": 0,
-            "n5": 1,
-            "n6": 1,
-            "n7": 1,
-            "n8": 0,
-            "n9": 0,
-            "n10": 1,
-            "n11": 0,
-            "n12": 0,
-            "n13": 1,
-            "n14": 1,
-            "n15": null,
-            "n16": 0,
-            "n17": 1,
-            "n18": 1,
-            "n19": 1,
-            "n20": 0,
-            "n21": 1,
-            "n22": 0,
-            "n23": 0,
-            "n24": 0
-          },
-          "placed": [
-            12,
-            12
-          ],
-          "removed": [
-            0,
-            0
-          ],
-          "_nodes": [
-            "n1",
-            "n2",
-            "n3",
-            "n4",
-            "n5",
-            "n6",
-            "n7",
-            "n8",
-            "n9",
-            "n10",
-            "n11",
-            "n12",
-            "n13",
-            "n14",
-            "n15",
-            "n16",
-            "n17",
-            "n18",
-            "n19",
-            "n20",
-            "n21",
-            "n22",
-            "n23",
-            "n24"
-          ],
-          "_mills": [
-            [
-              "n1",
-              "n5",
-              "n2"
-            ],
-            [
-              "n2",
-              "n6",
-              "n3"
-            ],
-            [
-              "n3",
-              "n7",
-              "n4"
-            ],
-            [
-              "n4",
-              "n8",
-              "n1"
-            ],
-            [
-              "n9",
-              "n13",
-              "n10"
-            ],
-            [
-              "n10",
-              "n14",
-              "n11"
-            ],
-            [
-              "n11",
-              "n15",
-              "n12"
-            ],
-            [
-              "n12",
-              "n16",
-              "n9"
-            ],
-            [
-              "n17",
-              "n21",
-              "n18"
-            ],
-            [
-              "n18",
-              "n22",
-              "n19"
-            ],
-            [
-              "n19",
-              "n23",
-              "n20"
-            ],
-            [
-              "n20",
-              "n24",
-              "n17"
-            ],
-            [
-              "n5",
-              "n13",
-              "n21"
-            ],
-            [
-              "n6",
-              "n14",
-              "n22"
-            ],
-            [
-              "n7",
-              "n15",
-              "n23"
-            ],
-            [
-              "n8",
-              "n16",
-              "n24"
-            ]
-          ],
-          "lastMill": null,
-          "lastPlaced": null
-        },
-        "players": {
-          "currentIndex": 0,
-          "passCount": 0,
-          "turnActions": 0,
-          "eliminated": [],
-          "controlledBy": {},
-          "interleavedIndex": null,
-          "lastNormalIndex": 1,
-          "orderStep": 0
-        }
-      },
-      "position": "n1:w,n2:w,n3:b,n4:w,n5:b,n6:b,n7:b,n8:w,n9:w,n10:b,n11:w,n12:w,n13:b,n14:b,n16:w,n17:b,n18:b,n19:b,n20:w,n21:b,n22:w,n23:w,n24:w",
-      "turn": "white",
-      "moverIndex": 0,
-      "moverName": "white",
-      "shape": "best",
-      "solution": [
-        "{\"action\":\"move\",\"from\":\"n23\",\"to\":\"n15\"}"
-      ],
-      "depth": 1,
-      "distractors": 2,
-      "rating": 850,
-      "themes": [
-        "mill"
-      ],
-      "puzzleType": "Shax: form a mill",
-      "source": "engine-generated",
-      "generator": "scripts/generate-puzzles.mjs",
-      "notation": "move",
-      "value": 1,
-      "license": "proprietary",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium"
-          ],
-          "nodes": 61
-        },
-        "mcts": {
-          "solves": [],
-          "nodes": null
-        },
-        "disagree": true
-      },
-      "difficulty": "beginner"
-    },
-    {
       "id": "morris_shax_best_2",
       "family": "morris",
       "variant": "shax",
@@ -73085,210 +72885,6 @@
           "nodes": 5000
         },
         "disagree": true
-      },
-      "difficulty": "beginner"
-    },
-    {
-      "id": "morris_shax_best_3",
-      "family": "morris",
-      "variant": "shax",
-      "variantSlug": "shax",
-      "state": {
-        "slice": {
-          "board": {
-            "n1": 0,
-            "n2": 0,
-            "n3": 1,
-            "n4": 1,
-            "n5": 1,
-            "n6": 1,
-            "n7": 1,
-            "n8": 1,
-            "n9": 0,
-            "n10": 1,
-            "n11": 1,
-            "n12": 0,
-            "n13": 0,
-            "n14": null,
-            "n15": 0,
-            "n16": 0,
-            "n17": 1,
-            "n18": 0,
-            "n19": 1,
-            "n20": 0,
-            "n21": 1,
-            "n22": 0,
-            "n23": 0,
-            "n24": 0
-          },
-          "placed": [
-            12,
-            12
-          ],
-          "removed": [
-            0,
-            0
-          ],
-          "_nodes": [
-            "n1",
-            "n2",
-            "n3",
-            "n4",
-            "n5",
-            "n6",
-            "n7",
-            "n8",
-            "n9",
-            "n10",
-            "n11",
-            "n12",
-            "n13",
-            "n14",
-            "n15",
-            "n16",
-            "n17",
-            "n18",
-            "n19",
-            "n20",
-            "n21",
-            "n22",
-            "n23",
-            "n24"
-          ],
-          "_mills": [
-            [
-              "n1",
-              "n5",
-              "n2"
-            ],
-            [
-              "n2",
-              "n6",
-              "n3"
-            ],
-            [
-              "n3",
-              "n7",
-              "n4"
-            ],
-            [
-              "n4",
-              "n8",
-              "n1"
-            ],
-            [
-              "n9",
-              "n13",
-              "n10"
-            ],
-            [
-              "n10",
-              "n14",
-              "n11"
-            ],
-            [
-              "n11",
-              "n15",
-              "n12"
-            ],
-            [
-              "n12",
-              "n16",
-              "n9"
-            ],
-            [
-              "n17",
-              "n21",
-              "n18"
-            ],
-            [
-              "n18",
-              "n22",
-              "n19"
-            ],
-            [
-              "n19",
-              "n23",
-              "n20"
-            ],
-            [
-              "n20",
-              "n24",
-              "n17"
-            ],
-            [
-              "n5",
-              "n13",
-              "n21"
-            ],
-            [
-              "n6",
-              "n14",
-              "n22"
-            ],
-            [
-              "n7",
-              "n15",
-              "n23"
-            ],
-            [
-              "n8",
-              "n16",
-              "n24"
-            ]
-          ],
-          "lastMill": null,
-          "lastPlaced": null
-        },
-        "players": {
-          "currentIndex": 1,
-          "passCount": 0,
-          "turnActions": 0,
-          "eliminated": [],
-          "controlledBy": {},
-          "interleavedIndex": null,
-          "lastNormalIndex": 0,
-          "orderStep": 0
-        }
-      },
-      "position": "n1:w,n2:w,n3:b,n4:b,n5:b,n6:b,n7:b,n8:b,n9:w,n10:b,n11:b,n12:w,n13:w,n15:w,n16:w,n17:b,n18:w,n19:b,n20:w,n21:b,n22:w,n23:w,n24:w",
-      "turn": "black",
-      "moverIndex": 1,
-      "moverName": "black",
-      "shape": "best",
-      "solution": [
-        "{\"action\":\"move\",\"from\":\"n6\",\"to\":\"n14\"}"
-      ],
-      "depth": 1,
-      "distractors": 2,
-      "rating": 850,
-      "themes": [
-        "mill"
-      ],
-      "puzzleType": "Shax: form a mill",
-      "source": "engine-generated",
-      "generator": "scripts/generate-puzzles.mjs",
-      "notation": "move",
-      "value": 1,
-      "license": "proprietary",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 68
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
       },
       "difficulty": "beginner"
     },
@@ -88280,6 +87876,414 @@
       "difficulty": "beginner",
       "rejectedReason": "solution does not win: engine reports winner=null, mover=1",
       "rejectedOn": "2026-12-04"
+    },
+    {
+      "id": "morris_shax_best_1",
+      "family": "morris",
+      "variant": "shax",
+      "variantSlug": "shax",
+      "state": {
+        "slice": {
+          "board": {
+            "n1": 0,
+            "n2": 0,
+            "n3": 1,
+            "n4": 0,
+            "n5": 1,
+            "n6": 1,
+            "n7": 1,
+            "n8": 0,
+            "n9": 0,
+            "n10": 1,
+            "n11": 0,
+            "n12": 0,
+            "n13": 1,
+            "n14": 1,
+            "n15": null,
+            "n16": 0,
+            "n17": 1,
+            "n18": 1,
+            "n19": 1,
+            "n20": 0,
+            "n21": 1,
+            "n22": 0,
+            "n23": 0,
+            "n24": 0
+          },
+          "placed": [
+            12,
+            12
+          ],
+          "removed": [
+            0,
+            0
+          ],
+          "_nodes": [
+            "n1",
+            "n2",
+            "n3",
+            "n4",
+            "n5",
+            "n6",
+            "n7",
+            "n8",
+            "n9",
+            "n10",
+            "n11",
+            "n12",
+            "n13",
+            "n14",
+            "n15",
+            "n16",
+            "n17",
+            "n18",
+            "n19",
+            "n20",
+            "n21",
+            "n22",
+            "n23",
+            "n24"
+          ],
+          "_mills": [
+            [
+              "n1",
+              "n5",
+              "n2"
+            ],
+            [
+              "n2",
+              "n6",
+              "n3"
+            ],
+            [
+              "n3",
+              "n7",
+              "n4"
+            ],
+            [
+              "n4",
+              "n8",
+              "n1"
+            ],
+            [
+              "n9",
+              "n13",
+              "n10"
+            ],
+            [
+              "n10",
+              "n14",
+              "n11"
+            ],
+            [
+              "n11",
+              "n15",
+              "n12"
+            ],
+            [
+              "n12",
+              "n16",
+              "n9"
+            ],
+            [
+              "n17",
+              "n21",
+              "n18"
+            ],
+            [
+              "n18",
+              "n22",
+              "n19"
+            ],
+            [
+              "n19",
+              "n23",
+              "n20"
+            ],
+            [
+              "n20",
+              "n24",
+              "n17"
+            ],
+            [
+              "n5",
+              "n13",
+              "n21"
+            ],
+            [
+              "n6",
+              "n14",
+              "n22"
+            ],
+            [
+              "n7",
+              "n15",
+              "n23"
+            ],
+            [
+              "n8",
+              "n16",
+              "n24"
+            ]
+          ],
+          "lastMill": null,
+          "lastPlaced": null
+        },
+        "players": {
+          "currentIndex": 0,
+          "passCount": 0,
+          "turnActions": 0,
+          "eliminated": [],
+          "controlledBy": {},
+          "interleavedIndex": null,
+          "lastNormalIndex": 1,
+          "orderStep": 0
+        }
+      },
+      "position": "n1:w,n2:w,n3:b,n4:w,n5:b,n6:b,n7:b,n8:w,n9:w,n10:b,n11:w,n12:w,n13:b,n14:b,n16:w,n17:b,n18:b,n19:b,n20:w,n21:b,n22:w,n23:w,n24:w",
+      "turn": "white",
+      "moverIndex": 0,
+      "moverName": "white",
+      "shape": "best",
+      "solution": [
+        "{\"action\":\"move\",\"from\":\"n23\",\"to\":\"n15\"}"
+      ],
+      "depth": 1,
+      "distractors": 2,
+      "rating": 850,
+      "themes": [
+        "mill"
+      ],
+      "puzzleType": "Shax: form a mill",
+      "source": "engine-generated",
+      "generator": "scripts/generate-puzzles.mjs",
+      "notation": "move",
+      "value": 1,
+      "license": "proprietary",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium"
+          ],
+          "nodes": 61
+        },
+        "mcts": {
+          "solves": [],
+          "nodes": null
+        },
+        "disagree": true
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "re-enumeration does not find a best puzzle here",
+      "rejectedOn": "2026-12-21"
+    },
+    {
+      "id": "morris_shax_best_3",
+      "family": "morris",
+      "variant": "shax",
+      "variantSlug": "shax",
+      "state": {
+        "slice": {
+          "board": {
+            "n1": 0,
+            "n2": 0,
+            "n3": 1,
+            "n4": 1,
+            "n5": 1,
+            "n6": 1,
+            "n7": 1,
+            "n8": 1,
+            "n9": 0,
+            "n10": 1,
+            "n11": 1,
+            "n12": 0,
+            "n13": 0,
+            "n14": null,
+            "n15": 0,
+            "n16": 0,
+            "n17": 1,
+            "n18": 0,
+            "n19": 1,
+            "n20": 0,
+            "n21": 1,
+            "n22": 0,
+            "n23": 0,
+            "n24": 0
+          },
+          "placed": [
+            12,
+            12
+          ],
+          "removed": [
+            0,
+            0
+          ],
+          "_nodes": [
+            "n1",
+            "n2",
+            "n3",
+            "n4",
+            "n5",
+            "n6",
+            "n7",
+            "n8",
+            "n9",
+            "n10",
+            "n11",
+            "n12",
+            "n13",
+            "n14",
+            "n15",
+            "n16",
+            "n17",
+            "n18",
+            "n19",
+            "n20",
+            "n21",
+            "n22",
+            "n23",
+            "n24"
+          ],
+          "_mills": [
+            [
+              "n1",
+              "n5",
+              "n2"
+            ],
+            [
+              "n2",
+              "n6",
+              "n3"
+            ],
+            [
+              "n3",
+              "n7",
+              "n4"
+            ],
+            [
+              "n4",
+              "n8",
+              "n1"
+            ],
+            [
+              "n9",
+              "n13",
+              "n10"
+            ],
+            [
+              "n10",
+              "n14",
+              "n11"
+            ],
+            [
+              "n11",
+              "n15",
+              "n12"
+            ],
+            [
+              "n12",
+              "n16",
+              "n9"
+            ],
+            [
+              "n17",
+              "n21",
+              "n18"
+            ],
+            [
+              "n18",
+              "n22",
+              "n19"
+            ],
+            [
+              "n19",
+              "n23",
+              "n20"
+            ],
+            [
+              "n20",
+              "n24",
+              "n17"
+            ],
+            [
+              "n5",
+              "n13",
+              "n21"
+            ],
+            [
+              "n6",
+              "n14",
+              "n22"
+            ],
+            [
+              "n7",
+              "n15",
+              "n23"
+            ],
+            [
+              "n8",
+              "n16",
+              "n24"
+            ]
+          ],
+          "lastMill": null,
+          "lastPlaced": null
+        },
+        "players": {
+          "currentIndex": 1,
+          "passCount": 0,
+          "turnActions": 0,
+          "eliminated": [],
+          "controlledBy": {},
+          "interleavedIndex": null,
+          "lastNormalIndex": 0,
+          "orderStep": 0
+        }
+      },
+      "position": "n1:w,n2:w,n3:b,n4:b,n5:b,n6:b,n7:b,n8:b,n9:w,n10:b,n11:b,n12:w,n13:w,n15:w,n16:w,n17:b,n18:w,n19:b,n20:w,n21:b,n22:w,n23:w,n24:w",
+      "turn": "black",
+      "moverIndex": 1,
+      "moverName": "black",
+      "shape": "best",
+      "solution": [
+        "{\"action\":\"move\",\"from\":\"n6\",\"to\":\"n14\"}"
+      ],
+      "depth": 1,
+      "distractors": 2,
+      "rating": 850,
+      "themes": [
+        "mill"
+      ],
+      "puzzleType": "Shax: form a mill",
+      "source": "engine-generated",
+      "generator": "scripts/generate-puzzles.mjs",
+      "notation": "move",
+      "value": 1,
+      "license": "proprietary",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 68
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "re-enumeration does not find a best puzzle here",
+      "rejectedOn": "2026-12-21"
     }
   ]
 }
