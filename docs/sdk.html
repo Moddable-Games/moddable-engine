@@ -7,7 +7,7 @@
 <meta name="description" content="The headless SDK every family shares: list families and variants, build a game, ask the AI for a move, draw the board. What each family supports, measured.">
 <meta property="og:title" content="SDK &mdash; Moddable Engine">
 <meta property="og:description" content="The headless SDK every family shares: list families and variants, build a game, ask the AI for a move, draw the board. What each family supports, measured.">
-<meta property="og:image" content="https://engine.moddable.games/og/docs.png?v=1.0.60">
+<meta property="og:image" content="https://engine.moddable.games/og/docs.png?v=1.0.61">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://engine.moddable.games/docs/sdk.html">
@@ -16,11 +16,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="SDK &mdash; Moddable Engine">
 <meta name="twitter:description" content="The headless SDK every family shares: list families and variants, build a game, ask the AI for a move, draw the board. What each family supports, measured.">
-<meta name="twitter:image" content="https://engine.moddable.games/og/docs.png?v=1.0.60">
+<meta name="twitter:image" content="https://engine.moddable.games/og/docs.png?v=1.0.61">
 <meta name="theme-color" content="#0a0d2a">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-<link rel="stylesheet" href="../css/home.css?v=1.0.60">
-<link rel="stylesheet" href="../css/docs.css?v=1.0.60">
+<link rel="stylesheet" href="../css/home.css?v=1.0.61">
+<link rel="stylesheet" href="../css/docs.css?v=1.0.61">
 </head>
 <body>
 <header class="site-header">
@@ -88,6 +88,7 @@
     <li><a href="#install">Installing</a></li>
     <li><a href="#families">Families and variants</a></li>
     <li><a href="#games">Playing a game</a></li>
+    <li><a href="#fen">Positions as FEN</a></li>
     <li><a href="#ai">The AI</a></li>
     <li><a href="#sessions">Sessions across devices</a></li>
     <li><a href="#render">Drawing a position</a></li>
@@ -119,6 +120,15 @@ game.applyMove(game.getLegalMoves()[0])
 game.checkWin()          // a seat index, 'draw', or null
 game.getState()          // serialisable; game.loadState(state) restores it</code></pre>
   <p>A game with dice, sticks or shells throws from its own seeded generator, so the same <code>rngSeed</code> replays the same game. A game with hidden hands answers <code>game.viewForSeat(seat)</code> with only what that seat may see.</p>
+
+  <h2 id="fen">Positions as FEN</h2>
+  <pre><code>import { createGameForFamily, loadFen, toFen, fenAfterMove } from '@moddable/engine/play'
+
+const game = createGameForFamily('chess', { variant: 'standard' })
+loadFen(game, 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1')
+toFen(game)              // the same FEN back, every field kept
+fenAfterMove('chess', 'standard', fen, 'd7d5')   // the next FEN, played by the engine</code></pre>
+  <p><code>loadFen</code> reads every field a FEN states: the side to move, castling rights, the en passant square, the clocks, and the hands of shogi-style games. The <code>setup</code> option of <code>createGameForFamily</code> reads only the board, so use <code>loadFen</code> for a position that is not the start of a game. <code>findLegalMove(game, 'e2e4')</code> turns UCI or SAN into the engine's own move object.</p>
 
   <h2 id="ai">The AI</h2>
   <pre><code>import { createAI } from '@moddable/engine/play'
@@ -256,9 +266,9 @@ art.backUrl()                               // .../pieces/sets/letele-cards/B-1.
     </div>
     <div class="footer-bottom">
       <span>&copy; 2012&ndash;2026 Moddable Games. MIT License.</span>
-      <span class="footer-version">v1.0.60</span>
+      <span class="footer-version">v1.0.61</span>
     </div>
   </div>
-</footer><script src="../js/site-nav.js?v=1.0.60"></script>
+</footer><script src="../js/site-nav.js?v=1.0.61"></script>
 </body>
 </html>

@@ -1020,7 +1020,12 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return result
   }
 
-  function findPawnStartRows(board, cols) {
+  // The line each army's pawns start on: a rank for an army that advances up
+  // or down the board, a file for one that advances across it. Counted by
+  // rank alone, a side army's pawns (one to a rank) gave a rank that was then
+  // read as its file, and no pawn of Vierschach's East or West army stood on
+  // it, so none had its double step (engine#246).
+  function findPawnStartRows(board, cols, acrossFor = () => false) {
     if (!board || !Array.isArray(board)) return null
     const pawnType = config.pawnType || 'pawn'
     const playerCount = config.playerCount || 2
@@ -1032,9 +1037,10 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       // The row within its plane: the same rank on two planes is one rank.
       const plane = topology && topology.rows ? topology.rows * cols : Infinity
       const row = Math.floor((idx % plane) / cols)
+      const line = acrossFor(cell.owner) ? (idx % plane) % cols : row
       const counts = rowCounts[cell.owner]
       if (!counts) continue
-      counts.set(row, (counts.get(row) || 0) + 1)
+      counts.set(line, (counts.get(line) || 0) + 1)
     }
     const result = {}
     for (let player = 0; player < playerCount; player++) {
@@ -1057,7 +1063,11 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     const captureDirections = {}
     for (let p = 0; p < playerCount; p++) { startCells[p] = new Set(); promotionCells[p] = new Set() }
 
-    const derivedRows = config.pawnStartRow || findPawnStartRows(board, cols)
+    const across = (player) => {
+      const raw = typeof advDir === 'function' ? advDir(player) : advDir[player]
+      return Array.isArray(raw) && raw[0] === 0 && raw[1] !== 0
+    }
+    const derivedRows = config.pawnStartRow || findPawnStartRows(board, cols, across)
 
     for (let player = 0; player < playerCount; player++) {
       const raw = typeof advDir === 'function' ? advDir(player) : advDir[player]
@@ -1129,6 +1139,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   function init(pluginConfig, { request }) {
     topology = request('core.topology')
     nextSeatAfter = request('core.players')?.nextSeat || null
+    seatsDueAfter = request('core.players')?.seatsAfter || null
     // A hex board has a knight of its own. Asked of the board rather than
     // assumed from "not a grid", because a board of quadrilaterals is not a
     // grid either and its knight is the ordinary one.
@@ -2387,6 +2398,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // its last King is to move, in check, with no move.
   const teamRoyal = config.teamRoyal === 'last'
   let nextSeatAfter = null
+  let seatsDueAfter = null
   const teamOf = (seat) => (config.teams || []).find(team => team.includes(seat)) || [seat]
 
   function teammateHasRoyal(board, seat) {
@@ -3539,6 +3551,15 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         if (eliminated.includes(opp)) continue
         if (!hasRoyal(slice.board, opp)) gone.push(opp)
       }
+      // Partners lose together: a team with no seat left with its King has
+      // lost, however many seats the other team still has (engine#246).
+      const teams = config.teams || []
+      if (teams.length) {
+        const out = (seat) => eliminated.includes(seat) || gone.includes(seat)
+        const beaten = teams.filter(team => team.every(out))
+        const standing = teams.filter(team => !team.every(out))
+        if (beaten.length && standing.length === 1) return { team: standing[0] }
+      }
       if (gone.length) return { eliminate: gone.length === 1 ? gone[0] : gone }
       // A stalemate with more than two at the table: the seat to move can do
       // nothing and is not in check. Settled as it is between two players, a
@@ -4161,6 +4182,9 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   //     matedArmy: mater     Yalta: "The player who delivered the checkmate
   //                          takes control of all the checkmated player's
   //                          remaining pieces and may use them immediately."
+  //     matedArmy: removed   Los Alamos Vierschach: "A player whose King is
+  //                          checkmated is eliminated." The whole army leaves
+  //                          the board with its King.
   //
   // A mate is judged when the mated player's turn comes, not the moment the
   // check is given, because in between another player may still save them -
@@ -4207,10 +4231,11 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
 
   function handOverArmy(board, seat, heir) {
     const next = cloneBoard(board)
+    const removed = config.matedArmy === 'removed'
     for (const pos of allPositions()) {
       const cell = getCell(next, pos)
       if (!cell || cell.owner !== seat) continue
-      setCell(next, pos, isRoyal(cell.type, seat)
+      setCell(next, pos, removed || isRoyal(cell.type, seat)
         ? null
         : { ...cell, owner: heir, origin: cell.origin !== undefined ? cell.origin : seat })
     }
@@ -4244,9 +4269,13 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       if (checks[seat] === undefined) checks[seat] = checkGivenBy(board, seat, mover)
     }
 
+    // The seats still to move, in the order they play. A declared turn order
+    // (Vierschach's South, North, West, East) is not the seat numbers, and
+    // walking the numbers looked at a seat that had moves and stopped short
+    // of the mated one actually due next (engine#246).
+    const due = seatsDueAfter ? seatsDueAfter(full.__players) : Array.from({ length: seats - 1 }, (_, k) => (mover + k + 1) % seats)
     let stalemate = null
-    for (let k = 1; k < seats; k++) {
-      const seat = (mover + k) % seats
+    for (const seat of due) {
       if (!hasRoyal(board, seat)) continue
       const probe = { ...state, board }
       const asSeat = { ...full, __players: { ...full.__players, currentIndex: seat } }
