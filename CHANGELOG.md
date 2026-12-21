@@ -2,6 +2,10 @@
 
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
+#### 2026-12-21
+- Patience diagrams are drawn as patience: Klondike, FreeCell and Spider deal into the columns their topology declares, with the top row each one has (Klondike's stock and waste, FreeCell's four free cells with every card face up, Spider's stock and eight foundations). They had been drawn as a card table with one draw pile, and Spider's single seat made its drawing 10^17 units wide
+- A tableau topology declares `stock`, `waste`, `reserve` and `faceUp`; its cells follow
+
 #### 2026-12-17
 - Hex SDK: `prepare(game)` loads the tables a generator rolls on (Mausritter), and `generate()` refuses to run before they arrive instead of returning the blank placeholder map. Results carry the generator's `hook` on its own, `listGames()` carries each game's licence credit, its layouts and whether it needs preparing, and `generate()` now passes `opts.layout` through. It used to pass a random-number generator where Twilight and Colony expect a layout name, so SDK callers always got the default board
 - The RPG reference and character tools read the rules from beside the engine wherever it is served, not only from the one local path they were written on; on any other root, CI's included, they found no tables
