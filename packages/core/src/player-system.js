@@ -230,7 +230,9 @@ export function createPlayerSystem(config) {
   // move walks this, not the seat numbers (engine#246).
   function seatsAfter(state) {
     const seats = []
-    let s = state
+    // A search hands over the players record it carries, which need not list
+    // the eliminated seats.
+    let s = { ...state, eliminated: state.eliminated || [] }
     for (let i = 0; i < players.length * 4 && seats.length < players.length - 1; i++) {
       const next = nextIndex(s)
       s = { ...s, ...next }

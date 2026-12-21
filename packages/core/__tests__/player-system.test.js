@@ -142,3 +142,14 @@ describe('player-system', () => {
     })
   })
 })
+
+describe('seatsAfter', () => {
+  test('the seats still to play, in the declared order, from a record a search hands over', () => {
+    const ps = createPlayerSystem({ players: ['a', 'b', 'c', 'd'], turnOrder: { cycle: [0, 1, 3, 2] } })
+    // A search's players record need not carry `eliminated`.
+    expect(ps.seatsAfter({ currentIndex: 1, orderStep: 1 })).toEqual([3, 2, 0])
+    expect(ps.seatsAfter({ currentIndex: 1, orderStep: 1, eliminated: [3] })).toEqual([2, 0])
+    const plain = createPlayerSystem({ players: ['a', 'b', 'c'] })
+    expect(plain.seatsAfter({ currentIndex: 2 })).toEqual([0, 1])
+  })
+})
