@@ -1,4 +1,7 @@
 import { createRng } from '../../../../core/index.js'
+import { partnerships } from '../partnerships.js'
+import { dealAround } from '../../../../component-deck/index.js'
+import { shuffledDeck } from '../round-rng.js'
 
 // Fishing: the hanafuda matching games - Koi-Koi, Hana-Awase, Go-Stop
 // (engine#184). A turn is two captures: a card played from hand takes a card
@@ -26,19 +29,15 @@ function settings(ctx) {
     for (let n = ctx.seats; n >= 1; n--) if (table && table[n] !== undefined) return Number(table[n])
     return fallback
   }
-  const names = ctx.names
-  const seatOf = (n) => (typeof n === 'number' ? n : names.indexOf(n))
-  // Partnerships apply only when every seat they name is at the table.
-  const named = (c.partnerships || []).map(t => t.map(seatOf))
-  const teams = named.every(t => t.every(i => i >= 0 && i < ctx.seats)) ? named : []
+  const { teams, sides, sideOf } = partnerships(ctx)
   return {
     scoring: c.scoring || 'yaku',
     each: byCount(c.cardsEach, 8),
     field: byCount(c.field, 8),
     rounds: Number(c.rounds ?? 1) || 1,
     teams,
-    sideOf: (seat) => { const i = teams.findIndex(t => t.includes(seat)); return i >= 0 ? i : seat },
-    sides: teams.length || ctx.seats,
+    sideOf,
+    sides,
     values: c.cardValues || { hikari: 20, tane: 10, tanzaku: 5, kasu: 1 },
     threshold: byCount(c.goThreshold, 3),
   }
@@ -135,9 +134,7 @@ function deal(slice, ctx, attempt = 0) {
   const seats = ctx.seats
   // Every deal is shuffled afresh, a void one or a replayed nagari included.
   const deals = (slice.deals || 0) + 1
-  const pool = createRng((slice.seed ^ Math.imul(deals * 31 + attempt + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
-  const hands = Array.from({ length: seats }, () => [])
-  for (let k = 0; k < s.each; k++) for (let p = 1; p <= seats; p++) hands[(slice.dealer + p) % seats].push(pool.shift())
+  const { hands, rest: pool } = dealAround(shuffledDeck(slice, ctx, deals * 31 + attempt), { players: seats, dealer: slice.dealer, passes: Array(s.each).fill(1) })
   const field = pool.splice(0, s.field)
   // A table dealt four of one month is void, and dealt again.
   if (voidField(field, ctx) && attempt < 20) return deal(slice, ctx, attempt + 1)

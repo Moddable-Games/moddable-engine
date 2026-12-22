@@ -1,4 +1,6 @@
-import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
+import { trickWinner as winnerOf } from '../tricks.js'
+import { dealAround } from '../../../../component-deck/index.js'
 
 // Called partner: Schafkopf (engine#184), from Pagat. Four players, eight
 // cards each. "Forehand opens the bidding" and each player passes or names a
@@ -75,15 +77,11 @@ function strengthIn(id, game, ctx) {
 }
 
 function trickWinner(trick, game, ctx) {
-  const led = suitIn(trick[0].card, game, ctx)
-  let best = trick[0]
-  for (const play of trick.slice(1)) {
-    const a = suitIn(play.card, game, ctx), b = suitIn(best.card, game, ctx)
-    if (a === b && strengthIn(play.card, game, ctx) > strengthIn(best.card, game, ctx)) best = play
-    else if (a === 'trump' && b !== 'trump') best = play
-    else if (a === led && b !== led && b !== 'trump') best = play
-  }
-  return best.seat
+  return winnerOf(trick, {
+    suitOf: (id) => suitIn(id, game, ctx),
+    strengthOf: (id) => strengthIn(id, game, ctx),
+    isTrump: (id) => suitIn(id, game, ctx) === 'trump',
+  })
 }
 
 // The trumps of a game from the top, for counting Laufende.
@@ -93,10 +91,8 @@ function trumpsFromTop(game, ctx) {
 
 function deal(slice, handNo, ctx) {
   const dealer = handNo % 4
-  const pool = createRng((slice.seed ^ Math.imul(handNo + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
-  const hands = [[], [], [], []]
   // "Four at a time in two rounds", beginning with forehand.
-  for (let round = 0; round < 2; round++) for (let k = 1; k <= 4; k++) hands[(dealer + k) % 4].push(...pool.splice(0, 4))
+  const { hands } = dealAround(shuffledDeck(slice, ctx, handNo), { players: 4, dealer, passes: [4, 4] })
   const forehand = (dealer + 1) % 4
   return {
     ...slice,

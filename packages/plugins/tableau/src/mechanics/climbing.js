@@ -1,5 +1,5 @@
 import { deal } from '../../../../component-deck/index.js'
-import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
 import { ordering, cardIdOf } from '../cards.js'
 
 // Climbing: Big 2 and President. "Lead player plays any valid combination.
@@ -187,7 +187,7 @@ function endRound(slice, order, ctx) {
     }
   }
 
-  const ids = createRng((slice.seed ^ Math.imul(round + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
+  const ids = shuffledDeck(slice, ctx, round)
   const dealt = deal(ids, { ...(ctx.config.deal || {}), players: seats })
   const hands = dealt.hands.map(h => [...h])
   const owed = []

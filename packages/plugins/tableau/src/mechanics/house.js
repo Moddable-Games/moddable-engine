@@ -1,4 +1,4 @@
-import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
 import { chipSettings, betsFor, richest } from './chips.js'
 
 // House: Blackjack (engine#184). The first seat is the house, which "has no
@@ -68,7 +68,7 @@ function draw(slice) {
 
 function deal(slice, ctx) {
   // A continuous shuffle: every round is dealt from the whole shoe.
-  let next = { ...slice, shoe: createRng((slice.seed ^ Math.imul(slice.round + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id)) }
+  let next = { ...slice, shoe: shuffledDeck(slice, ctx, slice.round) }
   const players = punters(next).filter(i => next.bets[i] > 0)
   const boxes = next.stacks.map(() => [])
   const house = []

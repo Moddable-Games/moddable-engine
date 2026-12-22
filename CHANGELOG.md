@@ -2,6 +2,12 @@
 
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
+#### 2026-12-22
+- The duplication check now counts every function written more than once, whatever it is called: each top-level function is compared by shape, with names, strings and numbers set aside, against every function in another file. The count can only fall, so a new copy fails CI; `node scripts/check-duplication.mjs --list` shows each cluster
+- Table games share their dealing, trick play and partnerships instead of writing them per shape. The seeded shuffle for each round had been written out 25 times; the dealer's packets round the table, with a skat, talon or dog set aside between passes, 11 times (now `dealAround` in component-deck); the winner of a trick 6 times; the duties to follow suit, trump and overtrump 4 times; and partnerships 6 times, under three different rules for when they apply. Every table game plays move for move as it did, checked by replaying 49 games from four seeds each
+- Partnerships apply when every seat they name is at the table and every seat is in one. A partial partnership left a seat outside every team sharing a side number with a team
+- The tableau docs list the shapes from the registry rather than by hand; the list had fallen four shapes behind
+
 #### 2026-12-21
 - Los Alamos Vierschach plays as two allied teams in Vierschach's batting order: a checkmated player is eliminated, the army leaving the board with its King, and a team wins when both opposing Kings are mated. It had no four-player settings, played as a free-for-all, and hung at the first mate
 - A mate at a table of three or more is settled for the seats in the order they play, not by seat number. With a declared turn order the engine looked at a seat that could move and stopped short of the mated seat actually due next, which was left with no move

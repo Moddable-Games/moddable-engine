@@ -1,4 +1,4 @@
-import { createRng } from '../../../../core/index.js'
+import { roundRng } from '../round-rng.js'
 import { chipSettings, richest } from './chips.js'
 
 // Shooting: Craps (engine#184), from its page, for play chips. One player is
@@ -112,7 +112,7 @@ export const shooting = {
       return rest.length ? { ...next, next: rest[0] } : { ...next, phase: 'roll', next: slice.shooter }
     }
 
-    const rng = createRng((slice.seed ^ Math.imul(slice.rolls + 1, 0x9E3779B1)) >>> 0)
+    const rng = roundRng(slice, slice.rolls)
     return resolveRoll(slice, seat, [rng.nextInt(1, 6), rng.nextInt(1, 6)], ctx)
   },
 

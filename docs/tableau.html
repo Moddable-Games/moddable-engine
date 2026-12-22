@@ -104,7 +104,16 @@
 
   <h2 id="shapes">Shapes of play</h2>
   <p>Each shape is a mechanic in <code>packages/plugins/tableau/src/mechanics/</code>, chosen by name:</p>
-  <p><code>war</code>, <code>climbing</code>, <code>trick-taking</code>, <code>shedding</code>, <code>dominoes</code>, <code>scorecard</code>, <code>press-your-luck</code>, <code>trains</code>, <code>branching</code>, <code>patience</code>, <code>laying</code>, <code>knocking</code>, <code>partnership-melds</code>, <code>lone-declarer</code>, <code>called-partner</code>, <code>pegging</code>, <code>bluffing</code>, <code>rolling-rounds</code>, <code>house</code>, <code>shooting</code>, <code>holdem</code>, <code>fishing</code>, <code>building</code>, <code>tableaus</code> and <code>wall</code>.</p>
+  <!-- tableau-shapes:start -->
+  <p><code>war</code>, <code>climbing</code>, <code>trick-taking</code>, <code>shedding</code>, <code>dominoes</code>, <code>scorecard</code>, <code>press-your-luck</code>, <code>trains</code>, <code>branching</code>, <code>patience</code>, <code>laying</code>, <code>knocking</code>, <code>partnership-melds</code>, <code>lone-declarer</code>, <code>called-partner</code>, <code>pegging</code>, <code>bluffing</code>, <code>rolling-rounds</code>, <code>house</code>, <code>shooting</code>, <code>holdem</code>, <code>fishing</code>, <code>building</code>, <code>tableaus</code>, <code>wall</code>, <code>bouts</code>, <code>trump-points</code>, <code>taker</code> and <code>calling</code>.</p>
+  <!-- tableau-shapes:end -->
+  <p>The rules most shapes share are written once, beside the shapes, and a new shape builds on them rather than writing its own:</p>
+  <ul>
+    <li><code>round-rng.js</code> — <code>roundRng</code> and <code>shuffledDeck</code>: randomness for each round drawn from the game&#39;s seed, so a whole game replays from it</li>
+    <li><code>dealAround</code> in <code>packages/component-deck</code> — dealing as a dealer does: packets round the table from the dealer&#39;s left, with piles set aside between passes (a skat, a talon, a dog)</li>
+    <li><code>tricks.js</code> — <code>trickWinner</code>, and <code>playableCards</code> for the duties to follow suit, trump and overtrump; each game passes how its cards are read</li>
+    <li><code>partnerships.js</code> — the teams frontmatter names, by seat or player name, and each seat&#39;s side</li>
+  </ul>
 
   <h2 id="hidden">Hidden hands</h2>
   <p>Each seat sees only what it may: the plugin projects the state for a seat (<code>projectForSeat</code>), and the AI decides from that view alone. A hidden-information game is not searched, because a search would play out futures holding the other seats&#39; cards.</p>

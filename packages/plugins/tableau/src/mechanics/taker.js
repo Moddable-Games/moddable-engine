@@ -1,4 +1,6 @@
-import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
+import { trickWinner as winnerOf, playableCards } from '../tricks.js'
+import { dealAround } from '../../../../component-deck/index.js'
 
 // Taker: one player takes a contract and plays alone against the rest, needing
 // a target of card points that depends on how many of the special cards (the
@@ -64,43 +66,27 @@ const suitOf = (ctx, id) => ctx.card(id).suit
 const isTrump = (ctx, id) => suitOf(ctx, id) === TRUMP
 const strengthOf = (ctx, id) => ctx.card(id).rankValue
 
-// The suit a trick asks for: its first card that is not the Excuse.
-function ledSuit(ctx, trick) {
-  const first = trick.find(p => p.card !== EXCUSE)
-  return first ? suitOf(ctx, first.card) : null
-}
-
 // The seat winning the trick as it stands; the Excuse never wins it here.
 function trickWinner(ctx, trick) {
-  const led = ledSuit(ctx, trick)
-  let best = null
-  for (const play of trick) {
-    if (play.card === EXCUSE) continue
-    if (!best) { best = play; continue }
-    const a = suitOf(ctx, play.card), b = suitOf(ctx, best.card)
-    if (a === TRUMP && b !== TRUMP) best = play
-    else if (a === b && strengthOf(ctx, play.card) > strengthOf(ctx, best.card)) best = play
-    else if (a === led && b !== led && b !== TRUMP) best = play
-  }
-  return best ? best.seat : trick[0].seat
+  return winnerOf(trick, {
+    suitOf: (id) => suitOf(ctx, id),
+    strengthOf: (id) => strengthOf(ctx, id),
+    isTrump: (id) => suitOf(ctx, id) === TRUMP,
+    skip: (id) => id === EXCUSE,
+  })
 }
 
 // The cards a seat may play to the trick as it stands.
 export function playable(ctx, hand, trick) {
-  const excuse = hand.filter(id => id === EXCUSE)
-  const cards = hand.filter(id => id !== EXCUSE)
-  const led = ledSuit(ctx, trick)
-  if (!led) return hand
-  const trumps = cards.filter(id => isTrump(ctx, id))
-  const top = Math.max(0, ...trick.filter(p => p.card !== EXCUSE && isTrump(ctx, p.card)).map(p => strengthOf(ctx, p.card)))
-  const over = trumps.filter(id => strengthOf(ctx, id) > top)
-  const trumping = over.length ? over : trumps
-  if (led !== TRUMP) {
-    const following = cards.filter(id => suitOf(ctx, id) === led)
-    if (following.length) return [...following, ...excuse]
-  }
-  if (trumps.length) return [...trumping, ...excuse]
-  return hand
+  // Follow suit; else trump, overtrumping when able; the Excuse at any time.
+  return playableCards(hand, trick, {
+    suitOf: (id) => suitOf(ctx, id),
+    strengthOf: (id) => strengthOf(ctx, id),
+    isTrump: (id) => isTrump(ctx, id),
+    skip: (id) => id === EXCUSE,
+    mustTrump: true,
+    mustOvertrump: true,
+  })
 }
 
 // --- the deal, the bidding and the dog ----------------------------------------
@@ -111,10 +97,7 @@ const petitSec = (ctx, hand) => !hand.includes(EXCUSE) && hand.filter(id => isTr
 function dealHand(slice, dealNo, ctx, s) {
   const seats = ctx.seats
   const dealer = (seats - 1 + dealNo) % seats
-  const pool = createRng((slice.seed ^ Math.imul(dealNo + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
-  const dog = pool.splice(0, s.dog)
-  const hands = Array.from({ length: seats }, () => [])
-  while (pool.length) for (let p = 1; p <= seats && pool.length; p++) hands[(dealer + p) % seats].push(...pool.splice(0, s.packet))
+  const { hands, aside: [dog] } = dealAround(shuffledDeck(slice, ctx, dealNo), { players: seats, dealer, passes: [{ aside: s.dog }, { repeat: s.packet }] })
   // A petit sec throws the hand in: the next player deals.
   if (s.petitSec && hands.some(h => petitSec(ctx, h))) return dealHand({ ...slice, thrownIn: (slice.thrownIn || 0) + 1 }, dealNo + 1, ctx, s)
   return {

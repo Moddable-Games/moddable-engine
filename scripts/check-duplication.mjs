@@ -234,6 +234,20 @@ if (seatDeciders.length > 0) {
   )
 }
 
+// 15. Table games mix their seed with the round in ONE place.
+//     Twenty-five shapes once wrote `slice.seed ^ Math.imul(n + 1, 0x9E3779B1)`
+//     out by hand; roundRng() and shuffledDeck() in tableau's round-rng.js
+//     are the one copy. A one-line formula is too short for check 14 to see.
+const seedMixers = sourceFiles.filter(f => {
+  const rel = f.replace(ROOT + '/', '')
+  if (rel.includes('__tests__') || rel.includes('check-duplication')) return false
+  if (rel === 'packages/plugins/tableau/src/round-rng.js') return false
+  return /0x9E3779B1/i.test(readFileSync(f, 'utf8'))
+})
+if (seedMixers.length > 0) {
+  errors.push(`round seed mixed outside tableau's round-rng.js: ${seedMixers.map(f => f.replace(ROOT + '/', '')).join(', ')} — use roundRng() or shuffledDeck()`)
+}
+
 // 14. Functions written more than once, whatever they are called.
 //
 //     Checks 1 to 13 guard things already consolidated. This one counts every
@@ -244,7 +258,7 @@ if (seatDeciders.length > 0) {
 //     the slack never hides the next copy.
 //
 //     `node scripts/check-duplication.mjs --list` prints every cluster.
-const COPIES_CEILING = 37
+const COPIES_CEILING = 33
 const similar = findSimilarFunctions(ROOT, ['packages', 'js', 'scripts'])
 const listClusters = () => similar.clusters
   .map(g => '      ' + g.map(m => `${m.file}:${m.line} ${m.name}`).join('\n        ~ '))

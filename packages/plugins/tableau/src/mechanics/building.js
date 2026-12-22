@@ -1,4 +1,5 @@
-import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
+import { partnerships } from '../partnerships.js'
 import { cardIdOf, rankName, suitName } from '../cards.js'
 
 // Building: fishing games played by sums, Casino first (engine#235). Cards
@@ -57,11 +58,7 @@ const PICTURES = new Set(['J', 'Q', 'K'])
 
 function settings(ctx) {
   const c = ctx.config
-  const names = ctx.names
-  const seatOf = (n) => (typeof n === 'number' ? n : names.indexOf(n))
-  // Partnerships apply only when every seat they name is at the table.
-  const named = (c.partnerships || []).map(t => t.map(seatOf))
-  const teams = named.length && named.every(t => t.every(i => i >= 0 && i < ctx.seats)) && named.flat().length === ctx.seats ? named : []
+  const { teams, sides, sideOf } = partnerships(ctx)
   const scoring = c.scoring || {}
   const cardPoints = new Map(Object.entries(scoring.cards || {}).map(([k, v]) => [cardIdOf(k), Number(v)]))
   // The suits whose most cards score: mostSpades is the 52-card form of it.
@@ -74,8 +71,8 @@ function settings(ctx) {
     field: Number(c.field ?? 4),
     target: Number(c.target ?? 21),
     teams,
-    sideOf: (seat) => { const i = teams.findIndex(t => t.includes(seat)); return i >= 0 ? i : seat },
-    sides: teams.length || ctx.seats,
+    sideOf,
+    sides,
     mostCards: Number(scoring.mostCards ?? 3),
     mostOf,
     primiera,
@@ -248,7 +245,7 @@ function dealRound(slice, ctx) {
   let pool, hands, loose
   // A table dealt with too many of the redeal rank is gathered and dealt again.
   for (let tries = 0; ; tries++) {
-    pool = createRng((slice.seed ^ Math.imul(slice.deals + 1, 0x9E3779B1) ^ Math.imul(tries, 0x85EBCA6B)) >>> 0).shuffle(ctx.deck.map(c => c.id))
+    pool = shuffledDeck(slice, ctx, slice.deals, tries)
     hands = Array.from({ length: ctx.seats }, () => [])
     for (let k = 0; k < s.each; k++) for (let p = 1; p <= ctx.seats; p++) hands[(slice.dealer + p) % ctx.seats].push(pool.shift())
     loose = pool.splice(0, s.field)

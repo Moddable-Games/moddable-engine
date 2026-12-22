@@ -1,4 +1,5 @@
 import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
 import { kindOf, parseKind, isBonus, arrangements, isSevenPairs, isThirteenOrphans, isHalfPairs, waits, placements, doraAfter } from './mahjong-hands.js'
 import { SCORERS } from './mahjong-scoring.js'
 
@@ -176,7 +177,7 @@ function winOnFlowers(slice, ctx) {
 
 function deal(slice, ctx) {
   const s = settings(ctx)
-  const wall = createRng((slice.seed ^ Math.imul(slice.deals + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
+  const wall = shuffledDeck(slice, ctx, slice.deals)
   let dead = null
   if (s.deadWall) {
     const tiles = wall.splice(wall.length - s.deadWall)

@@ -1,4 +1,5 @@
-import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
+import { dealAround } from '../../../../component-deck/index.js'
 import { meldKind, extendsMeld, meldsIn, handValue, describeCards, rankNumber } from './meld-sets.js'
 
 // Laying: Rummy (engine#184). From Pagat: a turn is to draw "the top card of
@@ -26,10 +27,8 @@ function cardsEach(ctx) {
 function dealHand(slice, handNo, ctx) {
   const seats = ctx.seats
   const dealer = (seats - 1 + handNo) % seats
-  const pool = createRng((slice.seed ^ Math.imul(handNo + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
   const each = cardsEach(ctx)
-  const hands = Array.from({ length: seats }, () => [])
-  for (let k = 0; k < each; k++) for (let p = 1; p <= seats; p++) hands[(dealer + p) % seats].push(pool.shift())
+  const { hands, rest: pool } = dealAround(shuffledDeck(slice, ctx, handNo), { players: seats, dealer, passes: Array(each).fill(1) })
   const discard = [pool.shift()]
   return {
     ...slice,

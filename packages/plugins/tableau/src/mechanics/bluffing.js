@@ -1,4 +1,4 @@
-import { createRng } from '../../../../core/index.js'
+import { roundRng } from '../round-rng.js'
 
 // Bluffing: Liar's Dice (engine#184), from its page. "Each player has 5 dice
 // hidden under a cup", and bids "on how many dice of a given face value exist
@@ -36,7 +36,7 @@ function parseBid(value) {
 
 function roll(slice, ctx) {
   const s = settings(ctx)
-  const rng = createRng((slice.seed ^ Math.imul(slice.round + 1, 0x9E3779B1)) >>> 0)
+  const rng = roundRng(slice, slice.round)
   const hands = slice.counts.map((n, seat) => Array.from({ length: n }, (_, k) => dieId(seat * s.each + k, rng.nextInt(1, s.faces))))
   return { ...slice, hands, bid: null }
 }

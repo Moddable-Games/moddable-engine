@@ -1,4 +1,4 @@
-import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
 import { chipSettings, richest } from './chips.js'
 
 // Tableaus: Oicho-Kabu (engine#184), from the English and Japanese Wikipedia.
@@ -36,7 +36,7 @@ function startRound(slice, ctx) {
   const seats = slice.stacks.length
   if (slice.round >= rounds) return { ...slice, phase: 'over', finished: richest(slice.stacks, slice.stacks.map((_, i) => i)), next: null }
   const dealer = slice.round % seats
-  const deck = createRng((slice.seed ^ Math.imul(slice.round + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
+  const deck = shuffledDeck(slice, ctx, slice.round)
   const tableaus = [0, 1, 2, 3].map(() => ({ cards: [deck.shift()], bets: [] }))
   const own = [deck.shift()]
   const punters = []

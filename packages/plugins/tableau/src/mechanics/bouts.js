@@ -1,4 +1,5 @@
 import { createRng } from '../../../../core/index.js'
+import { dealAround } from '../../../../component-deck/index.js'
 import { ordering } from '../cards.js'
 
 // Bouts: attack and defence rather than tricks (Durak, engine#239). "The
@@ -185,9 +186,8 @@ function startBout(slice, attacker, ctx, s) {
 
 function deal(slice, ctx, s) {
   const seats = ctx.seats
-  const pool = createRng(slice.seed >>> 0).shuffle(ctx.deck.map(c => c.id))
-  const hands = Array.from({ length: seats }, () => [])
-  for (let k = 0; k < s.handSize; k++) for (let p = 1; p <= seats; p++) if (pool.length) hands[(slice.dealer + p) % seats].push(pool.shift())
+  const deck = createRng(slice.seed >>> 0).shuffle(ctx.deck.map(c => c.id))
+  const { hands, rest: pool } = dealAround(deck, { players: seats, dealer: slice.dealer, passes: Array(s.handSize).fill(1) })
   // The next card is turned for trumps and goes under the stock; with every
   // card dealt, the dealer's last card shows trumps and stays in their hand.
   let trumpCard, drawPile

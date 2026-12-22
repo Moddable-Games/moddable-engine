@@ -12,6 +12,7 @@ import { getRegisteredGames, getGameConfig } from '../packages/hex-generators/sr
 import { buildFamilyPages, familyChips, footerFamiliesColumn, familiesIndex } from './lib/family-pages.mjs'
 import { buildDocsToc } from './lib/docs-toc.mjs'
 import { sdkCapabilities } from './lib/sdk-capabilities.mjs'
+import { MECHANICS } from '../packages/plugins/tableau/src/mechanics/index.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
@@ -442,7 +443,14 @@ const readmeStatus = [
   `- **${stats.testsPassing.toLocaleString()} tests passing** across the fast and slow tiers, plus Playwright end-to-end specs`,
 ].join('\n')
 
+// The tableau shapes a game may name, read from the registry rather than listed.
+const shapeList = Object.keys(MECHANICS).map(n => `<code>${n}</code>`).join(', ').replace(/, ([^,]+)$/, ' and $1')
+
 const htmlPatches = [
+  {
+    file: 'docs/tableau.html',
+    replacements: [[/(<!-- tableau-shapes:start -->)[\s\S]*?(<!-- tableau-shapes:end -->)/, `$1\n  <p>${shapeList}.</p>\n  $2`]],
+  },
   {
     file: 'README.md',
     replacements: [[/(<!-- readme-status:start -->)[\s\S]*?(<!-- readme-status:end -->)/, `$1\n${readmeStatus}\n$2`]],
