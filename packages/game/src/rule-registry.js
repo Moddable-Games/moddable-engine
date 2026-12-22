@@ -138,34 +138,35 @@ export function wrapPluginWithRules(plugin, registry, overrides = [], { playerCo
   if (composed.checkWin && typeof plugin.checkWinConditionOnly === 'function') {
     const originalConditionOnly = plugin.checkWinConditionOnly
     plugin.checkWinConditionOnly = function wrappedConditionOnly(slice, playerIndex) {
-      const baseResult = originalConditionOnly.call(plugin, slice, playerIndex)
-      if (baseResult !== null && baseResult !== undefined) return baseResult
-      return composed.checkWin(slice, {
+      const ruleResult = composed.checkWin(slice, {
         topology: plugin._topology,
         playerIndex,
         playerCount,
         sliceState: slice,
         config: plugin._ruleConfig || {},
       })
+      if (ruleResult !== null && ruleResult !== undefined) return ruleResult
+      return originalConditionOnly.call(plugin, slice, playerIndex)
     }
   }
 
   if (composed.checkWin) {
+    // A variant's own endings come before the family's defaults, as its
+    // frontmatter overrides the family's: Giveaway's player who has lost every
+    // piece has also run out of moves, and the family's stalemate rule must
+    // not decide that game.
     plugin.checkWin = function wrappedCheckWin(slice, full) {
-      const baseResult = originalCheckWin.call(plugin, slice, full)
-      if (baseResult !== null) return baseResult
-
-      const playerIndex = full.__players.currentIndex
-      const topology = plugin._topology
       const ctx = {
-        topology,
-        playerIndex,
+        topology: plugin._topology,
+        playerIndex: full.__players.currentIndex,
         playerCount,
         fullState: full,
         sliceState: slice,
         config: plugin._ruleConfig || {},
       }
-      return composed.checkWin(slice, ctx)
+      const ruleResult = composed.checkWin(slice, ctx)
+      if (ruleResult !== null && ruleResult !== undefined) return ruleResult
+      return originalCheckWin.call(plugin, slice, full)
     }
   }
 }

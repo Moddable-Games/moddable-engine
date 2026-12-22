@@ -144,7 +144,7 @@ engine:
   rules:
     forced-capture: { maximalCapture: true }
     win.threshold: false</code></pre>
-  <p>The shared rules are <code>forced-capture</code> (when a capture can be made, one must be) and <code>win.threshold</code> (a counter reaching a figure ends the game). A rule the engine does not have stops the game being created rather than being ignored.</p>
+  <p>The shared rules are <code>forced-capture</code> (when a capture can be made, one must be), <code>win.threshold</code> (a counter reaching a figure ends the game) and <code>win.no-pieces</code> (a player left with no pieces has won, with <code>outcome: wins</code>, or lost, with <code>outcome: loses</code>). A variant's rules decide the game before the family's own endings do. A rule the engine does not have stops the game being created rather than being ignored.</p>
 
   <h2 id="topology-types">Topology types</h2>
 

@@ -11,6 +11,8 @@ What changed in the engine, most recent first. The [README](README.md) says what
 - Compulsory capture is one shared rule. Draughts and Fanorona compose it, with the value of a capture and the tiebreaks given as settings, and Antichess, Giveaway and Suicide Chess switch it on in their pages; four copies are gone, and every draughts game replays move for move as before
 - Seven plugins named nineteen rules that nothing implemented. The names are gone, and a test fails if a plugin or a variant names a rule the games do not compose
 - Shared rules are told how many players sit at the table rather than being told two
+- Losing every piece is one shared rule, `win.no-pieces`, with `outcome: wins` for Antichess, Giveaway, Suicide Chess and Omnicide and `outcome: loses` for Horde; five copies of the check are gone. A variant's rules now decide a game before the family's own endings, as its frontmatter overrides the family's
+- Single-, three- and five-check end on the declared number of checks. The count was dropped by the first move that gave no check, so all three still played as ordinary chess after the counter was first fixed
 - `composeSharedRules` is exported from `@moddable/engine/play`, for a plugin built on its own to get the shared rules a game would give it
 
 #### 2026-12-21

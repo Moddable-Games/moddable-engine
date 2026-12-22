@@ -75,7 +75,7 @@ describe('AI finds board-state win conditions', () => {
     // But more importantly, white's pawn gets taken next turn if it goes there.
     // Simpler: White rook a2 (48), black pawn a3 (40). Capture is forced.
     const fen = '8/8/8/8/8/p7/R7/8'
-    const game = createVariantGame('antichess', fen, { rules: ['forced-capture'] })
+    const game = createVariantGame('antichess', fen, { rules: ['forced-capture', { 'win.no-pieces': { outcome: 'wins' } }] })
     const move = findBestMove(game, 0)
     expect(move.to).toBe(40)
   })
@@ -84,7 +84,7 @@ describe('AI finds board-state win conditions', () => {
     // Black queen on e1 (60), white pawn on e4 (36), black king on a8.
     // Qxe4 (to idx 36) eliminates white's last piece = black wins.
     const fen = 'k7/8/8/8/4P3/8/8/4q3'
-    const game = createVariantGame('horde', fen)
+    const game = createVariantGame('horde', fen, { rules: [{ 'win.no-pieces': { outcome: 'loses' } }] })
     const move = findBestMove(game, 1)
     expect(move.to).toBe(36)
   })

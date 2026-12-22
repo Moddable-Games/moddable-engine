@@ -4122,11 +4122,14 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     const mover = full.__players.currentIndex
     const opponent = 1 - mover
     if ((config.playerCount || 2) > 2) return result
-    if (!isInCheck(state.board, opponent)) return result
 
+    // The move builds a fresh slice, so the count is carried over every move,
+    // not only a checking one: a quiet move dropped it, and nothing counted
+    // again for the rest of the game.
+    const checks = isInCheck(state.board, opponent)
     const counted = {
       ...state,
-      checkCount: { ...slice.checkCount, [mover]: (slice.checkCount[mover] || 0) + 1 },
+      checkCount: checks ? { ...slice.checkCount, [mover]: (slice.checkCount[mover] || 0) + 1 } : slice.checkCount,
     }
     return result && result.state ? { ...result, state: counted } : counted
   }

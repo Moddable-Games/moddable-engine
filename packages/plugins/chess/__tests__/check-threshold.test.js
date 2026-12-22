@@ -1,6 +1,7 @@
 import '../index.js'
 import '../../../play/test-helpers/setup-rules-reader.js'
 import { createGame } from '../../../play/src/sdk.js'
+import { findLegalMove } from '../../../play/src/fen.js'
 
 // engine#88. single-check, three-check and five-check were three JavaScript
 // modules identical apart from one integer - 1, 3 and 5 - and that integer was
@@ -101,5 +102,38 @@ describe('check threshold, counted by the plugin and decided by the registry', (
     const slice = { ...sliceOf(game), checkCount: { 0: 0, 1: 3 } }
     game.loadState({ slice, players: { currentIndex: 0 } })
     expect(game.checkWin()).toBe(1)
+  })
+})
+
+// The tests above load a position and play one checking move. A whole game
+// found what they could not: the plugin's move builds a fresh slice, so the
+// first quiet move dropped the counter and nothing counted again. Single-,
+// three- and five-check still played as ordinary chess (2026-12-22).
+describe('the check count over a game played from the start', () => {
+  function play(variant, moves) {
+    const game = createGame('chess', variant)
+    for (const notation of moves) {
+      const move = findLegalMove(game, notation)
+      if (!move) throw new Error(`${notation} is not legal`)
+      game.applyMove(move)
+    }
+    return game
+  }
+
+  it('survives quiet moves', () => {
+    expect(sliceOf(play('threeCheck', ['e2e4', 'e7e5', 'g1f3', 'b8c6'])).checkCount).toEqual({ 0: 0, 1: 0 })
+  })
+
+  it('ends single-check at the first check, after quiet moves', () => {
+    // 1. e4 e5 2. Qh5 Nc6 3. Qxf7+
+    const game = play('singleCheck', ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'h5f7'])
+    expect(sliceOf(game).checkCount[0]).toBe(1)
+    expect(game.checkWin()).not.toBeNull()
+  })
+
+  it('plays on in three-check after one check', () => {
+    const game = play('threeCheck', ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'h5f7'])
+    expect(sliceOf(game).checkCount[0]).toBe(1)
+    expect(game.checkWin()).toBeNull()
   })
 })

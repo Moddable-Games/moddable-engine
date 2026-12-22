@@ -1,13 +1,6 @@
 export const horde = {
   key: 'horde',
 
-  winCondition(state, ctx) {
-    const board = state.board
-    const whiteHasPieces = board.some(p => p && p.owner === 0)
-    if (!whiteHasPieces) return 1
-    return null
-  },
-
   evaluate(state, ctx) {
     const board = state.board
     let whitePawns = 0, blackMaterial = 0
