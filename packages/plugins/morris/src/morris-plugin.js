@@ -174,7 +174,6 @@ export function createMorrisPlugin(variantConfig = {}, context = {}) {
     pieceTypes: ['man'],
     vocabulary: VOCABULARY,
     config,
-    rules: ['placement', 'mill.formation', 'mill.capture'],
 
     init(pluginConfig, { request } = {}) {
       // The board belongs to the topology: it knows the points, the lines and

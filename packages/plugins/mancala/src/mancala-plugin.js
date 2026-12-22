@@ -515,7 +515,6 @@ export function createMancalaPlugin(variantConfig = {}, context = {}) {
     pieceTypes: ['seed'],
     vocabulary: { seed: { symbols: { 0: 's', 1: 'S' } } },
     config,
-    rules: ['sowing', 'capture.mancala'],
 
     init(pluginConfig, { request }) {
       topology = request('core.topology')

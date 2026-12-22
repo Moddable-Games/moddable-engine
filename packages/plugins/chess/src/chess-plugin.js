@@ -3956,7 +3956,17 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // what a check is. Deciding that N of them ends the game does not, so that
   // half is the registry's.
   const composedRules = []
-  const composedRuleDefaults = {}
+  // How a chess move reads to the shared rules a variant may switch on in its
+  // frontmatter (`rules: [forced-capture]`): a capture takes what stands on
+  // the destination, or a pawn en passant.
+  const composedRuleDefaults = {
+    'forced-capture': {
+      captureDetector: (move, state) => {
+        const target = state.board[move.to]
+        return (target !== null && target !== undefined) || Boolean(move.enPassant)
+      },
+    },
+  }
   if (config.checkThreshold) {
     composedRules.push('win.threshold')
     composedRuleDefaults['win.threshold'] = {

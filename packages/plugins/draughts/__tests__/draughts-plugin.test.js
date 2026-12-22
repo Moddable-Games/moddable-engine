@@ -1,4 +1,9 @@
-import { createDraughtsPlugin } from '../index.js'
+import { createDraughtsPlugin as createBarePlugin } from '../index.js'
+import { composeSharedRules } from '../../../play/src/rules.js'
+
+// The plugin as a game composes it: whether a capture must be made, and which,
+// is the shared forced-capture rule's (engine#88).
+const createDraughtsPlugin = (config) => composeSharedRules(createBarePlugin(config))
 
 function makeContext(currentIndex = 0) {
   return { __players: { currentIndex } }
@@ -314,12 +319,9 @@ describe('plugin-draughts', () => {
       expect(plugin.pieceTypes).toEqual(['man', 'king'])
     })
 
-    it('declares rules for composition', () => {
-      const plugin = createDraughtsPlugin()
-      expect(plugin.rules).toBeDefined()
-      expect(plugin.rules).toContain('forced-capture')
-      expect(plugin.rules).toContain('chain-capture')
-      expect(plugin.rules).toContain('promotion.rank-reach')
+    it('composes the shared forced-capture rule only where captures are compulsory', () => {
+      expect(createDraughtsPlugin().rules).toEqual(['forced-capture'])
+      expect(createDraughtsPlugin({ forcedCapture: false }).rules).toEqual([])
     })
   })
 })

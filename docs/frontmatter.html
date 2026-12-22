@@ -135,6 +135,17 @@ engine:
   <h3 id="pieces">pieces</h3>
   <p>Which piece set to use and optional configuration (borders, vocabulary mapping, FEN overrides).</p>
 
+  <h3 id="rules">rules</h3>
+  <p>Rules from the shared registry the variant plays. A shared rule is written once and works in any family: the family says how its moves read to the rule, and the variant says whether to play it. List rules to switch them on, or give settings, or switch one off with <code>false</code>:</p>
+  <pre><code>engine:
+  rules: [forced-capture]
+
+engine:
+  rules:
+    forced-capture: { maximalCapture: true }
+    win.threshold: false</code></pre>
+  <p>The shared rules are <code>forced-capture</code> (when a capture can be made, one must be) and <code>win.threshold</code> (a counter reaching a figure ends the game). A rule the engine does not have stops the game being created rather than being ignored.</p>
+
   <h2 id="topology-types">Topology types</h2>
 
   <h3 id="topo-grid">grid</h3>

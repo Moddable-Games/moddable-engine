@@ -235,13 +235,5 @@ describe('plugin-shogi', () => {
       const plugin = createShogiPlugin()
       expect(plugin.sliceName).toBe('shogi')
     })
-
-    it('declares rules for composition', () => {
-      const plugin = createShogiPlugin()
-      expect(plugin.rules).toContain('capture.recruit')
-      expect(plugin.rules).toContain('promotion.zone')
-      expect(plugin.rules).toContain('check')
-      expect(plugin.rules).toContain('checkmate')
-    })
   })
 })

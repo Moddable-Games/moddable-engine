@@ -501,7 +501,7 @@ function variantEngineFromState(state) {
 
 // The engine keys play does not treat as plugin config: `STRUCTURAL_KEYS` in
 // packages/play, plus the two the editor writes at the top level itself.
-const ENGINE_STRUCTURAL_KEYS = new Set(['topology', 'players', 'firstPlayer', 'turnOrder', 'meta', 'surface', 'render', 'components', 'plugins', 'pieces', 'setup', 'vocabulary'])
+const ENGINE_STRUCTURAL_KEYS = new Set(['topology', 'players', 'firstPlayer', 'turnOrder', 'rules', 'meta', 'surface', 'render', 'components', 'plugins', 'pieces', 'setup', 'vocabulary'])
 
 // The engine keys the page's own controls write. Every other top-level key -
 // a turn order, a vocabulary, a first player - is held as an other setting.

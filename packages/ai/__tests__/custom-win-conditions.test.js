@@ -11,6 +11,7 @@ import '../../play/src/bootstrap-plugins.js'
 import { createGameFromDefinition } from '../../game/index.js'
 import { createGridTopology } from '../../topologies/grid/index.js'
 import { getVariantConfig } from '../../play/src/variant-registry.js'
+import { WIRED_RULES } from '../../play/src/rules.js'
 
 function createVariantGame(variantKey, setup, overrides = {}) {
   const vCfg = getVariantConfig('chess', variantKey) || {}
@@ -20,10 +21,13 @@ function createVariantGame(variantKey, setup, overrides = {}) {
       topology: { type: 'grid', rows: overrides.rows || vCfg.rows || 8, cols: overrides.cols || vCfg.cols || 8 },
       players: { names: ['white', 'black'], count: 2 },
       plugins: { chess: pluginConfig },
+      // The shared rules the variant's page switches on (engine.rules).
+      rules: overrides.rules || [],
     },
     {
       topologies: { grid: (config) => createGridTopology(config) },
       pluginFactories: { chess: (cfg, ctx) => createChessPlugin(cfg, ctx) },
+      rules: WIRED_RULES,
     }
   )
 }
@@ -71,7 +75,7 @@ describe('AI finds board-state win conditions', () => {
     // But more importantly, white's pawn gets taken next turn if it goes there.
     // Simpler: White rook a2 (48), black pawn a3 (40). Capture is forced.
     const fen = '8/8/8/8/8/p7/R7/8'
-    const game = createVariantGame('antichess', fen)
+    const game = createVariantGame('antichess', fen, { rules: ['forced-capture'] })
     const move = findBestMove(game, 0)
     expect(move.to).toBe(40)
   })

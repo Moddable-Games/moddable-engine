@@ -2,15 +2,6 @@ export const suicideChess = {
   key: 'suicideChess',
   slug: 'suicide-chess',
 
-  moveFilter(moves, state, ctx) {
-    const board = state.board
-    const captures = moves.filter(m => {
-      const target = board[m.to]
-      return (target !== null && target !== undefined) || m.enPassant
-    })
-    return captures.length > 0 ? captures : moves
-  },
-
   winCondition(state, ctx) {
     const board = state.board
     const opponent = 1 - ctx.currentPlayer

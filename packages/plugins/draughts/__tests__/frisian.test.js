@@ -1,4 +1,9 @@
-import { createDraughtsPlugin } from '../index.js'
+import { createDraughtsPlugin as createBarePlugin } from '../index.js'
+import { composeSharedRules } from '../../../play/src/rules.js'
+
+// The plugin as a game composes it: whether a capture must be made, and which,
+// is the shared forced-capture rule's (engine#88).
+const createDraughtsPlugin = (config) => composeSharedRules(createBarePlugin(config))
 import '../../../play/src/bootstrap-plugins.js'
 import '../../../play/test-helpers/setup-rules-reader.js'
 import { createGameForFamily } from '../../../play/src/play.js'

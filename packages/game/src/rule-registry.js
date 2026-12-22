@@ -3,14 +3,21 @@ import { resolveOrder, validateTopologyNeeds } from '../../rule/index.js'
 
 export { createRuleRegistry }
 
-export function resolveRuleOverrides(baseRules, overrides, registry) {
+// `defaults` are the plugin's own settings for each rule (its ruleDefaults):
+// how that family's moves are read. A variant switching a rule on gets them,
+// and its own settings are laid over them.
+export function resolveRuleOverrides(baseRules, overrides, registry, defaults = {}) {
   const active = [...baseRules]
+  // A rule a variant names that the registry does not hold would otherwise be
+  // skipped in silence, and the variant would play without it.
+  const create = (id, config = {}) => {
+    if (!registry.has(id)) throw new Error(`Rule "${id}" is switched on but not registered. Registered: ${registry.getAll().join(', ') || 'none'}`)
+    return registry.create(id, { ...(defaults[id] || {}), ...config })
+  }
 
   for (const override of overrides) {
     if (typeof override === 'string') {
-      if (!active.find(r => r.id === override) && registry.has(override)) {
-        active.push(registry.create(override))
-      }
+      if (!active.find(r => r.id === override)) active.push(create(override))
     } else if (typeof override === 'object') {
       for (const [id, config] of Object.entries(override)) {
         if (config === false || (config && config.enabled === false)) {
@@ -18,11 +25,8 @@ export function resolveRuleOverrides(baseRules, overrides, registry) {
           if (idx !== -1) active.splice(idx, 1)
         } else if (typeof config === 'object') {
           const idx = active.findIndex(r => r.id === id)
-          if (idx !== -1) {
-            active[idx] = registry.create(id, config)
-          } else if (registry.has(id)) {
-            active.push(registry.create(id, config))
-          }
+          if (idx !== -1) active[idx] = create(id, config)
+          else active.push(create(id, config))
         }
       }
     }
@@ -31,8 +35,9 @@ export function resolveRuleOverrides(baseRules, overrides, registry) {
   return active
 }
 
-export function wrapPluginWithRules(plugin, registry, overrides = []) {
-  const baseRules = plugin.rules
+// `playerCount` is the number of seats at the table, passed to every rule.
+export function wrapPluginWithRules(plugin, registry, overrides = [], { playerCount = 2 } = {}) {
+  const baseRules = (plugin.rules || [])
     .filter(id => registry.has(id))
     .map(id => {
       const config = (plugin.ruleDefaults && plugin.ruleDefaults[id]) || {}
@@ -41,7 +46,7 @@ export function wrapPluginWithRules(plugin, registry, overrides = []) {
 
   if (baseRules.length === 0 && overrides.length === 0) return
 
-  const finalRules = resolveRuleOverrides(baseRules, overrides, registry)
+  const finalRules = resolveRuleOverrides(baseRules, overrides, registry, plugin.ruleDefaults || {})
   const ruleConfigs = {}
   for (const rule of finalRules) {
     const id = rule.id
@@ -63,7 +68,7 @@ export function wrapPluginWithRules(plugin, registry, overrides = []) {
     plugin.init = function wrappedInit(pluginConfig, context) {
       const baseState = originalInit.call(plugin, pluginConfig, context)
       const topology = context.request('core.topology')
-      const ruleState = composed.init({ topology, playerCount: 2 })
+      const ruleState = composed.init({ topology, playerCount })
       return { ...baseState, ...ruleState }
     }
   }
@@ -76,7 +81,7 @@ export function wrapPluginWithRules(plugin, registry, overrides = []) {
       const ctx = {
         topology,
         playerIndex,
-        playerCount: 2,
+        playerCount,
         fullState: full,
         sliceState: slice,
         config: plugin._ruleConfig || {},
@@ -98,7 +103,7 @@ export function wrapPluginWithRules(plugin, registry, overrides = []) {
       const ctx = {
         topology,
         playerIndex,
-        playerCount: 2,
+        playerCount,
         fullState: full,
         sliceState: slice,
         config: plugin._ruleConfig || {},
@@ -138,7 +143,7 @@ export function wrapPluginWithRules(plugin, registry, overrides = []) {
       return composed.checkWin(slice, {
         topology: plugin._topology,
         playerIndex,
-        playerCount: 2,
+        playerCount,
         sliceState: slice,
         config: plugin._ruleConfig || {},
       })
@@ -155,7 +160,7 @@ export function wrapPluginWithRules(plugin, registry, overrides = []) {
       const ctx = {
         topology,
         playerIndex,
-        playerCount: 2,
+        playerCount,
         fullState: full,
         sliceState: slice,
         config: plugin._ruleConfig || {},

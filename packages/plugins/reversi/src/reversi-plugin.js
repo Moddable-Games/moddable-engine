@@ -138,7 +138,6 @@ export function createReversiPlugin(variantConfig = {}, context = {}) {
     pieceTypes: ['disc'],
     vocabulary: VOCABULARY,
     config,
-    rules: ['placement', 'capture.custodial', 'territory.count', 'pass.forced'],
 
     init(pluginConfig, { request }) {
       topology = request('core.topology')

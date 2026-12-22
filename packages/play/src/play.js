@@ -350,7 +350,7 @@ function resolveMeta(family, variant) {
         title: resolved.meta?.label || variant,
         slug: variant,
         parent: family,
-        engine: { players, firstPlayer: resolved.firstPlayer, turnOrder: resolved.turnOrder, plugins: { [family]: pluginConfig } },
+        engine: { players, firstPlayer: resolved.firstPlayer, turnOrder: resolved.turnOrder, rules: resolved.rules, plugins: { [family]: pluginConfig } },
       }
       if (topo.type) def.engine.topology = { ...topo }
       return def
@@ -379,7 +379,7 @@ function resolveMeta(family, variant) {
       title: resolved.meta?.label || variant,
       slug: variant,
       parent: family,
-      engine: { players, firstPlayer: resolved.firstPlayer, turnOrder: resolved.turnOrder, plugins: { [family]: pluginConfig } },
+      engine: { players, firstPlayer: resolved.firstPlayer, turnOrder: resolved.turnOrder, rules: resolved.rules, plugins: { [family]: pluginConfig } },
     }
     if (topo.type) def.engine.topology = { ...topo }
     if (resolved.render) def.engine.render = resolved.render

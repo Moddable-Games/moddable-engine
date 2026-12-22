@@ -50,7 +50,7 @@ export function definitionFromVariant(family, config, defaults = {}) {
 
 // The engine keys that are not plugin config. Every other key of a resolved
 // engine block is folded into the plugin's config.
-export const STRUCTURAL_KEYS = new Set(['topology', 'players', 'firstPlayer', 'turnOrder', 'meta', 'surface', 'render', 'components', 'plugins', 'plugin', 'pieces'])
+export const STRUCTURAL_KEYS = new Set(['topology', 'players', 'firstPlayer', 'turnOrder', 'rules', 'meta', 'surface', 'render', 'components', 'plugins', 'plugin', 'pieces'])
 
 // Keys a registered variant carries for the pages, not for its plugin.
 const REGISTRY_PRESENTATION_KEYS = new Set(['key', 'label', 'title', 'group', 'description', 'rule', 'board', 'extends', 'hidden', 'playerNames', 'definition', 'rows', 'cols', 'size', 'notation', 'topology', 'players'])
@@ -109,6 +109,8 @@ export function definitionFromResolved(family, variant, resolved, registryCfg = 
   const engine = { players, plugins: { [family]: pluginConfig } }
   if (resolved.firstPlayer !== undefined) engine.firstPlayer = resolved.firstPlayer
   if (resolved.turnOrder !== undefined) engine.turnOrder = resolved.turnOrder
+  // The shared rules the variant switches on (engine#88).
+  if (resolved.rules !== undefined) engine.rules = resolved.rules
   const def = { title: resolved.meta?.label || variant, slug: variant, parent: family, engine }
   if (topology) def.engine.topology = topology
   // The deck, tiles or dice a component game is played with (engine#176).

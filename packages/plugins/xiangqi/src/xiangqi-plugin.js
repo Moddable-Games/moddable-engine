@@ -568,7 +568,6 @@ export function createXiangqiPlugin(variantConfig = {}, context = {}) {
     pieceTypes: Object.keys(VOCABULARY),
     vocabulary: VOCABULARY,
     config,
-    rules: ['constraint.region', 'capture.screen-jump', 'constraint.facing', 'check', 'checkmate'],
 
     // What a seat may see. A face-down piece's true identity is known to
     // NEITHER player - that is the variant, not a per-seat asymmetry - so the

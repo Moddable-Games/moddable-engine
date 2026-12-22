@@ -30,6 +30,15 @@ export function produce(meta) {
     definition.setup = engine.setup
   }
 
+  // Rules from the shared registry a variant switches on, off or reconfigures:
+  //   rules: [forced-capture]
+  //   rules: { forced-capture: { maximalCapture: true }, repetition: false }
+  // The plugin says how a rule reads its moves (ruleDefaults); this says
+  // whether the variant plays it.
+  if (engine.rules) {
+    definition.rules = Array.isArray(engine.rules) ? engine.rules : [engine.rules]
+  }
+
   const layout = produceLayout(engine)
   if (layout) {
     definition.layout = layout

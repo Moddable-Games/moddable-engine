@@ -595,7 +595,6 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
     pieceTypes: ['king', 'rook', 'bishop', 'gold', 'silver', 'knight', 'lance', 'pawn'],
     vocabulary: VOCABULARY,
     config,
-    rules: ['capture.recruit', 'promotion.zone', 'check', 'checkmate'],
 
     init(pluginConfig, { request }) {
       topology = request('core.topology')

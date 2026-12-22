@@ -7,6 +7,11 @@ What changed in the engine, most recent first. The [README](README.md) says what
 - Table games share their dealing, trick play and partnerships instead of writing them per shape. The seeded shuffle for each round had been written out 25 times; the dealer's packets round the table, with a skat, talon or dog set aside between passes, 11 times (now `dealAround` in component-deck); the winner of a trick 6 times; the duties to follow suit, trump and overtrump 4 times; and partnerships 6 times, under three different rules for when they apply. Every table game plays move for move as it did, checked by replaying 49 games from four seeds each
 - Partnerships apply when every seat they name is at the table and every seat is in one. A partial partnership left a seat outside every team sharing a side number with a team
 - The tableau docs list the shapes from the registry rather than by hand; the list had fallen four shapes behind
+- Shared rules reach the games. A variant switches one on in frontmatter (`engine.rules: [forced-capture]`); until now the key reached nothing, and a rule a variant named was dropped without a word. A rule the engine does not have now stops the game being created
+- Compulsory capture is one shared rule. Draughts and Fanorona compose it, with the value of a capture and the tiebreaks given as settings, and Antichess, Giveaway and Suicide Chess switch it on in their pages; four copies are gone, and every draughts game replays move for move as before
+- Seven plugins named nineteen rules that nothing implemented. The names are gone, and a test fails if a plugin or a variant names a rule the games do not compose
+- Shared rules are told how many players sit at the table rather than being told two
+- `composeSharedRules` is exported from `@moddable/engine/play`, for a plugin built on its own to get the shared rules a game would give it
 
 #### 2026-12-21
 - Los Alamos Vierschach plays as two allied teams in Vierschach's batting order: a checkmated player is eliminated, the army leaving the board with its King, and a team wins when both opposing Kings are mated. It had no four-player settings, played as a free-for-all, and hung at the first mate

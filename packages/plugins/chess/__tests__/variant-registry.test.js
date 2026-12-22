@@ -43,19 +43,11 @@ describe('variant-registry (chess variants via play registry)', () => {
       expect(result).toBe(0)
     })
 
-    it('antichess moveFilter forces captures', () => {
-      const config = getVariantConfig('chess', 'antichess')
-      const board = new Array(64).fill(null)
-      board[52] = { type: 'pawn', owner: 0 }
-      board[43] = { type: 'pawn', owner: 1 }
-      const moves = [
-        { from: 52, to: 44 },
-        { from: 52, to: 36 },
-        { from: 52, to: 43 },
-      ]
-      const filtered = config.moveFilter(moves, { board }, { currentPlayer: 0 })
-      expect(filtered.length).toBe(1)
-      expect(filtered[0].to).toBe(43)
+    it('antichess carries no capture filter of its own', () => {
+      // Compulsory capture is the shared forced-capture rule, switched on in
+      // the variant's page (engine#88); losing-chess-forced-capture.test.js
+      // plays it.
+      expect(getVariantConfig('chess', 'antichess').moveFilter).toBeUndefined()
     })
 
     it('racingKings has moveFilter and winCondition', () => {
