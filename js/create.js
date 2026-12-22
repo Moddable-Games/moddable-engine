@@ -19,6 +19,7 @@ import { getDeckConfig } from '../packages/component-deck/index.js'
 import { buildShapePanel, withValue } from './create-shape.js'
 import { tableLayout } from './card-table.js'
 import { splitCellId, fileNames, intersectionIndex } from '../packages/core/index.js'
+import { downloadText } from './download.js'
 
 let galleryIndex = null
 let state = defaultState('chess')
@@ -1151,13 +1152,7 @@ async function importYaml(text) {
 function exportYaml() {
   const yaml = exportText(state)
 
-  const blob = new Blob([yaml], { type: 'text/yaml' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${slugify(state.title)}.md`
-  a.click()
-  URL.revokeObjectURL(url)
+  downloadText(yaml, 'text/yaml', `${slugify(state.title)}.md`)
 }
 
 // --- topology visibility ---

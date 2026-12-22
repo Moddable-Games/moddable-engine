@@ -9,6 +9,8 @@
 // inlineExternalImages already existed in js/play.js, used only by PNG export.
 // It is here so both pages and both formats use one copy.
 
+import { triggerDownload, downloadPng } from './download.js'
+
 async function inlineExternalImages(svgEl) {
   const images = svgEl.querySelectorAll('image')
   const jobs = [...images].map(async img => {
@@ -60,15 +62,6 @@ function viewBoxSize(svgEl) {
   }
 }
 
-function triggerDownload(blob, filename) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
-}
-
 export async function exportSvgFile(svgEl, filename) {
   if (!svgEl) return false
   const clone = prepareClone(svgEl)
@@ -87,19 +80,6 @@ export async function exportPngFile(svgEl, filename, scale = 2) {
   await inlineExternalImages(clone)
   const svgString = new XMLSerializer().serializeToString(clone)
 
-  const canvas = document.createElement('canvas')
-  canvas.width = svgW * scale
-  canvas.height = svgH * scale
-  const ctx = canvas.getContext('2d')
-
-  await new Promise((resolve, reject) => {
-    const img = new Image()
-    img.onload = () => {
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-      canvas.toBlob(blob => { triggerDownload(blob, filename); resolve() }, 'image/png')
-    }
-    img.onerror = reject
-    img.src = URL.createObjectURL(new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' }))
-  })
+  await downloadPng({ svg: svgString, width: svgW, height: svgH, scale }, filename)
   return true
 }

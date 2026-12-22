@@ -1,4 +1,6 @@
 import { resolveRulesPageBase } from './play-shared.js'
+import { downloadText, downloadPng } from './download.js'
+import { addFamilyOptions } from './gallery-filters.js'
 
 const base = document.querySelector('meta[name="base-path"]')?.content || ''
 const INDEX_PATH = `${base}/boards/board-index.json`
@@ -39,15 +41,7 @@ function renderIntro() {
 }
 
 function populateFilters() {
-  const familyFilter = document.getElementById('family-filter')
-  const families = [...new Set(BOARDS.map(b => b.family))].sort()
-  for (const f of families) {
-    const count = BOARDS.filter(b => b.family === f).length
-    const opt = document.createElement('option')
-    opt.value = f
-    opt.textContent = `${f.replace(/-/g, ' ')} (${count})`
-    familyFilter.appendChild(opt)
-  }
+  addFamilyOptions(document.getElementById('family-filter'), BOARDS, family => family.replace(/-/g, ' '))
 }
 
 function getFiltered() {
@@ -131,51 +125,26 @@ function bindControls() {
     if (!board) return
 
     if (btn.dataset.action === 'svg') downloadSvg(board)
-    if (btn.dataset.action === 'png') downloadPng(board)
+    if (btn.dataset.action === 'png') downloadBoardPng(board)
   })
 }
 
 async function downloadSvg(board) {
   const res = await fetch(board.svg)
   const svg = await res.text()
-  const blob = new Blob([svg], { type: 'image/svg+xml' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${board.family}-${board.variant}.svg`
-  a.click()
-  URL.revokeObjectURL(url)
+  downloadText(svg, 'image/svg+xml', `${board.family}-${board.variant}.svg`)
 }
 
-async function downloadPng(board) {
+async function downloadBoardPng(board) {
   const res = await fetch(board.svg)
   const svgText = await res.text()
 
   const parser = new DOMParser()
   const doc = parser.parseFromString(svgText, 'image/svg+xml')
   const svgEl = doc.documentElement
-  const w = parseFloat(svgEl.getAttribute('width')) || 400
-  const h = parseFloat(svgEl.getAttribute('height')) || 400
-  const scale = 2
-  const canvas = document.createElement('canvas')
-  canvas.width = w * scale
-  canvas.height = h * scale
-  const ctx = canvas.getContext('2d')
-
-  const img = new Image()
-  img.onload = () => {
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-    canvas.toBlob(blob => {
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `${board.family}-${board.variant}.png`
-      a.click()
-      URL.revokeObjectURL(url)
-    }, 'image/png')
-  }
-  const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' })
-  img.src = URL.createObjectURL(blob)
+  const width = parseFloat(svgEl.getAttribute('width')) || 400
+  const height = parseFloat(svgEl.getAttribute('height')) || 400
+  return downloadPng({ svg: svgText, width, height }, `${board.family}-${board.variant}.png`)
 }
 
 document.addEventListener('DOMContentLoaded', init)

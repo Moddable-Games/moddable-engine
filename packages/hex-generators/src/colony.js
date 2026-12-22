@@ -1,5 +1,6 @@
 import { registerGame } from './game-registry.js';
 import { createSeededRng } from '../../core/index.js';
+import { shuffle, hexRing, ringedBoard } from './hex-board.js';
 
 var terrainPool = {
     base: [
@@ -45,31 +46,6 @@ var directions = [
     { q: -1, r: 0 }, { q: 0, r: -1 }, { q: 1, r: -1 }
 ];
 
-function generateRing(radius) {
-    if (radius === 0) return [{ q: 0, r: 0 }];
-    var results = [];
-    var q = 0, r = -radius;
-    for (var d = 0; d < 6; d++) {
-        for (var step = 0; step < radius; step++) {
-            results.push({ q: q, r: r });
-            q += directions[d].q;
-            r += directions[d].r;
-        }
-    }
-    return results;
-}
-
-function generateGrid(rings) {
-    var positions = [];
-    for (var ring = 0; ring <= rings; ring++) {
-        var hexes = generateRing(ring);
-        for (var i = 0; i < hexes.length; i++) {
-            positions.push({ q: hexes[i].q, r: hexes[i].r, ring: ring });
-        }
-    }
-    return positions;
-}
-
 function buildPool(poolDef) {
     var tiles = [];
     for (var i = 0; i < poolDef.length; i++) {
@@ -78,16 +54,6 @@ function buildPool(poolDef) {
         }
     }
     return tiles;
-}
-
-function shuffle(arr, rng) {
-    for (var i = arr.length - 1; i > 0; i--) {
-        var j = rng.integer(0, i);
-        var tmp = arr[i];
-        arr[i] = arr[j];
-        arr[j] = tmp;
-    }
-    return arr;
 }
 
 function getNeighborKeys(q, r) {
@@ -263,7 +229,7 @@ function generateSeafarersMap(layoutKey, seed) {
     var pool = buildPool(seafarersTerrainPools[layoutKey]);
     var landCount = pool.length;
     var gridSize = landCount > 30 ? 4 : 3;
-    var allPositions = generateGrid(gridSize);
+    var allPositions = ringedBoard(gridSize);
 
     shuffle(pool, rng);
 
@@ -287,7 +253,7 @@ function generateSeafarersMap(layoutKey, seed) {
         if (!landSet[key]) seaPositions.push(allPositions[i]);
     }
 
-    var frameRing = generateRing(gridSize + 1);
+    var frameRing = hexRing(gridSize + 1);
     for (var i = 0; i < frameRing.length; i++) {
         seaPositions.push({ q: frameRing[i].q, r: frameRing[i].r, ring: gridSize + 1 });
     }
@@ -432,7 +398,7 @@ function generateBaseMap(layoutDef, seed) {
             positions.push({ q: c.q, r: c.r, ring: Math.max(Math.abs(c.q), Math.abs(c.r), Math.abs(c.q + c.r)) });
         }
     } else {
-        positions = generateGrid(layoutDef.rings);
+        positions = ringedBoard(layoutDef.rings);
     }
 
     var tiles = buildPool(terrainPool[layoutDef.pool]);

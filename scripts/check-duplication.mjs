@@ -258,7 +258,7 @@ if (seedMixers.length > 0) {
 //     the slack never hides the next copy.
 //
 //     `node scripts/check-duplication.mjs --list` prints every cluster.
-const COPIES_CEILING = 27
+const COPIES_CEILING = 17
 const similar = findSimilarFunctions(ROOT, ['packages', 'js', 'scripts'])
 const listClusters = () => similar.clusters
   .map(g => '      ' + g.map(m => `${m.file}:${m.line} ${m.name}`).join('\n        ~ '))

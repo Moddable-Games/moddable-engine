@@ -1,3 +1,6 @@
+import { downloadText, downloadPng } from './download.js'
+import { addFamilyOptions, addSetOptions } from './gallery-filters.js'
+
 const base = document.querySelector('meta[name="base-path"]')?.content || ''
 const TILE_INDEX_PATH = `${base}/tiles/tile-index.json`
 const SETS_BASE = `${base}/tiles/sets`
@@ -26,24 +29,8 @@ function renderIntro() {
 }
 
 function populateFilters() {
-  const familyFilter = document.getElementById('family-filter')
-  const setFilter = document.getElementById('set-filter')
-  const families = [...new Set(SETS.map(s => s.family))].sort()
-
-  families.forEach(f => {
-    const count = SETS.filter(s => s.family === f).length
-    const opt = document.createElement('option')
-    opt.value = f
-    opt.textContent = `${capitalise(f)} (${count})`
-    familyFilter.appendChild(opt)
-  })
-
-  SETS.forEach(s => {
-    const opt = document.createElement('option')
-    opt.value = s.id
-    opt.textContent = `${s.name} (${getTileCount(s)})`
-    setFilter.appendChild(opt)
-  })
+  addFamilyOptions(document.getElementById('family-filter'), SETS)
+  addSetOptions(document.getElementById('set-filter'), SETS, getTileCount)
 }
 
 function bindControls() {
@@ -64,40 +51,17 @@ function bindControls() {
     const src = cell.dataset.src
     if (!src) return
     if (btn.dataset.action === 'svg') downloadSvg(src, filename)
-    if (btn.dataset.action === 'png') downloadPng(src, filename)
+    if (btn.dataset.action === 'png') downloadTilePng(src, filename)
   })
 }
 
 async function downloadSvg(src, filename) {
-  const res = await fetch(src)
-  const svg = await res.text()
-  const blob = new Blob([svg], { type: 'image/svg+xml' })
-  triggerDownload(blob, `${filename}.svg`)
+  downloadText(await (await fetch(src)).text(), 'image/svg+xml', `${filename}.svg`)
 }
 
-async function downloadPng(src, filename) {
+function downloadTilePng(src, filename) {
   const size = parseInt(document.getElementById('size-select').value) || 56
-  const scale = 2
-  const canvas = document.createElement('canvas')
-  canvas.width = size * scale
-  canvas.height = size * scale
-  const ctx = canvas.getContext('2d')
-  const img = new Image()
-  img.crossOrigin = 'anonymous'
-  img.onload = () => {
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-    canvas.toBlob(blob => triggerDownload(blob, `${filename}.png`), 'image/png')
-  }
-  img.src = src
-}
-
-function triggerDownload(blob, filename) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
+  return downloadPng({ src, width: size, height: size }, `${filename}.png`)
 }
 
 function onSizeChange() {
@@ -164,7 +128,10 @@ function render() {
       html += `<div class="piece-cell bg-${bg} shape-${set.shape}" data-filename="${set.id}-${key}" data-src="${src}">`
       html += `<img src="${src}" alt="${key}" loading="lazy">`
       html += `<span class="piece-label">${key}</span>`
-      html += `<div class="piece-cell-actions"><button class="btn-icon" data-action="svg" title="Download SVG">SVG</button><button class="btn-icon" data-action="png" title="Download PNG">PNG</button></div>`
+      // A raster tile has no SVG to save: offered one, it saved the PNG's
+      // bytes under an .svg name.
+      const svgButton = set.format === 'svg' ? `<button class="btn-icon" data-action="svg" title="Download SVG">SVG</button>` : ''
+      html += `<div class="piece-cell-actions">${svgButton}<button class="btn-icon" data-action="png" title="Download PNG">PNG</button></div>`
       html += `</div>`
     })
     html += `</div></div>`
@@ -173,10 +140,6 @@ function render() {
   container.innerHTML = html
   document.getElementById('gallery-stats').textContent =
     `${filtered.length} sets · ${totalShown} tiles shown`
-}
-
-function capitalise(s) {
-  return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
 document.addEventListener('DOMContentLoaded', init)
