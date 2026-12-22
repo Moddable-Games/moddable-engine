@@ -35,6 +35,28 @@ export const RULES = {
   visibility: createVisibilityRule,
 }
 
+// The shared rules a family can play, described for an editor: each rule the
+// family explains in its `ruleDefaults` (how its board reads for that rule),
+// when it supplies everything the rule needs from the game and offers any
+// method the rule calls on it. Each comes with its description and the
+// settings a variant may give it; what the game supplies is left out.
+export function availableRules(plugin) {
+  const defaults = (plugin && plugin.ruleDefaults) || {}
+  const offered = []
+  for (const [id, factory] of Object.entries(RULES)) {
+    if (!defaults[id]) continue
+    const rule = factory({})
+    const supplies = rule.gameSupplies || []
+    if (supplies.some(key => defaults[id][key] === undefined || defaults[id][key] === null)) continue
+    if ((rule.pluginOffers || []).some(method => typeof plugin[method] !== 'function')) continue
+    const settings = Object.entries(rule.configSchema || {})
+      .filter(([key, schema]) => !supplies.includes(key) && schema.type !== 'function' && schema.type !== 'functions')
+      .map(([key, schema]) => ({ key, ...schema }))
+    offered.push({ id, description: rule.description, settings })
+  }
+  return offered
+}
+
 // A plugin built on its own, outside a game, composed with the shared rules it
 // declares and any a variant switches on - the same composition a game gives
 // it. A plugin used bare plays without its shared rules: draughts would let a

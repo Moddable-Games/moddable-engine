@@ -136,6 +136,7 @@ export function createZoneWinRule(config = {}) {
     category: 'terminal',
     requires: [],
     topologyNeeds: [],
+    gameSupplies: ['zone'],
 
     configSchema: {
       in: { type: 'string', default: null },

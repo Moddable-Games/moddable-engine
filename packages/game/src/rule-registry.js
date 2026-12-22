@@ -3,6 +3,15 @@ import { resolveOrder, validateTopologyNeeds } from '../../rule/index.js'
 
 export { createRuleRegistry }
 
+// A rule names what only the game can say (`gameSupplies`: where a zone is,
+// how a line runs). A game that does not say it cannot play the rule, and is
+// told so here rather than playing it wrong.
+function supplied(rule, settings) {
+  const missing = (rule.gameSupplies || []).filter(key => settings[key] === undefined || settings[key] === null)
+  if (missing.length) throw new Error(`Rule "${rule.id}" needs the game to supply ${missing.join(', ')}, and this one does not.`)
+  return rule
+}
+
 // `defaults` are the plugin's own settings for each rule (its ruleDefaults):
 // how that family's moves are read. A variant switching a rule on gets them,
 // and its own settings are laid over them.
@@ -12,7 +21,7 @@ export function resolveRuleOverrides(baseRules, overrides, registry, defaults = 
   // skipped in silence, and the variant would play without it.
   const create = (id, config = {}) => {
     if (!registry.has(id)) throw new Error(`Rule "${id}" is switched on but not registered. Registered: ${registry.getAll().join(', ') || 'none'}`)
-    return registry.create(id, { ...(defaults[id] || {}), ...config })
+    return supplied(registry.create(id, { ...(defaults[id] || {}), ...config }), { ...(defaults[id] || {}), ...config })
   }
 
   for (const override of overrides) {
@@ -43,7 +52,7 @@ export function wrapPluginWithRules(plugin, registry, overrides = [], { playerCo
     .map(id => {
       if (!registry.has(id)) throw new Error(`Plugin "${plugin.sliceName || plugin.name}" declares rule "${id}", which is not registered. Registered: ${registry.getAll().join(', ') || 'none'}`)
       const config = (plugin.ruleDefaults && plugin.ruleDefaults[id]) || {}
-      return registry.create(id, config)
+      return supplied(registry.create(id, config), config)
     })
 
   if (baseRules.length === 0 && overrides.length === 0) return

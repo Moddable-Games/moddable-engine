@@ -3938,6 +3938,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     mover: (move) => move.from,
     movesFor: (state, seat, ctx) => getLegalMoves(state, { ...ctx.fullState, __players: { ...ctx.fullState.__players, currentIndex: seat } }),
   }
+  // A side's pieces are read off the board as it stands.
+  composedRuleDefaults['win.no-pieces'] = {}
   composedRuleDefaults.visibility = {
     everyCell: () => allPositions(),
     cells: (state) => allPositions().map(pos => [pos, getCell(state.board, pos)]),

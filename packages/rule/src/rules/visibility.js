@@ -36,6 +36,8 @@ export function createVisibilityRule(config = {}) {
     category: 'visibility',
     requires: [],
     topologyNeeds: [],
+    gameSupplies: ['everyCell'],
+    pluginOffers: ['withVisibility'],
     // Read by the plugin's withVisibility: what a seat sees decides what it
     // may try (a seat that sees its moves has nothing to try blind).
     settings: { sees },

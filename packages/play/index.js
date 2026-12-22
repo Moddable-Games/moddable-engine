@@ -82,5 +82,5 @@ export {
   flagPositionKeySuffix,
 } from './src/variant-flags.js'
 export { definitionFromResolved } from './src/variant-definition.js'
-export { composeSharedRules, RULES } from './src/rules.js'
+export { composeSharedRules, RULES, availableRules } from './src/rules.js'
 export { settingsFor, applySettings } from './src/game-settings.js'

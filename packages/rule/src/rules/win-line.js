@@ -59,6 +59,7 @@ export function createLineWinRule(config = {}) {
     category: 'terminal',
     requires: [],
     topologyNeeds: [],
+    gameSupplies: ['axes', 'step'],
 
     configSchema: {
       length: { type: 'number', default: null },

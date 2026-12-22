@@ -28,6 +28,8 @@ export function createThresholdWinRule(config = {}) {
     category: 'terminal',
     requires: [],
     topologyNeeds: [],
+    // The count is the game's: it says which one (chess: checks, Go: captures).
+    gameSupplies: ['counter'],
 
     configSchema: {
       counter: { type: 'string', default: 'checkCount' },

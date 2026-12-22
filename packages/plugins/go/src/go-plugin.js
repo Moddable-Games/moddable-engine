@@ -577,6 +577,7 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
         cells: stonesOf,
       },
       'win.threshold': { counter: 'captures' },
+      'win.no-pieces': { cells: stonesOf },
     },
 
     // Called by the rule registry when a variant switches on the shared
