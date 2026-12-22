@@ -21,15 +21,26 @@ async function waitForBoard(page) {
   await page.waitForSelector('[data-sq]', { timeout: 15000 })
 }
 
-async function waitForHumanTurn(page, seatLabel, timeout = 20000) {
-  await page.waitForFunction(
+// Resolves 'turn' when it is the human's move, or 'over' when the game has
+// ended. The test's human plays the first legal move it finds, which is weak
+// play, and the AI is entitled to win against it: 1. e4 Na6 2. Qf3 Rb8
+// 3. Bc4 Ra8 4. Bxf7# ended one run before the fourth round. How deep the AI
+// searches in its time budget depends on the machine, so whether it finds a
+// mate like that varies between runs. A game that ends is the AI having
+// answered every move, which is what this test checks, not a stall.
+async function waitForHumanTurnOrEnd(page, seatLabel, timeout = 20000) {
+  const handle = await page.waitForFunction(
     (label) => {
       const el = document.querySelector('.game-play-status')
-      return el && el.textContent.includes(label) && el.textContent.includes('to move')
+      if (!el) return false
+      const text = el.textContent
+      if (/ wins?!|^\s*Draw\b/.test(text)) return 'over'
+      return text.includes(label) && text.includes('to move') ? 'turn' : false
     },
     seatLabel,
     { timeout }
   )
+  return handle.jsonValue()
 }
 
 async function getHistoryLength(page) {
@@ -126,21 +137,25 @@ test.describe('AI multi-ply — AI never stalls', () => {
         await page.waitForTimeout(wait)
       }
 
+      let played = 0
       for (let round = 0; round < plies; round++) {
-        // Wait for it to be the human's turn
-        await waitForHumanTurn(page, seatLabel, wait * 4)
+        // Wait for it to be the human's turn, or for the game to have ended
+        if (await waitForHumanTurnOrEnd(page, seatLabel, wait * 4) === 'over') break
 
         // Human makes a move
         const moved = await makeHumanMove(page)
         expect(moved).toBe(true)
+        played++
 
         // Wait for AI to respond
         await page.waitForTimeout(wait)
       }
 
-      // Verify the game progressed (history should have moves)
+      // Verify the game progressed: a move-number for every round the human
+      // played, and at least one round before any ending
+      expect(played).toBeGreaterThan(0)
       const histLen = await getHistoryLength(page)
-      expect(histLen).toBeGreaterThanOrEqual(plies)
+      expect(histLen).toBeGreaterThanOrEqual(played)
     })
   }
 })
