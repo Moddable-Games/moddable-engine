@@ -5,23 +5,13 @@
 import { readFileSync, readdirSync, existsSync } from 'fs'
 import { resolve, join } from 'path'
 import { findSimilarFunctions } from './lib/similar-functions.mjs'
+import { walkFiles } from './lib/walk-files.mjs'
 
 const ROOT = import.meta.dirname ? resolve(import.meta.dirname, '..') : process.cwd()
 const errors = []
 
 function scanFiles(dir, ext = '.js') {
-  const results = []
-  if (!existsSync(dir)) return results
-  const walk = (d) => {
-    for (const entry of readdirSync(d, { withFileTypes: true })) {
-      if (entry.name === 'node_modules' || entry.name === '.git') continue
-      const full = join(d, entry.name)
-      if (entry.isDirectory()) walk(full)
-      else if (entry.name.endsWith(ext) || entry.name.endsWith('.mjs')) results.push(full)
-    }
-  }
-  walk(dir)
-  return results
+  return walkFiles(dir, { keep: name => name.endsWith(ext) || name.endsWith('.mjs') })
 }
 
 const isMain = import.meta.dirname && process.argv[1]?.endsWith('check-duplication.mjs')
@@ -258,7 +248,7 @@ if (seedMixers.length > 0) {
 //     the slack never hides the next copy.
 //
 //     `node scripts/check-duplication.mjs --list` prints every cluster.
-const COPIES_CEILING = 17
+const COPIES_CEILING = 8
 const similar = findSimilarFunctions(ROOT, ['packages', 'js', 'scripts'])
 const listClusters = () => similar.clusters
   .map(g => '      ' + g.map(m => `${m.file}:${m.line} ${m.name}`).join('\n        ~ '))

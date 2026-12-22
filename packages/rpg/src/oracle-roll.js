@@ -34,16 +34,29 @@ function tablesFor(data, categoryId) {
   return []
 }
 
-export function getOracleEntries(data, categoryId) {
-  return tablesFor(data, categoryId).flatMap(table =>
+// Every row of the tables as an entry to roll on: a plain string becomes
+// `{ result }`, and a row with no range of its own is its place in the table.
+// `label(table)` gives the fields that say which table a row came from.
+export function tableEntries(tables, label) {
+  return tables.flatMap(table =>
     (table.entries || []).map((e, i) => {
       const entry = typeof e === 'string' ? { result: e } : { ...e }
       if (entry.min == null) { entry.min = i + 1; entry.max = i + 1 }
-      if (table.name) entry._tableName = table.name
-      if (table.id) entry._tableId = table.id
-      return entry
+      return Object.assign(entry, label(table))
     })
   )
+}
+
+// Which table a row or a roll came from.
+function tableLabel(table) {
+  return {
+    ...(table.name ? { _tableName: table.name } : {}),
+    ...(table.id ? { _tableId: table.id } : {}),
+  }
+}
+
+export function getOracleEntries(data, categoryId) {
+  return tableEntries(tablesFor(data, categoryId), tableLabel)
 }
 
 // A row's own roll as a range: "4" -> 4..4, "2-3" -> 2..3, "12+" -> 12..up.
@@ -130,10 +143,7 @@ export function rollTable(table, rng, opts = {}) {
     row = rowFor(rows, 'roll', roll)
   }
   if (!row) return null
-  const out = { ...row, roll, rolls, result: rowText(row, opts.column) }
-  if (table.name) out._tableName = table.name
-  if (table.id) out._tableId = table.id
-  return out
+  return { ...row, roll, rolls, result: rowText(row, opts.column), ...tableLabel(table) }
 }
 
 // One roll on a category. A category of one table that names its dice is

@@ -1,4 +1,5 @@
 import { getField, interpolate } from './card-data.js'
+import { tableEntries } from './oracle-roll.js'
 
 export function searchEntities(manifest, data, opts = {}) {
   const { query = '', category = null, page = 1, pageSize = 50 } = opts
@@ -72,15 +73,10 @@ export function getCategoryDataType(category, manifest) {
 
 export function normalizeOracleEntries(tableData) {
   if (!Array.isArray(tableData)) return []
-  return tableData.flatMap(table =>
-    (table.entries || []).map((e, i) => {
-      const entry = typeof e === 'string' ? { result: e } : { ...e }
-      if (entry.min == null) { entry.min = i + 1; entry.max = i + 1 }
-      const tableName = table.name || table.id
-      if (tableName) entry._tableName = tableName
-      return entry
-    })
-  )
+  return tableEntries(tableData, table => {
+    const tableName = table.name || table.id
+    return tableName ? { _tableName: tableName } : {}
+  })
 }
 
 export function resolveDisplay(item, displayField) {

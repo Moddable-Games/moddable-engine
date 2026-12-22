@@ -1,3 +1,5 @@
+import { runLayoutOps } from '../../../core/index.js'
+
 export const schema = {
   type: 'pit',
   required: [],
@@ -265,33 +267,5 @@ export function createPitTopology(config) {
 // here — it arrives inside ops from produce-layout / frontmatter.
 
 export function renderPitLayout(config = {}) {
-  const elements = []
-  const cells = []
-  for (const op of config.ops || []) {
-    PIT_OP_HANDLERS[op.op](op, elements, cells)
-  }
-  return { width: config.width || 0, height: config.height || 0, elements, cells, labels: [], defs: [] }
-}
-
-const PIT_OP_HANDLERS = {
-
-  element(op, elements, cells) {
-    elements.push({ tag: op.tag, attrs: op.attrs, text: op.text, children: op.children })
-    if (op.attrs && op.attrs['data-sq'] !== undefined) {
-      cells.push({ id: op.attrs['data-sq'], x: op.attrs.cx, y: op.attrs.cy })
-    }
-  },
-
-  elements(op, elements, cells) {
-    for (const item of op.items) {
-      elements.push(item)
-      if (item.attrs && item.attrs['data-sq'] !== undefined) {
-        cells.push({ id: item.attrs['data-sq'], x: item.attrs.cx, y: item.attrs.cy })
-      }
-    }
-  },
-
-  group(op, elements) {
-    elements.push({ tag: 'g', attrs: op.attrs, children: op.children })
-  },
+  return runLayoutOps(config)
 }

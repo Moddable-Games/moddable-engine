@@ -3,6 +3,7 @@ import { join, basename, dirname } from 'node:path'
 import { parseFrontmatter } from './parse-frontmatter.js'
 import { validate } from './validate.js'
 import { produce } from './produce.js'
+import { parseGameDefinition } from './schema.js'
 
 export async function loadVariantFile(filePath) {
   const content = await readFile(filePath, 'utf-8')
@@ -10,16 +11,10 @@ export async function loadVariantFile(filePath) {
   return { path: filePath, meta, body }
 }
 
+// parseGameDefinition, read from a file, saying which file.
 export async function loadGameDefinition(filePath, topologySchemas = []) {
-  const { meta, body } = await loadVariantFile(filePath)
-  const validation = validate(meta, topologySchemas)
-
-  if (!validation.valid) {
-    return { ok: false, path: filePath, errors: validation.errors, meta }
-  }
-
-  const definition = produce(meta)
-  return { ok: true, path: filePath, definition, meta, body }
+  const { ok, ...rest } = parseGameDefinition(await readFile(filePath, 'utf-8'), topologySchemas)
+  return { ok, path: filePath, ...rest }
 }
 
 export async function loadFamily(familyDir) {

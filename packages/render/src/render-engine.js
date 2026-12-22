@@ -9,7 +9,7 @@ import { fileLabel } from '../../core/index.js'
  * and produces an SVG string.
  */
 
-import { produceLayout, buildCrossMap, pieceImageKey, pieceImageKeys, symbolToPiece, drawsAsStandIn } from '../../schema/index.js'
+import { produceLayout, buildCrossMap, zoneCellMap, pieceImageKey, pieceImageKeys, symbolToPiece, drawsAsStandIn } from '../../schema/index.js'
 import { parseRankRuns, readPosition, readTokenPositions, isTokenPositions, readTrackHoldings } from '../../core/index.js'
 import { renderGridLayout, renderAnnularLayout } from '../../topologies/grid/index.js'
 import { renderGraphLayout } from '../../topologies/graph/index.js'
@@ -928,31 +928,7 @@ function parsePitSetup(setup) {
 
 function buildCellMap(zones, rows, cols) {
   if (!zones) return null
-  if (zones.generator === 'cross') return buildCrossMap(rows, cols, zones.castles || [], zones.armHalf)
-  const fill = zones.fill || true
-  const map = Array.from({ length: rows }, () => Array(cols).fill(fill))
-  if (zones.voids) {
-    for (const [r, c] of zones.voids) {
-      if (r >= 0 && r < rows && c >= 0 && c < cols) map[r][c] = null
-    }
-  }
-  if (zones.cells) {
-    for (const def of zones.cells) {
-      const positions = Array.isArray(def.at[0]) ? def.at : [def.at]
-      for (const [r, c] of positions) {
-        if (r >= 0 && r < rows && c >= 0 && c < cols) map[r][c] = def.type
-      }
-    }
-  }
-  if (zones.map) {
-    const lines = zones.map.trim().split('\n')
-    for (let r = 0; r < lines.length && r < rows; r++) {
-      for (let c = 0; c < lines[r].length && c < cols; c++) {
-        if (lines[r][c] !== '.') map[r][c] = lines[r][c]
-      }
-    }
-  }
-  return map
+  return zoneCellMap(zones, rows, cols, zones.fill || true)
 }
 
 
