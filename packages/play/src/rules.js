@@ -21,6 +21,7 @@ import {
   createZoneWinRule,
   createTurnContinuationRule,
   createVisibilityRule,
+  createLineWinRule,
 } from '../../rule/index.js'
 import { createRuleRegistry, wrapPluginWithRules } from '../../game/index.js'
 
@@ -30,6 +31,7 @@ export const RULES = {
   'win.threshold': createThresholdWinRule,
   'win.no-pieces': createNoPiecesWinRule,
   'win.zone': createZoneWinRule,
+  'win.line': createLineWinRule,
   visibility: createVisibilityRule,
 }
 

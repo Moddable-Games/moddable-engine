@@ -69,8 +69,6 @@ export const FAMILY_RULES = {
         { value: 'territory', label: 'Territory (Japanese)' },
         { value: 'area', label: 'Area (Chinese)' },
       ] },
-    { key: 'captureTarget', label: 'Capture to win', type: 'number', default: 0, min: 0, max: 50,
-      hint: 'Above zero this becomes atari go: first to capture that many stones wins.' },
     { key: 'suicideAllowed', label: 'Allow suicide', type: 'bool', default: false },
     { key: 'superko', label: 'Superko (positional)', type: 'bool', default: false },
     { key: 'allowPass', label: 'Allow pass', type: 'bool', default: true },

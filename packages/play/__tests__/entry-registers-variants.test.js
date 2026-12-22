@@ -9,5 +9,5 @@ import '../index.js'
 test('the package entry registers every family and its variant modules', () => {
   expect(getRegisteredFamilies().length).toBeGreaterThanOrEqual(10)
   expect(typeof getVariantConfig('chess', 'atomic')?.moveApply).toBe('function')
-  expect(typeof getVariantConfig('go', 'gomoku')?.winCondition).toBe('function')
+  expect(typeof getVariantConfig('go', 'renju')?.hooks?.moveFilter).toBe('function')
 })

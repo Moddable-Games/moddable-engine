@@ -5,7 +5,7 @@ import { createGoPlayoutPolicy, createGoExpansionPolicy } from './playout-policy
 // authoring docs share one source of truth, and kept separate from `defaults`,
 // which only lists the keys that carry a default value.
 export const CONFIG_KEYS = new Set([
-  'allowPass', 'autoScore', 'boardSize', 'captureTarget', 'captures', 'cols', 'evaluate',
+  'allowPass', 'autoScore', 'boardSize', 'captures', 'cols', 'evaluate',
   'announce', 'handicap', 'koRule', 'komi', 'playerColours', 'positionBonus', 'prisoners', 'rows',
   'scoring', 'setup', 'suicideAllowed', 'superko', 'turnLogic', 'winCondition',
 ])
@@ -30,7 +30,6 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
     superko: false,
     captures: true,
     allowPass: true,
-    captureTarget: null,
   }
 
   const config = { ...defaults, ...variantConfig }
@@ -290,10 +289,10 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
       if (outcome !== null && outcome !== undefined) return outcome
     }
 
-    if (config.captureTarget) {
-      if ((slice.captures[0] || 0) >= config.captureTarget) return 0
-      if ((slice.captures[1] || 0) >= config.captureTarget) return 1
-    }
+    // Without passing, a full board leaves the player to move with nothing to
+    // do, so the game is drawn (Capture Go, the Gomoku family). Their wins (a
+    // capture, a line) are shared rules, read before this.
+    if (config.allowPass === false && Array.isArray(slice.board) && slice.board.every(cell => cell !== null)) return 'draw'
 
     if (config.allowPass !== false && slice.passes >= 2) {
       if (config.autoScore === true) return score(slice).winner
@@ -500,6 +499,16 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
     return stones.length ? { seen: false, text: 'captures', cells: stones } : { seen: false, text: '?' }
   }
 
+  // A Go board as the shared rules read it: each point with its stone, whose
+  // seat is its colour's place in playerColours.
+  function stonesOf(slice) {
+    return slice.board.map((cell, point) => [point, cell === null ? null : { owner: playerColours.indexOf(cell) }])
+  }
+
+  function boardCols(slice) {
+    return topology ? topology.cols : (config.cols || slice.cols || Math.round(Math.sqrt(slice.board.length)))
+  }
+
   // What the referee says, appended to the slice rather than emitted, because
   // a player who reconnects mid-game has to be able to hear it again.
   function announce(slice, entry) {
@@ -554,10 +563,20 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
     // How the shared rules read a Go board: points are indices, and a stone
     // is its colour, whose seat is its place in playerColours.
     ruleDefaults: {
-      visibility: {
-        everyCell: (slice) => slice.board.map((cell, point) => point),
-        cells: (slice) => slice.board.map((cell, point) => [point, cell === null ? null : { owner: playerColours.indexOf(cell) }]),
+      visibility: { everyCell: (slice) => slice.board.map((cell, point) => point), cells: stonesOf },
+      // A line runs along a row, a column or either diagonal, whether or not
+      // the board draws its diagonals.
+      'win.line': {
+        axes: [[0, 1], [1, 0], [1, 1], [1, -1]],
+        step: (point, [dr, dc], sign, slice) => {
+          const cols = boardCols(slice), rows = slice.board.length / cols
+          const r = Math.floor(point / cols) + dr * sign, c = point % cols + dc * sign
+          return r >= 0 && r < rows && c >= 0 && c < cols ? r * cols + c : null
+        },
+        last: (slice) => slice.lastPlaced ?? null,
+        cells: stonesOf,
       },
+      'win.threshold': { counter: 'captures' },
     },
 
     // Called by the rule registry when a variant switches on the shared
