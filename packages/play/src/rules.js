@@ -16,6 +16,7 @@
 // test fails when the rule is taken away.
 import {
   createForcedCaptureRule,
+  createNoCheckRule,
   createThresholdWinRule,
   createNoPiecesWinRule,
   createZoneWinRule,
@@ -27,6 +28,7 @@ import { createRuleRegistry, wrapPluginWithRules } from '../../game/index.js'
 
 export const RULES = {
   'forced-capture': createForcedCaptureRule,
+  'no-check': createNoCheckRule,
   'turn.continuation': createTurnContinuationRule,
   'win.threshold': createThresholdWinRule,
   'win.no-pieces': createNoPiecesWinRule,
@@ -40,6 +42,19 @@ export const RULES = {
 // when it supplies everything the rule needs from the game and offers any
 // method the rule calls on it. Each comes with its description and the
 // settings a variant may give it; what the game supplies is left out.
+// A rule's keys split between what a variant sets in frontmatter and what
+// the game supplies: functions, and whatever the rule names in gameSupplies
+// (Go's counter is a word, but which one is Go's to say).
+export function ruleKeys(rule) {
+  const schema = rule.configSchema || {}
+  const supplies = new Set(rule.gameSupplies || [])
+  const isSupplied = (key) => supplies.has(key) || String(schema[key].type).startsWith('function')
+  return {
+    settings: Object.keys(schema).filter(key => !isSupplied(key)),
+    supplied: Object.keys(schema).filter(isSupplied),
+  }
+}
+
 export function availableRules(plugin) {
   const defaults = (plugin && plugin.ruleDefaults) || {}
   const offered = []
@@ -49,9 +64,7 @@ export function availableRules(plugin) {
     const supplies = rule.gameSupplies || []
     if (supplies.some(key => defaults[id][key] === undefined || defaults[id][key] === null)) continue
     if ((rule.pluginOffers || []).some(method => typeof plugin[method] !== 'function')) continue
-    const settings = Object.entries(rule.configSchema || {})
-      .filter(([key, schema]) => !supplies.includes(key) && schema.type !== 'function' && schema.type !== 'functions')
-      .map(([key, schema]) => ({ key, ...schema }))
+    const settings = ruleKeys(rule).settings.map(key => ({ key, ...rule.configSchema[key] }))
     offered.push({ id, description: rule.description, settings })
   }
   return offered

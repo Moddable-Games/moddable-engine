@@ -3940,6 +3940,23 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   }
   // A side's pieces are read off the board as it stands.
   composedRuleDefaults['win.no-pieces'] = {}
+  // A move that checks (`engine.rules: no-check`), and one that mates: it
+  // checks, and the side checked has no legal reply. The replies are this
+  // plugin's own, so the rule does not judge them again.
+  composedRuleDefaults['no-check'] = {
+    givesCheck: (move, state, ctx) => givesCheck(state.board, move, ctx.playerIndex),
+    mates: (move, state, ctx) => {
+      const board = cloneBoard(state.board)
+      applyMoveToBoard(board, move)
+      const pc = config.playerCount || 2
+      for (let opp = 0; opp < pc; opp++) {
+        if (opp === ctx.playerIndex || !isInCheck(board, opp)) continue
+        const full = { ...ctx.fullState, __players: { ...ctx.fullState.__players, currentIndex: opp } }
+        if (getLegalMoves({ ...state, board }, full).length === 0) return true
+      }
+      return false
+    },
+  }
   composedRuleDefaults.visibility = {
     everyCell: () => allPositions(),
     cells: (state) => allPositions().map(pos => [pos, getCell(state.board, pos)]),

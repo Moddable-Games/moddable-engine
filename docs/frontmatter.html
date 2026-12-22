@@ -157,6 +157,13 @@ engine:
         <td>24: Antichess, Giveaway, Suicide Chess, Alquerque, Bashni, Brazilian Draughts, Canadian Draughts, Czech Draughts and 16 more</td>
       </tr>
       <tr>
+        <td><code>no-check</code></td>
+        <td>A move may not give check; optionally, unless it mates.</td>
+        <td><code>unlessMates</code></td>
+        <td><code>givesCheck</code>, <code>mates</code></td>
+        <td>2: Checkless Chess, Racing Kings</td>
+      </tr>
+      <tr>
         <td><code>turn.continuation</code></td>
         <td>A turn is several moves: a fixed number, or one more each turn.</td>
         <td><code>moves</code>, <code>firstTurn</code>, <code>early</code>, <code>earns</code>, <code>earnedBy</code>, <code>earnedMarked</code></td>
@@ -166,8 +173,8 @@ engine:
       <tr>
         <td><code>win.threshold</code></td>
         <td>A counter the game keeps reaching a figure ends the game.</td>
-        <td><code>counter</code>, <code>threshold</code>, <code>direction</code></td>
-        <td>&ndash;</td>
+        <td><code>threshold</code>, <code>direction</code></td>
+        <td><code>counter</code></td>
         <td>5: Five-Check, Single-Check, Three-Check, Capture Go, Ninuki-Renju</td>
       </tr>
       <tr>
@@ -187,8 +194,8 @@ engine:
       <tr>
         <td><code>win.line</code></td>
         <td>A player wins with a row of their pieces: exactly so many, or at least.</td>
-        <td><code>length</code>, <code>overline</code>, <code>axes</code></td>
-        <td><code>step</code>, <code>last</code>, <code>cells</code></td>
+        <td><code>length</code>, <code>overline</code></td>
+        <td><code>axes</code>, <code>step</code>, <code>last</code>, <code>cells</code></td>
         <td>3: Gomoku, Ninuki-Renju, Renju</td>
       </tr>
       <tr>

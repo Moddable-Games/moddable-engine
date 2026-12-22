@@ -1,6 +1,4 @@
-export { racingKings } from './racing-kings.js'
 export { horde } from './horde.js'
-export { checklessChess } from './checkless-chess.js'
 export { noRetreat } from './no-retreat.js'
 export { patrolChess } from './patrol-chess.js'
 export { makpong } from './makpong.js'

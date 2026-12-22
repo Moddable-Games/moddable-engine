@@ -258,7 +258,7 @@ if (seedMixers.length > 0) {
 //     the slack never hides the next copy.
 //
 //     `node scripts/check-duplication.mjs --list` prints every cluster.
-const COPIES_CEILING = 33
+const COPIES_CEILING = 27
 const similar = findSimilarFunctions(ROOT, ['packages', 'js', 'scripts'])
 const listClusters = () => similar.clusters
   .map(g => '      ' + g.map(m => `${m.file}:${m.line} ${m.name}`).join('\n        ~ '))
@@ -286,7 +286,7 @@ if (similar.copies > COPIES_CEILING) {
 //     count may only fall. Before adding a hook, look for the shared rule in
 //     packages/rule/src/rules/ - or write one there, so the next variant
 //     that wants it is configuration.
-const VARIANT_HOOKS_CEILING = 48
+const VARIANT_HOOKS_CEILING = 46
 const variantHooks = countVariantHooks(ROOT)
 if (variantHooks.total > VARIANT_HOOKS_CEILING) {
   errors.push(
