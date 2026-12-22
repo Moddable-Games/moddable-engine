@@ -62,6 +62,13 @@ describe('win.no-pieces', () => {
       expect(rule.hooks.checkWin(at(p(0, 'rook'), p(1, 'king')), { playerCount: 2 })).toBe(0)
     })
 
+    it('fewerThan: below a count is beaten, per seat, 0 not subject (Asalto)', () => {
+      const rule = createNoPiecesWinRule({ fewerThan: [0, 3] })
+      expect(rule.hooks.checkWin(at(p(0, 'officer'), p(1, 'man'), p(1, 'man'), p(1, 'man')), { playerCount: 2 })).toBeNull()
+      expect(rule.hooks.checkWin(at(p(0, 'officer'), p(1, 'man'), p(1, 'man')), { playerCount: 2 })).toBe(0)
+      expect(rule.hooks.checkWin(at(p(1, 'man'), p(1, 'man'), p(1, 'man')), { playerCount: 2 })).toBeNull()
+    })
+
     it('refuses a missing it does not know', () => {
       expect(() => createNoPiecesWinRule({ missing: 'some' })).toThrow(/missing must be/)
     })

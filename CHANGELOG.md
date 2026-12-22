@@ -23,6 +23,7 @@ What changed in the engine, most recent first. The [README](README.md) says what
 - The rule package holds only rules games play. Eleven modules no game used (chess's castling, check, en passant, promotion and others, which the chess plugin does itself) are gone, and a test fails if a registered rule is played by no variant
 - The plugin docs explain how to write a shared rule
 - `win.no-pieces` takes a kind of piece (`piece: king`, or a list with `missing: any`) and the seats it applies to. Atomic, Benedict, Ultima, Hole Chess, Djambi, Maharaja, Codrus, Extinction and every tafl game declare their ending with it in place of a win condition each, and chess's `loseWithout` setting is gone. Hexapawn and Khan's Chess declare their far rank as a goal. Seven more variant modules are gone
+- Asalto's garrison, beaten below a number of pieces, is the same rule with `fewerThan`; hop asks it, as it asks the zone rule for a filled camp
 - `composeSharedRules` is exported from `@moddable/engine/play`, for a plugin built on its own to get the shared rules a game would give it
 
 #### 2026-12-21
