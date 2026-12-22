@@ -3923,7 +3923,16 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // A turn of several moves (`engine.rules: turn.continuation`): in chess the
   // move that ends a turn early is one that gives check.
   composedRuleDefaults['turn.continuation'] = {
-    endsTurn: (move, state, ctx) => givesCheck(state.board, move, ctx.playerIndex),
+    marked: (move, state, ctx) => givesNewCheck(state.board, move, ctx.playerIndex),
+    // The piece that moved (both, castling) and every piece giving check.
+    earners: (state, earning, ctx) => {
+      const cells = [earning.to, earning.rookTo].filter(cell => cell !== undefined)
+      const pc = config.playerCount || 2
+      for (let opp = 0; opp < pc; opp++) if (opp !== ctx.playerIndex) cells.push(...checkingCells(state.board, opp))
+      return cells
+    },
+    mover: (move) => move.from,
+    movesFor: (state, seat, ctx) => getLegalMoves(state, { ...ctx.fullState, __players: { ...ctx.fullState.__players, currentIndex: seat } }),
   }
   composedRuleDefaults['win.zone'] = {
     zone: (name, seat) => (name ? regionPredicate(name, seat) : null),
@@ -4120,17 +4129,41 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   //     mateRequires: { by: [queen, rook, knight], otherwise: draw, byOnly: { knight: draw } }
   // The run is kept per side on the slice: the checking types of each move
   // that gave check, cleared by a move that did not.
-  function checkersOf(board, defender) {
-    const types = []
+  // The squares of the pieces giving `defender` check.
+  function checkingCells(board, defender) {
+    const cells = []
     for (const target of allPositions()) {
       const cell = getCell(board, target)
       if (!cell || cell.owner !== defender || !isRoyal(cell.type, defender)) continue
       for (const pos of allPositions()) {
         const piece = getCell(board, pos)
-        if (piece && piece.owner !== defender && pieceAttacks(pos, target, piece, board)) types.push(piece.type)
+        if (piece && piece.owner !== defender && pieceAttacks(pos, target, piece, board)) cells.push(pos)
       }
     }
-    return types
+    return cells
+  }
+
+  function checkersOf(board, defender) {
+    return checkingCells(board, defender).map(pos => getCell(board, pos).type)
+  }
+
+  // Whether a move gives a check its opponent was not already under: a piece
+  // checking from a square it did not check from before. With no check on the
+  // board this is `givesCheck`.
+  function givesNewCheck(board, move, playerIdx) {
+    const pc = config.playerCount || 2
+    let after = null
+    for (let opp = 0; opp < pc; opp++) {
+      if (opp === playerIdx) continue
+      const before = checkingCells(board, opp)
+      if (!before.length) {
+        if (givesCheck(board, move, playerIdx)) return true
+        continue
+      }
+      if (!after) { after = cloneBoard(board); applyMoveToBoard(after, move) }
+      if (checkingCells(after, opp).some(pos => !before.includes(pos))) return true
+    }
+    return false
   }
 
   function applyMoveTrackingCheckRuns(inner, move, slice, full) {

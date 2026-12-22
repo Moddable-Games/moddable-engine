@@ -62,3 +62,65 @@ describe('Monster chess', () => {
     expect(seats('monsterChess', ['e2e4', 'd2d4', 'e7e5', 'a2a3', 'h2h3', 'd7d6'])).toEqual([0, 1, 0, 0, 1, 0])
   })
 })
+
+describe('Berserk', () => {
+  // A check earns one more move: the same rule with `earns: 1`. The bonus may
+  // be made by neither the piece that moved nor any piece giving check, may
+  // give no new check, and is forfeited when no such move exists. Before the
+  // rule, the bonus could be anything: after Qh5+ the Queen could take the King.
+
+  // A board, White to move, from the board part of a FEN.
+  function from(board) {
+    const game = createGame('chess', 'berserk')
+    const vocab = game.raw.registry.getPlugins().find(p => p.sliceName === 'chess').vocabulary
+    const slice = { ...game.getState().slice, board: game.topology.parsePosition(board, vocab), castlingRights: {} }
+    game.loadState({ slice, players: { currentIndex: 0 } })
+    return game
+  }
+  const play = (game, notation) => {
+    const move = findLegalMove(game, notation)
+    if (!move) throw new Error(`${notation} is not legal`)
+    game.applyMove(move)
+    return game.getState().players.currentIndex
+  }
+  const offers = (game, notation) => Boolean(findLegalMove(game, notation))
+
+  it('a check earns one more move, and the bonus ends the turn', () => {
+    expect(seats('berserk', ['e2e4', 'f7f6', 'd1h5', 'g1f3'])).toEqual([1, 0, 0, 1])
+  })
+
+  it('a quiet move earns nothing', () => {
+    expect(seats('berserk', ['e2e4', 'e7e5', 'g1f3'])).toEqual([1, 0, 1])
+  })
+
+  it('the piece that gave check may not make the bonus, so it cannot take the King', () => {
+    const game = createGame('chess', 'berserk')
+    for (const notation of ['e2e4', 'f7f6', 'd1h5']) play(game, notation)
+    expect(offers(game, 'h5e8')).toBe(false)
+    expect(offers(game, 'h5g4')).toBe(false)
+    expect(offers(game, 'g1f3')).toBe(true)
+  })
+
+  it('after a discovered check, neither the piece that moved nor the piece uncovered may move', () => {
+    const game = from('4k3/p7/8/8/4B3/8/8/K3R3')
+    expect(play(game, 'e4d5')).toBe(0)
+    expect(offers(game, 'e1e8')).toBe(false)
+    expect(offers(game, 'e1f1')).toBe(false)
+    expect(offers(game, 'd5c6')).toBe(false)
+    expect(offers(game, 'a1b2')).toBe(true)
+  })
+
+  it('the bonus may not give a new check', () => {
+    const game = from('4k3/p6p/8/8/8/8/1R6/KN1Q4')
+    expect(play(game, 'd1h5')).toBe(0)
+    expect(offers(game, 'b2b8')).toBe(false)
+    expect(offers(game, 'b2b3')).toBe(true)
+  })
+
+  it('with no bonus possible it is forfeited and the turn passes', () => {
+    // White's King is boxed by the Rook on g8 and the pawn on h3; the h2 pawn
+    // is blocked; the Queen gave the check.
+    const game = from('4k1r1/8/8/8/8/7p/7P/3Q3K')
+    expect(play(game, 'd1a4')).toBe(1)
+  })
+})

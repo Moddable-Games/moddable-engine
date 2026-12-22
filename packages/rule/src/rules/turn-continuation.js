@@ -3,7 +3,8 @@
 // One rule for every game where a player moves more than once before passing
 // the turn: Progressive chess (1, 2, 3, ... moves, growing every turn at the
 // table), Marseillais (two a turn, White's first turn one), Progressive
-// Italian, and any game of the same shape on any board.
+// Italian, Berserk (a check earns one more move), and any game of the same
+// shape on any board.
 //
 //   moves       a number; a list with one number per seat (Monster chess:
 //               [2, 1], White two, Black one); or 'grows': the first turn of
@@ -17,15 +18,32 @@
 //                 'forbidden'  it may only be the last move (Italian: no
 //                              check until the final move of the turn)
 //                 'none'       nothing (the default)
+//   earns       how many more moves a marked move earns (Berserk: 1). An
+//               earned move earns nothing itself, and when no earned move can
+//               be made the turn ends (the earned moves are forfeited)
+//   earnedBy    'other': an earned move must be made by a piece that did not
+//               earn it; 'any' (the default)
+//   earnedMarked 'forbidden': an earned move may not itself be marked;
+//               'allowed' (the default)
 //
 // What the game supplies:
 //
-//   endsTurn(move, state, ctx)   whether a move, from `state`, is one that ends
-//                                a turn early (chess: it gives check)
+//   marked(move, state, ctx)     whether a move, from `state`, is the kind the
+//                                settings speak of (chess: it gives a check
+//                                the opponent was not already under)
+//   earners(state, earning, ctx) for earnedBy: where the pieces that earned the
+//                                moves stand, after `earning` was made
+//                                (chess: the piece that moved and every piece
+//                                giving check)
+//   mover(move)                  for earnedBy: where a move's piece stands
+//   movesFor(state, seat, ctx)   for earns: the seat's moves before this rule
+//                                filters them, to see whether any earned move
+//                                is possible
 //
 // The rule keeps its count in `_turn` ({ number, moves }: the turns completed
-// at the table, and the moves made in the turn under way), and owns it: a
-// plugin composing this rule must not write it.
+// at the table, and the moves made in the turn under way; with `extra` and
+// `earning` while earned moves are owed), and owns it: a plugin composing this
+// rule must not write it.
 export function createTurnContinuationRule(config = {}) {
   const early = config.early || 'none'
   if (!['ends', 'forbidden', 'none'].includes(early)) throw new Error(`turn.continuation: early must be "ends", "forbidden" or "none", not "${early}"`)
@@ -43,7 +61,21 @@ export function createTurnContinuationRule(config = {}) {
     if (Array.isArray(moves)) return moves[seat] ?? 1
     return moves || 1
   }
-  const ends = (move, state, ctx) => Boolean(config.endsTurn && config.endsTurn(move, state, ctx))
+  const earns = config.earns || 0
+  if (!Number.isInteger(earns) || earns < 0) throw new Error(`turn.continuation: earns must be a whole number, not "${config.earns}"`)
+  const earnedBy = config.earnedBy || 'any'
+  if (earnedBy !== 'any' && earnedBy !== 'other') throw new Error(`turn.continuation: earnedBy must be "any" or "other", not "${earnedBy}"`)
+  const earnedMarked = config.earnedMarked || 'allowed'
+  if (earnedMarked !== 'allowed' && earnedMarked !== 'forbidden') throw new Error(`turn.continuation: earnedMarked must be "allowed" or "forbidden", not "${earnedMarked}"`)
+
+  const isMarked = (move, state, ctx) => Boolean(config.marked && config.marked(move, state, ctx))
+  // Whether the turn under way is in its earned moves.
+  const earning = (turn, seat) => Boolean(turn.extra) && turn.moves >= allowed(turn.number, seat)
+  function mayBeEarned(move, state, ctx, turn) {
+    if (earnedMarked === 'forbidden' && isMarked(move, state, ctx)) return false
+    if (earnedBy === 'other' && config.earners(state, turn.earning, ctx).includes(config.mover(move))) return false
+    return true
+  }
 
   return {
     id: 'turn.continuation',
@@ -57,7 +89,13 @@ export function createTurnContinuationRule(config = {}) {
       moves: { type: 'number', default: 1 },  // or one per seat, or 'grows'
       firstTurn: { type: 'number', default: null },
       early: { type: 'string', default: 'none', enum: ['ends', 'forbidden', 'none'] },
-      endsTurn: { type: 'function', default: null },
+      earns: { type: 'number', default: 0 },
+      earnedBy: { type: 'string', default: 'any', enum: ['any', 'other'] },
+      earnedMarked: { type: 'string', default: 'allowed', enum: ['allowed', 'forbidden'] },
+      marked: { type: 'function', default: null },
+      earners: { type: 'function', default: null },
+      mover: { type: 'function', default: null },
+      movesFor: { type: 'function', default: null },
     },
 
     hooks: {
@@ -66,19 +104,30 @@ export function createTurnContinuationRule(config = {}) {
       },
 
       moveFilter(legal, state, ctx) {
-        if (early !== 'forbidden') return legal
         const turn = turnOf(state)
+        if (earning(turn, ctx.playerIndex)) return legal.filter(move => mayBeEarned(move, state, ctx, turn))
+        if (early !== 'forbidden') return legal
         if (turn.moves + 1 >= allowed(turn.number, ctx.playerIndex)) return legal
-        return legal.filter(move => !ends(move, state, ctx))
+        return legal.filter(move => !isMarked(move, state, ctx))
       },
 
       // `ctx.before` is the state the move was made from.
       afterMove(move, state, ctx) {
+        const seat = ctx.playerIndex
         const turn = turnOf(ctx.before)
         const made = turn.moves + 1
-        const endedEarly = early === 'ends' && ends(move, ctx.before, ctx)
-        if (made < allowed(turn.number, ctx.playerIndex) && !endedEarly) return { _turn: { number: turn.number, moves: made } }
-        return { _turn: { number: turn.number + 1, moves: 0 } }
+        const marked = (early === 'ends' || earns) && isMarked(move, ctx.before, ctx)
+        const ended = { _turn: { number: turn.number + 1, moves: 0 } }
+        if (early === 'ends' && marked) return ended
+        const earned = earns && marked && !earning(turn, seat) ? earns : 0
+        const extra = (turn.extra || 0) + earned
+        if (made >= allowed(turn.number, seat) + extra) return ended
+        const next = { number: turn.number, moves: made }
+        if (!extra) return { _turn: next }
+        Object.assign(next, { extra, earning: earned ? move : turn.earning })
+        // Earned moves no move can take are forfeited.
+        if (earning(next, seat) && !config.movesFor(state, seat, ctx).some(m => mayBeEarned(m, state, ctx, next))) return ended
+        return { _turn: next }
       },
 
       continueTurn(move, state) {
