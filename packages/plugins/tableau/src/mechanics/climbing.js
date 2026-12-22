@@ -1,6 +1,7 @@
 import { deal } from '../../../../component-deck/index.js'
 import { shuffledDeck } from '../round-rng.js'
 import { ordering, cardIdOf } from '../cards.js'
+import { topScorers } from '../scores.js'
 
 // Climbing: Big 2 and President. "Lead player plays any valid combination.
 // Each subsequent player must play the same combination type at a higher
@@ -179,8 +180,7 @@ function endRound(slice, order, ctx) {
   const lastRound = { order }
 
   if (s.rounds !== null && round >= s.rounds) {
-    const top = Math.max(...titles)
-    const leaders = titles.map((n, i) => (n === top ? i : -1)).filter(i => i >= 0)
+    const leaders = topScorers(titles)
     // A tie for the most first places plays another round.
     if (leaders.length === 1) {
       return { ...slice, titles, round, roles, lastRound, out: [], trick: null, passes: 0, phase: 'over', finished: leaders[0], next: null }

@@ -2,6 +2,7 @@ import { createRng } from '../../../../core/index.js'
 import { partnerships } from '../partnerships.js'
 import { dealAround } from '../../../../component-deck/index.js'
 import { shuffledDeck } from '../round-rng.js'
+import { topScorers } from '../scores.js'
 
 // Fishing: the hanafuda matching games - Koi-Koi, Hana-Awase, Go-Stop
 // (engine#184). A turn is two captures: a card played from hand takes a card
@@ -169,8 +170,7 @@ function nextRoundOrOver(slice, dealer, ctx) {
   if (round >= s.rounds) {
     // Go-Stop is won on chips, the others on points.
     const scores = slice.chips || slice.scores
-    const top = Math.max(...scores)
-    const leaders = scores.map((v, i) => (v === top ? i : -1)).filter(i => i >= 0)
+    const leaders = topScorers(scores)
     const winner = leaders.length === 1 ? (s.teams.length ? s.teams[leaders[0]][0] : leaders[0]) : 'draw'
     return { ...slice, round, phase: 'over', finished: winner, next: null }
   }
@@ -223,8 +223,7 @@ function exhausted(slice, ctx) {
     const totals = Array(s.sides).fill(0)
     slice.piles.forEach((pile, seat) => { totals[s.sideOf(seat)] += pile.reduce((n, id) => n + Number(s.values[typeOf(ctx, id)] || 0), 0) })
     const scores = slice.scores.map((v, i) => v + totals[i])
-    const top = Math.max(...totals)
-    const leaders = totals.map((v, i) => (v === top ? i : -1)).filter(i => i >= 0)
+    const leaders = topScorers(totals)
     const winnerSide = leaders.length === 1 ? leaders[0] : null
     const winner = winnerSide === null ? slice.dealer : (s.teams.length ? s.teams[winnerSide][0] : winnerSide)
     return nextRoundOrOver({ ...slice, scores, lastRound: { totals, winner: winnerSide === null ? null : winner, why: `card points ${totals.join('–')}` } }, winner, ctx)

@@ -1,4 +1,5 @@
 import { roundRng } from '../round-rng.js'
+import { winnerOrDraw } from '../scores.js'
 
 // Press your luck: Farkle. "Roll all 6 dice. After the roll, you must set aside
 // at least one scoring die or combination. If no dice score - you Farkle: lose
@@ -82,9 +83,7 @@ function endTurn(slice, seat, ctx, banked) {
   const base = { ...slice, scores, dice: Array(s.dice).fill(null), aside: 0, turn: 0, lastRound, next }
   // The last of the final turns has been taken: the highest score wins.
   if (lastRound && next === lastRound.trigger) {
-    const best = Math.max(...scores)
-    const top = scores.map((v, i) => (v === best ? i : -1)).filter(i => i >= 0)
-    return { ...base, finished: top.length === 1 ? top[0] : 'draw', next: null }
+    return { ...base, finished: winnerOrDraw(scores), next: null }
   }
   return base
 }

@@ -1,3 +1,5 @@
+import { winnerOrDraw } from '../scores.js'
+
 // Play chips (engine#184): the betting games are played for chips, play
 // money only, as a component like a deck or dice. A game declares the stake:
 //
@@ -20,7 +22,5 @@ export function betsFor(stack, ctx) {
 
 // Who has the most chips among the seats that play, or a draw.
 export function richest(stacks, seats) {
-  const top = Math.max(...seats.map(s => stacks[s]))
-  const leaders = seats.filter(s => stacks[s] === top)
-  return leaders.length === 1 ? leaders[0] : 'draw'
+  return winnerOrDraw(stacks, seats)
 }

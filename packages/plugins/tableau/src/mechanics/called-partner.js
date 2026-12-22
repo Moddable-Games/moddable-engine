@@ -1,6 +1,7 @@
 import { shuffledDeck } from '../round-rng.js'
 import { trickWinner as winnerOf } from '../tricks.js'
 import { dealAround } from '../../../../component-deck/index.js'
+import { winnerOrDraw } from '../scores.js'
 
 // Called partner: Schafkopf (engine#184), from Pagat. Four players, eight
 // cards each. "Forehand opens the bidding" and each player passes or names a
@@ -120,9 +121,7 @@ function deal(slice, handNo, ctx) {
 function nextHand(slice, ctx) {
   const handNo = slice.hand + 1
   if (handNo >= settings(ctx).rounds * 4) {
-    const top = Math.max(...slice.scores)
-    const leaders = slice.scores.map((v, i) => (v === top ? i : -1)).filter(i => i >= 0)
-    return { ...slice, phase: 'over', finished: leaders.length === 1 ? leaders[0] : 'draw', next: null }
+    return { ...slice, phase: 'over', finished: winnerOrDraw(slice.scores), next: null }
   }
   return deal(slice, handNo, ctx)
 }

@@ -1,6 +1,7 @@
 import { shuffledDeck } from '../round-rng.js'
 import { dealAround } from '../../../../component-deck/index.js'
 import { meldKind, extendsMeld, meldsIn, handValue, describeCards, rankNumber } from './meld-sets.js'
+import { topScorers } from '../scores.js'
 
 // Laying: Rummy (engine#184). From Pagat: a turn is to draw "the top card of
 // the stock or the top card of the discard pile", then optionally to meld and
@@ -54,9 +55,8 @@ function endHand(slice, winner, ctx) {
   const scores = slice.scores.map((v, i) => (i === winner ? v + gain : v))
   const lastHand = { winner, gain, rummy }
   const target = Number(ctx.config.target ?? 100)
-  const top = Math.max(...scores)
-  const leaders = scores.map((v, i) => (v === top ? i : -1)).filter(i => i >= 0)
-  if (top >= target && leaders.length === 1) return { ...slice, scores, lastHand, phase: 'over', finished: leaders[0], next: null }
+  const leaders = topScorers(scores)
+  if (scores[leaders[0]] >= target && leaders.length === 1) return { ...slice, scores, lastHand, phase: 'over', finished: leaders[0], next: null }
   return dealHand({ ...slice, scores, lastHand }, slice.hand + 1, ctx)
 }
 

@@ -1,6 +1,7 @@
 import { shuffledDeck } from '../round-rng.js'
 import { trickWinner as winnerOf, playableCards } from '../tricks.js'
 import { dealAround } from '../../../../component-deck/index.js'
+import { winnerOrDraw } from '../scores.js'
 
 // Lone declarer: Skat (engine#184). Three players; the auction is in game
 // values, and whoever bids highest plays alone against the other two, with
@@ -160,9 +161,7 @@ function nextHand(slice, ctx) {
   const s = settings(ctx)
   const handNo = slice.hand + 1
   if (handNo >= s.rounds * 3) {
-    const top = Math.max(...slice.scores)
-    const leaders = slice.scores.map((v, i) => (v === top ? i : -1)).filter(i => i >= 0)
-    return { ...slice, phase: 'over', finished: leaders.length === 1 ? leaders[0] : 'draw', next: null }
+    return { ...slice, phase: 'over', finished: winnerOrDraw(slice.scores), next: null }
   }
   return deal(slice, handNo, ctx)
 }

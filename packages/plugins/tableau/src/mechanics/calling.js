@@ -1,6 +1,7 @@
 import { shuffledDeck } from '../round-rng.js'
 import { trickWinner as winnerOf, playableCards } from '../tricks.js'
 import { dealAround } from '../../../../component-deck/index.js'
+import { winnerOrDraw } from '../scores.js'
 
 // Calling: a declarer chooses a contract, and in some of them calls a King
 // whose holder becomes a partner without saying so; a talon is taken in
@@ -620,9 +621,7 @@ function finishDeal(slice, scored, ctx, s) {
   const played = (slice.played || 0) + 1
   const lastDeal = scored
   if (played < s.deals) return dealHand({ ...slice, scores, played, lastDeal }, slice.deal + 1, ctx, s)
-  const best = Math.max(...scores)
-  const leaders = scores.map((v, i) => (v === best ? i : -1)).filter(i => i >= 0)
-  return { ...slice, scores, played, lastDeal, phase: 'over', finished: leaders.length === 1 ? leaders[0] : 'draw', next: null }
+  return { ...slice, scores, played, lastDeal, phase: 'over', finished: winnerOrDraw(scores), next: null }
 }
 
 // --- what a seat may know ------------------------------------------------------------

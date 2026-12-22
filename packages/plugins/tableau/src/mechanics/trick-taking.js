@@ -8,6 +8,7 @@ import {
   contractDeal, contractMoves, contractApply, scoreRubber, suitLabel,
 } from './auctions.js'
 import { pitchDeal, pitchMoves, pitchApply, pitchPolicy, scoreAllFours, allFoursWinner, bidName } from './all-fours.js'
+import { winnerOrDraw } from '../scores.js'
 
 // Trick-taking: Whist, Hearts, Spades. "Each player must follow suit if
 // possible. If unable to follow suit, a player may play any card. The highest
@@ -353,12 +354,6 @@ function scoreHand(slice, ctx) {
 }
 
 // After the last hand of a fixed number, the highest score wins.
-function finalLeader(scores) {
-  const best = Math.max(...scores)
-  const leaders = scores.map((v, i) => (v === best ? i : -1)).filter(i => i >= 0)
-  return leaders.length === 1 ? leaders[0] : 'draw'
-}
-
 function gameOver(scores, s) {
   if (s.target === null) return null
   if (!scores.some(v => v >= s.target)) return null
@@ -498,7 +493,7 @@ export const trickTaking = {
     const oneDeal = s.scoring.type === 'card-points' && s.target === null
     const decided = s.scoring.type === 'all-fours'
       ? allFoursWinner(lastHand, scores, s)
-      : lastOfSequence || oneDeal ? finalLeader(scores) : gameOver(scores, s)
+      : lastOfSequence || oneDeal ? winnerOrDraw(scores) : gameOver(scores, s)
     if (decided === 'draw') return { ...after, scores, bags, lastHand, phase: 'over', finished: 'draw', winningSide: null, next: null }
     if (decided !== null) {
       const winnerSeat = s.teams.length ? s.teams[decided][0] : decided

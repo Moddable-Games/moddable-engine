@@ -1,6 +1,7 @@
 import { shuffledDeck } from '../round-rng.js'
 import { trickWinner as winnerOf, playableCards } from '../tricks.js'
 import { dealAround } from '../../../../component-deck/index.js'
+import { winnerOrDraw } from '../scores.js'
 
 // Taker: one player takes a contract and plays alone against the rest, needing
 // a target of card points that depends on how many of the special cards (the
@@ -259,9 +260,7 @@ function endDeal(slice, ctx, s) {
   const played = (slice.played || 0) + 1
   const lastDeal = { ...score, taker: slice.taker }
   if (played < s.deals) return dealHand({ ...slice, scores, played, lastDeal }, slice.deal + 1, ctx, s)
-  const best = Math.max(...scores)
-  const leaders = scores.map((v, i) => (v === best ? i : -1)).filter(i => i >= 0)
-  return { ...slice, scores, played, lastDeal, phase: 'over', finished: leaders.length === 1 ? leaders[0] : 'draw', next: null }
+  return { ...slice, scores, played, lastDeal, phase: 'over', finished: winnerOrDraw(scores), next: null }
 }
 
 // --- how a computer seat plays ------------------------------------------------------

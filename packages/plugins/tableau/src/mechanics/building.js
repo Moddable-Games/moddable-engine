@@ -1,6 +1,7 @@
 import { shuffledDeck } from '../round-rng.js'
 import { partnerships } from '../partnerships.js'
 import { cardIdOf, rankName, suitName } from '../cards.js'
+import { topScorers } from '../scores.js'
 
 // Building: fishing games played by sums, Casino first (engine#235). Cards
 // are laid face up on the table; "on your turn you play one card from your
@@ -311,9 +312,8 @@ function endHand(slice, ctx) {
   const points = scoreCaptures(piles, ctx, s, slice.sweeps || [])
   const scores = slice.scores.map((v, i) => v + points[i])
   const done = { ...slice, piles, loose: [], builds: [], scores, lastHand: { points } }
-  const top = Math.max(...scores)
-  if (top >= s.target) {
-    const leaders = scores.map((v, i) => (v === top ? i : -1)).filter(i => i >= 0)
+  if (Math.max(...scores) >= s.target) {
+    const leaders = topScorers(scores)
     // A tie at the top plays another deal.
     if (leaders.length === 1) {
       const side = leaders[0]
