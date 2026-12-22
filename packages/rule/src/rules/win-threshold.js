@@ -11,9 +11,12 @@
 // That split is deliberate: counting a check needs to know what a check is,
 // which is a chess question, while "first to N wins" is not.
 //
-// Which is why it generalises. Asalto's Officers win by reducing the Soldiers
-// below a threshold (engine#154), and that is this rule reading a different
-// counter in the other direction.
+// Which is why it generalises: any count a game keeps, in either direction.
+//
+// It tells the AI how far each seat has come (`evaluate`): reaching the
+// threshold is worth REACHED, so each count is worth REACHED / threshold
+// (400 a check in Three-check).
+const REACHED = 1200
 export function createThresholdWinRule(config = {}) {
   const counterKey = config.counter || 'checkCount'
   const threshold = config.threshold
@@ -33,6 +36,18 @@ export function createThresholdWinRule(config = {}) {
     },
 
     hooks: {
+      evaluate(state, ctx) {
+        const counts = state && state[counterKey]
+        if (!counts || !threshold) return 0
+        const sign = direction === 'below' ? -1 : 1
+        let score = 0
+        for (const [seat, value] of Object.entries(counts)) {
+          if (typeof value !== 'number') continue
+          score += (Number(seat) === ctx.playerIndex ? 1 : -1) * sign * value * (REACHED / threshold)
+        }
+        return score
+      },
+
       checkWin(state, ctx) {
         if (threshold === undefined || threshold === null) return null
         const counts = state && state[counterKey]

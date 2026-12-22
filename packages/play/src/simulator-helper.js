@@ -24,7 +24,14 @@ export function createSimulatorForFamily(family, state, opts = {}) {
     ? playerNames.length
     : (rawGame.definition.players.length || 2)
 
-  const evaluate = opts.evaluate || getEvaluator(family)
+  // The family's evaluator, or the one asked for, plus what the variant's
+  // shared rules make of the position (how near each seat is to the ending
+  // they decide), so a variant gets a search that chases its ending without
+  // writing an evaluator.
+  const base = opts.evaluate || getEvaluator(family)
+  const evaluate = plugin.ruleEvaluate
+    ? (state, playerIndex) => (base ? base(state, playerIndex) : 0) + plugin.ruleEvaluate(state, playerIndex)
+    : base
 
   return createSimulator(plugin, { playerCount, playerNames, evaluate })
 }

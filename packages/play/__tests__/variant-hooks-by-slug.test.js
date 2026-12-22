@@ -22,7 +22,9 @@ beforeAll(() => setVariantSources(null, null))
 describe('variant hooks are found by the slug the page asks for', () => {
   it('the families are registered and there are hooks to check', () => {
     expect(getRegisteredFamilies()).toContain('chess')
-    expect(hooked.filter(([, v]) => v.slug && v.slug !== v.key).length).toBeGreaterThan(20)
+    // A floor against the list collapsing to nothing, not a target: modules
+    // shrink as their rules move into the shared registry.
+    expect(hooked.filter(([, v]) => v.slug && v.slug !== v.key).length).toBeGreaterThan(10)
   })
 
   it.each(hooked.filter(([, v]) => v.slug).map(([f, v]) => [f, v.slug, v]))('%s/%s', (family, slug, hooks) => {

@@ -1,3 +1,5 @@
+import { boardPieces } from '../board-pieces.js'
+
 // A player wins by getting their pieces into a zone of the board.
 //
 // One rule for every game won by arriving somewhere: King of the Hill's centre,
@@ -33,12 +35,37 @@
 //
 // The rule is told who has just moved (ctx.playerIndex), and only that seat
 // can have arrived: nothing moves on the board but the mover's pieces.
+//
+// It also tells the AI how close each seat is (`evaluate`): for a zone one
+// piece reaches, the steps its nearest piece has still to take, counted over
+// `neighbours`, worth STEP each, and a seat already there worth ARRIVED (Racing
+// Kings: Black still has a reply). Distances are taken once per seat and cell,
+// so a zone is assumed not to move during a game. Filling and escorting are
+// not scored.
+const STEP = 300
+const ARRIVED = 100000
 
-function boardCells(state) {
-  const board = state.board || []
-  if (Array.isArray(board)) return board.map((piece, cell) => [cell, piece])
-  return Object.entries(board).map(([key, piece]) => [/^\d+$/.test(key) ? Number(key) : key, piece])
+// The steps from `cell` to the nearest cell of `inside`, over `neighbours`;
+// Infinity when none can be reached.
+function stepsToZone(cell, inside, neighbours, state) {
+  if (inside(cell)) return 0
+  const seen = new Set([cell])
+  let frontier = [cell]
+  for (let steps = 1; frontier.length; steps++) {
+    const next = []
+    for (const from of frontier) {
+      for (const to of neighbours(from, state)) {
+        if (seen.has(to)) continue
+        if (inside(to)) return steps
+        seen.add(to)
+        next.push(to)
+      }
+    }
+    frontier = next
+  }
+  return Infinity
 }
+
 
 const asMember = (zone) => {
   if (!zone) return null
@@ -52,7 +79,7 @@ const asMember = (zone) => {
 export function reachedZone(state, seat, config) {
   const zone = config.zone ? config.zone(config.in, seat, state) : null
   if (!zone) return false
-  const cells = (config.cells || boardCells)(state)
+  const cells = (config.cells || boardPieces)(state)
   const owned = (piece) => piece && piece.owner === seat
 
   if (config.fill) {
@@ -84,6 +111,25 @@ export function reachedZone(state, seat, config) {
 }
 
 export function createZoneWinRule(config = {}) {
+  const distances = new Map()
+  // The steps `seat`'s nearest qualifying piece has to take, or null when it
+  // has none or no zone.
+  function distance(state, seat) {
+    const zone = config.zone ? config.zone(config.in, seat, state) : null
+    if (!zone) return null
+    const inside = asMember(zone)
+    if (!distances.has(seat)) distances.set(seat, new Map())
+    const known = distances.get(seat)
+    let best = Infinity
+    for (const [cell, piece] of (config.cells || boardPieces)(state)) {
+      if (!piece || piece.owner !== seat) continue
+      if (config.piece && config.piece !== 'any' && piece.type !== config.piece) continue
+      if (!known.has(cell)) known.set(cell, stepsToZone(cell, inside, config.neighbours, state))
+      best = Math.min(best, known.get(cell))
+    }
+    return best === Infinity ? null : best
+  }
+
   return {
     id: 'win.zone',
     description: 'A player wins by getting a piece into a zone, or filling it.',
@@ -105,6 +151,18 @@ export function createZoneWinRule(config = {}) {
     },
 
     hooks: {
+      evaluate(state, ctx) {
+        if (config.fill || config.escort || !config.neighbours) return 0
+        let score = 0
+        for (let seat = 0; seat < (ctx.playerCount || 2); seat++) {
+          const steps = distance(state, seat)
+          if (steps === null) continue
+          const value = steps === 0 ? ARRIVED : -steps * STEP
+          score += seat === ctx.playerIndex ? value : -value
+        }
+        return score
+      },
+
       checkWin(state, ctx) {
         const mover = ctx.playerIndex
         if (mover === undefined || mover === null) return null

@@ -165,5 +165,17 @@ export function composeRules(rules, ruleConfigs = {}) {
     return null
   }
 
+  // How the rules' endings read a position for the AI: each rule that has a
+  // view scores it for ctx.playerIndex, and the scores add. null when no rule
+  // has one, so a game without them keeps the evaluator it had.
+  const evaluators = ordered.filter(rule => rule.hooks && rule.hooks.evaluate)
+  composed.evaluate = evaluators.length
+    ? function evaluateComposed(state, baseCtx) {
+      let total = 0
+      for (const rule of evaluators) total += rule.hooks.evaluate(state, buildContext({ ...baseCtx, sliceState: state }, rule)) || 0
+      return total
+    }
+    : null
+
   return composed
 }

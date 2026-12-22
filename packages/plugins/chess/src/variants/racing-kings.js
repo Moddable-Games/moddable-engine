@@ -13,21 +13,6 @@ export const racingKings = {
     })
   },
 
-  evaluate(state, ctx) {
-    const board = state.board
-    const cols = 8
-    let myKingRank = 7, oppKingRank = 7
-    for (let i = 0; i < board.length; i++) {
-      if (!board[i] || board[i].type !== 'king') continue
-      const rank = Math.floor(i / cols)
-      if (board[i].owner === ctx.currentPlayer) myKingRank = rank
-      else oppKingRank = rank
-    }
-    if (myKingRank === 0) return 100000
-    if (oppKingRank === 0) return -100000
-    return (oppKingRank - myKingRank) * 300
-  },
-
 }
 
 function isKingAttacked(board, player, ctx) {

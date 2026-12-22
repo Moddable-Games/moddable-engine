@@ -61,6 +61,14 @@ export function wrapPluginWithRules(plugin, registry, overrides = [], { playerCo
   plugin._composedRules = composed
   plugin._rules = finalRules
 
+  // The rules' own reading of a position, for the AI to add to the family's
+  // evaluator: a rule that ends the game knows what getting closer looks like.
+  if (composed.evaluate) {
+    plugin.ruleEvaluate = (slice, playerIndex) => composed.evaluate(slice, {
+      topology: plugin._topology, playerIndex, playerCount, sliceState: slice, config: plugin._ruleConfig || {},
+    })
+  }
+
   // A rule that says which cells a seat sees switches hidden information on.
   // What a seat is then shown and offered is the family's to say (each hides
   // more than cells), so the plugin offers it as `withVisibility`, handed the

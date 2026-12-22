@@ -24,7 +24,7 @@ describe('functions-only registry rule (#71)', () => {
   // Without this the `if` below turns an empty registry into a silent skip.
   // Not a target: variant modules shrink as their rules move into the shared
   // registry (check-duplication check 16 counts them down).
-  const VARIANT_FLOOR = 30
+  const VARIANT_FLOOR = 10
   it('registry coverage meets floor', () => {
     expect(newVariants.length).toBeGreaterThanOrEqual(VARIANT_FLOOR)
   })

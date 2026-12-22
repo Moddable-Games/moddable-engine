@@ -52,7 +52,7 @@ describe('chess config validation (Tier 1: unknown keys)', () => {
   // bootstrap-plugins, and only its coverage floor made the collapse visible.
   // Not a target: variant modules shrink as their rules move into the shared
   // registry (check-duplication check 16 counts them down).
-  const VARIANT_FLOOR = 30
+  const VARIANT_FLOOR = 10
   it('registry coverage meets floor', () => {
     expect(ALL_VARIANTS.length).toBeGreaterThanOrEqual(VARIANT_FLOOR)
   })

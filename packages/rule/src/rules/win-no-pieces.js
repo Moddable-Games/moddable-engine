@@ -25,6 +25,11 @@ import { boardPieces } from '../board-pieces.js'
 //   cells(state)   the occupied cells, as [cell, piece] pairs (default:
 //                  state.board, an array or an object)
 //
+// With 'wins' it also tells the AI to shed pieces (`evaluate`): each piece
+// that counts is worth SHED to the other side, and having none is worth
+// EMPTIED (the antichess family). With 'loses', keeping pieces is what any
+// material count already rewards, so it adds nothing.
+//
 // With 'wins', the first seat without wins. With 'loses', the game ends when
 // one seat alone is left with pieces, which wins, or when none is, a draw:
 // Atomic's capture next to both Kings blows up both.
@@ -60,6 +65,9 @@ export function piecesOutcome(state, playerCount, config, settings = settingsOf(
   return standing.length === 0 ? 'draw' : null
 }
 
+const SHED = 200
+const EMPTIED = 100000
+
 export function createNoPiecesWinRule(config = {}) {
   const settings = settingsOf(config)
 
@@ -80,6 +88,18 @@ export function createNoPiecesWinRule(config = {}) {
     },
 
     hooks: {
+      evaluate(state, ctx) {
+        if (settings.outcome !== 'wins') return 0
+        let mine = 0, theirs = 0
+        for (const [, piece] of (config.cells || boardPieces)(state)) {
+          if (!piece || piece.owner === undefined || piece.owner === null) continue
+          if (settings.types && !settings.types.includes(piece.type)) continue
+          if (piece.owner === ctx.playerIndex) mine++
+          else theirs++
+        }
+        return mine === 0 ? EMPTIED : (theirs - mine) * SHED
+      },
+
       checkWin(state, ctx) {
         return piecesOutcome(state, ctx.playerCount, config, settings)
       },
