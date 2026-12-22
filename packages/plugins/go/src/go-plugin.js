@@ -6,7 +6,7 @@ import { createGoPlayoutPolicy, createGoExpansionPolicy } from './playout-policy
 // which only lists the keys that carry a default value.
 export const CONFIG_KEYS = new Set([
   'allowPass', 'autoScore', 'boardSize', 'captureTarget', 'captures', 'cols', 'evaluate',
-  'handicap', 'hidden', 'koRule', 'komi', 'playerColours', 'positionBonus', 'prisoners', 'rows',
+  'announce', 'handicap', 'koRule', 'komi', 'playerColours', 'positionBonus', 'prisoners', 'rows',
   'scoring', 'setup', 'suicideAllowed', 'superko', 'turnLogic', 'winCondition',
 ])
 
@@ -217,7 +217,7 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
     // the following stones, and points out exactly which stones were captured
     // to both players." Both, so the announcement is addressed to everyone -
     // it is the one thing a phantom player learns for certain about the board.
-    if (hiddenSpec && captureCount > 0 && hiddenSpec.announce !== false) {
+    if (knowledgeOf && captureCount > 0 && config.announce !== false) {
       newSlice.announcements = announce(slice, {
         kind: 'capture',
         by: playerIndex,
@@ -444,12 +444,15 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
   // stands: an empty point and a hidden stone are indistinguishable, which is
   // the game. So the projection nulls the point rather than marking it, and
   // there is no `hidden` list to leak a count from.
-  const hiddenSpec = config.hidden || null
+  //
+  // What a seat sees is the shared `visibility` rule's to say (Phantom Go:
+  // `sees: own`); the rule registry hands its answer to withVisibility, below.
+  let knowledgeOf = null
 
   function projectForSeat(slice, seat) {
     if (!Array.isArray(slice.board)) return slice
-    const mine = playerColours[seat]
-    const board = slice.board.map(cell => (cell === null || cell === mine ? cell : null))
+    const known = knowledgeOf(slice, seat)
+    const board = slice.board.map((cell, point) => (known.get(point) === 'known' ? cell : null))
     // The announcement log is the referee speaking. Each entry says who may
     // hear it, and a seat is handed only its own.
     const announcements = Array.isArray(slice.announcements)
@@ -457,7 +460,7 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
       : slice.announcements
     // The point last played is the opponent's secret when it was his, and the
     // superko record is every earlier master board, stones and all (engine#224).
-    const lastPlaced = slice.lastPlaced !== null && slice.lastPlaced !== undefined && slice.board[slice.lastPlaced] === mine
+    const lastPlaced = slice.lastPlaced !== null && slice.lastPlaced !== undefined && known.get(slice.lastPlaced) === 'known'
       ? slice.lastPlaced : null
     return { ...slice, board, announcements, lastPlaced, previousStates: undefined }
   }
@@ -548,13 +551,23 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
       return { ...slice, deadStones }
     },
 
-    // Declared only by a variant that hides something; the registry reads the
-    // presence of this function as "this slice holds a secret", and ordinary
-    // Go holds none.
-    projectForSeat: hiddenSpec ? projectForSeat : undefined,
-    describeMoveForSeat: hiddenSpec ? describeMoveForSeat : undefined,
-    legalMovesForSeat: hiddenSpec ? legalMovesForSeat : undefined,
-    matchMove: hiddenSpec ? matchMove : undefined,
+    // How the shared rules read a Go board: points are indices, and a stone
+    // is its colour, whose seat is its place in playerColours.
+    ruleDefaults: {
+      visibility: {
+        everyCell: (slice) => slice.board.map((cell, point) => point),
+        cells: (slice) => slice.board.map((cell, point) => [point, cell === null ? null : { owner: playerColours.indexOf(cell) }]),
+      },
+    },
+
+    // Called by the rule registry when a variant switches on the shared
+    // `visibility` rule. The seat methods are installed only then: the
+    // registry reads projectForSeat's presence as "this slice holds a
+    // secret", and ordinary Go holds none.
+    withVisibility(knowledge) {
+      knowledgeOf = knowledge
+      return { projectForSeat, describeMoveForSeat, legalMovesForSeat, matchMove }
+    },
   }
 }
 
