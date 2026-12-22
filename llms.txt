@@ -1,6 +1,6 @@
 # Moddable Engine
 
-> Universal board game engine with piece sets (134), board layouts (344), hex tile galleries (11), and puzzles across 10 game families (1,829). Topology-driven architecture renders any game from a configuration.
+> Universal board game engine with piece sets (134), board layouts (344), hex tile galleries (11), and puzzles across 10 game families (1,823). Topology-driven architecture renders any game from a configuration.
 
 This site hosts game engine assets and tools. Agents can consume galleries and puzzle data via the static JSON API.
 
@@ -12,7 +12,7 @@ All structured data is available at predictable URLs under `/api/`:
 - Piece gallery (134 sets): https://engine.moddable.games/api/pieces/index.json
 - Board gallery (344 layouts): https://engine.moddable.games/api/boards/index.json
 - Tile gallery (11 sets): https://engine.moddable.games/api/tiles/index.json
-- Puzzles (1,829, 10 families): https://engine.moddable.games/api/puzzles/index.json
+- Puzzles (1,823, 10 families): https://engine.moddable.games/api/puzzles/index.json
 
 ## MCP Tools
 
@@ -28,7 +28,7 @@ Interactive tools (puzzle generation, board rendering, piece lookup) are availab
 - **Board layouts** — 344 rendered SVG diagrams spanning 38 game families and all supported topologies
 - **Tile sets** — 11 hex tile galleries for strategy map games
 - **Generators** — 7 seeded hex map generators (colony, endless, mausritter, mongo, nukes, talisman, twilight) and RPG character and oracle tools, at https://engine.moddable.games/generate/
-- **Puzzles** — 1,829 puzzles (1,116 standard chess + 713 across 10 families) with positions, solutions, per-record licences and AI-measured difficulty
+- **Puzzles** — 1,823 puzzles (1,116 standard chess + 707 across 10 families) with positions, solutions, per-record licences and AI-measured difficulty
 
 ## Architecture
 
