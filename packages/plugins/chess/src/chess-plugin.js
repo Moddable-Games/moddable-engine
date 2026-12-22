@@ -13,7 +13,7 @@ export const CONFIG_KEYS = new Set([
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
   'castlingFree', 'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'flip', 'kingLeap', 'mateRequires', 'initialSteps', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
   'faceoff', 'freeze', 'goal', 'matchEnds', 'promotionZone', 'randomSetup', 'rookType', 'rows', 'royalType', 'setup', 'transfer',
-  'seesItsMoves', 'stalemateMeaning', 'teams', 'terrain', 'torpedo', 'turnEffects', 'turnLogic', 'visibility', 'winCondition',
+  'stalemateMeaning', 'teams', 'terrain', 'torpedo', 'turnEffects', 'turnLogic', 'winCondition',
 ])
 
 
@@ -3686,9 +3686,13 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return out
   }
 
+  // What a seat sees, once the shared `visibility` rule hands it over
+  // (withVisibility, below): a map of every square to 'known' or 'unknown'.
+  let knowledgeOf = null
+  let seesItsMoves = false
+
   function getVisibility(slice, full, viewerIndex) {
-    if (!config.visibility) return null
-    return config.visibility(slice, viewerIndex, { topology, generateMovesForPiece, allPositions, getCell })
+    return knowledgeOf ? knowledgeOf(slice, viewerIndex) : null
   }
 
   // The same knowledge, withheld instead of annotated. engine#155.
@@ -3710,7 +3714,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // clock resets on each of his Pawn moves. A seat keeps its own rights and an
   // en-passant square only when it can see the Pawn that made it.
   function projectForSeat(slice, seat) {
-    if (!config.visibility) return slice
+    if (!knowledgeOf) return slice
     const knowledge = getVisibility(slice, null, seat)
     if (!knowledge) return slice
     const board = Array.isArray(slice.board) ? slice.board.slice() : { ...slice.board }
@@ -3749,7 +3753,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // no tries. Its legal list names nothing the seat cannot see, and offering
     // tries from its own board offered moves the master board refuses: a Pawn
     // stepping onto a square a hidden piece fills (engine#244).
-    if (config.seesItsMoves) {
+    if (seesItsMoves) {
       const own = new Map()
       for (const m of getLegalMoves(slice, { ...(full || {}), __players: players, chess: slice })) {
         const tried = triedAs(m)
@@ -3933,6 +3937,11 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     },
     mover: (move) => move.from,
     movesFor: (state, seat, ctx) => getLegalMoves(state, { ...ctx.fullState, __players: { ...ctx.fullState.__players, currentIndex: seat } }),
+  }
+  composedRuleDefaults.visibility = {
+    everyCell: () => allPositions(),
+    cells: (state) => allPositions().map(pos => [pos, getCell(state.board, pos)]),
+    reach: (state, cell, seat) => generateMovesForPiece(cell, state, seat).map(move => move.to),
   }
   composedRuleDefaults['win.zone'] = {
     zone: (name, seat) => (name ? regionPredicate(name, seat) : null),
@@ -4382,10 +4391,14 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // Declared only by a variant that actually hides something: the registry
     // treats the presence of this function as "this slice holds a secret", and
     // 140 chess variants hide nothing at all.
-    projectForSeat: config.visibility ? projectForSeat : undefined,
-    legalMovesForSeat: config.visibility ? legalMovesForSeat : undefined,
-    matchMove: config.visibility ? matchMove : undefined,
-    beliefForSeat: config.visibility ? beliefForSeat : undefined,
+    // Hidden information is switched on by the shared `visibility` rule; the
+    // rule registry calls this with its answer, and the seat methods it
+    // returns are what sessions, the referee and the AI read.
+    withVisibility(knowledge, settings) {
+      knowledgeOf = knowledge
+      seesItsMoves = settings.sees === 'own-and-moves'
+      return { projectForSeat, legalMovesForSeat, matchMove, beliefForSeat }
+    },
     positionKey,
     isInCheck,
     searchMakeMove,

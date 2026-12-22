@@ -32,3 +32,15 @@ describe('a player left with no pieces', () => {
     expect(winnerWith('horde', 'k7/8/8/8/8/8/8/8', 1)).toBe(1)
   })
 })
+
+describe('the King taken', () => {
+  // Games with no check, where taking the King wins: win.no-pieces with
+  // `piece: king`, switched on in each page.
+  for (const variant of ['duckChess', 'fogOfWar', 'darkChess']) {
+    it(`${variant}: the side without its King has lost`, () => {
+      expect(winnerWith(variant, '8/8/8/8/8/8/8/4K3', 0)).toBe(0)
+      expect(winnerWith(variant, '4k3/8/8/8/8/8/8/8', 1)).toBe(1)
+      expect(winnerWith(variant, '4k3/8/8/8/8/8/8/4K3', 0)).toBeNull()
+    })
+  }
+})

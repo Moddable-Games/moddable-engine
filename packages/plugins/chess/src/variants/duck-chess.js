@@ -1,5 +1,3 @@
-import { kingCaptureWin } from '../variant-helpers.js'
-
 export const duckChess = {
   key: 'duckChess',
   slug: 'duck-chess',
@@ -45,6 +43,4 @@ export const duckChess = {
       },
     },
   },
-
-  winCondition: kingCaptureWin,
 }

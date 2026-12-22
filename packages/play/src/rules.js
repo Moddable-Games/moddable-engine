@@ -20,6 +20,7 @@ import {
   createNoPiecesWinRule,
   createZoneWinRule,
   createTurnContinuationRule,
+  createVisibilityRule,
 } from '../../rule/index.js'
 import { createRuleRegistry, wrapPluginWithRules } from '../../game/index.js'
 
@@ -29,6 +30,7 @@ export const RULES = {
   'win.threshold': createThresholdWinRule,
   'win.no-pieces': createNoPiecesWinRule,
   'win.zone': createZoneWinRule,
+  visibility: createVisibilityRule,
 }
 
 // A plugin built on its own, outside a game, composed with the shared rules it

@@ -61,6 +61,21 @@ export function wrapPluginWithRules(plugin, registry, overrides = [], { playerCo
   plugin._composedRules = composed
   plugin._rules = finalRules
 
+  // A rule that says which cells a seat sees switches hidden information on.
+  // What a seat is then shown and offered is the family's to say (each hides
+  // more than cells), so the plugin offers it as `withVisibility`, handed the
+  // rule's answer and settings, and returns the seat methods everything else
+  // reads: projectForSeat, legalMovesForSeat, matchMove, ... A plugin without
+  // it cannot play such a variant, and says so rather than showing the board.
+  const seeing = finalRules.find(rule => rule.hooks && rule.hooks.knowledge)
+  if (seeing) {
+    if (typeof plugin.withVisibility !== 'function') {
+      throw new Error(`Rule "${seeing.id}" is switched on, but plugin "${plugin.sliceName || plugin.name}" cannot hide information (it has no withVisibility).`)
+    }
+    const knowledge = (slice, seat) => seeing.hooks.knowledge(slice, seat)
+    Object.assign(plugin, plugin.withVisibility(knowledge, seeing.settings || {}))
+  }
+
   const originalGetLegalMoves = plugin.getLegalMoves
   const originalApplyMove = plugin.applyMove
   const originalCheckWin = plugin.checkWin

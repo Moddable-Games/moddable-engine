@@ -1,3 +1,5 @@
+import { boardPieces } from '../board-pieces.js'
+
 // A player left without pieces has won, or has lost.
 //
 // One rule for every game decided by what a side has left: Horde's White
@@ -26,10 +28,6 @@
 // With 'wins', the first seat without wins. With 'loses', the game ends when
 // one seat alone is left with pieces, which wins, or when none is, a draw:
 // Atomic's capture next to both Kings blows up both.
-function boardPieces(state) {
-  const board = state.board || []
-  return Array.isArray(board) ? board.map((piece, cell) => [cell, piece]) : Object.entries(board)
-}
 
 function settingsOf(config) {
   const outcome = config.outcome || 'loses'
