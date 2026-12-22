@@ -101,7 +101,7 @@ describe('AI finds board-state win conditions', () => {
     // Black has all types (K,Q,R,B,N,P). N only on f6. White queen on f3 can take Qxf6.
     // White: all types present via standard back rank + pawns.
     const fen = 'r1bqkb1r/pppppppp/5n2/8/8/5Q2/PPPPPPPP/RNB1KBNR'
-    const game = createVariantGame('extinction', fen)
+    const game = createVariantGame('extinction', fen, { rules: [{ 'win.no-pieces': { piece: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'], missing: 'any' } }] })
     const move = findBestMove(game, 0)
     // f6 = row 2, col 5 = 21. Qxf6 eliminates black's knight type.
     expect(move.to).toBe(21)

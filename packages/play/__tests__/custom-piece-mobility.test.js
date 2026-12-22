@@ -10,7 +10,7 @@
  * 12 random plies to open the position before declaring them inert.
  */
 
-import { createGameForFamily, setRulesReader, resolveFromDisk } from '../src/play.js'
+import { createGameForFamily, setRulesReader, resolveFromDisk, STRUCTURAL_KEYS } from '../src/play.js'
 import { readFileSync, readdirSync } from 'fs'
 import { join } from 'path'
 
@@ -99,9 +99,8 @@ describeIfRules('Custom piece mobility (engine#89)', () => {
     const players = resolved.players || ['white', 'black']
     const pluginConfig = {}
     if (resolved.plugins?.chess) Object.assign(pluginConfig, resolved.plugins.chess)
-    const STRUCTURAL = new Set(['topology', 'players', 'meta', 'surface', 'render', 'components', 'plugins', 'pieces'])
     for (const [k, v] of Object.entries(resolved)) {
-      if (STRUCTURAL.has(k)) continue
+      if (STRUCTURAL_KEYS.has(k)) continue
       if (v !== undefined) pluginConfig[k] = v
     }
     if (resolved.pieces && (resolved.pieces.set || resolved.pieces.vocabulary)) {
@@ -112,6 +111,7 @@ describeIfRules('Custom piece mobility (engine#89)', () => {
     }
     const def = { title: slug, slug, parent: 'chess', engine: { players, plugins: { chess: pluginConfig } } }
     if (topo.type) def.engine.topology = { ...topo }
+    if (resolved.rules) def.engine.rules = resolved.rules
     return def
   }
 

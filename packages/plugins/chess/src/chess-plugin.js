@@ -11,7 +11,7 @@ export const CONFIG_KEYS = new Set([
   'dropNoDoubled', 'repetition', 'antiRoyal', 'pull', 'captureBy', 'kingFirstLeap', 'enPassantAlso', 'teamRoyal', 'enPassantLasts', 'hostage', 'throws', 'captureValues', 'victories', 'fileMasterPromotion', 'squareCapture', 'arrangement', 'pawnOfPawns', 'kingSwap', 'citadels',
   'onTurnEnd', 'pawnCaptureDirections', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
-  'castlingFree', 'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'flip', 'kingLeap', 'mateRequires', 'initialSteps', 'loseWithout', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
+  'castlingFree', 'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'flip', 'kingLeap', 'mateRequires', 'initialSteps', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
   'faceoff', 'freeze', 'goal', 'matchEnds', 'promotionZone', 'randomSetup', 'rookType', 'rows', 'royalType', 'setup', 'transfer',
   'seesItsMoves', 'stalemateMeaning', 'teams', 'terrain', 'torpedo', 'turnEffects', 'turnLogic', 'visibility', 'winCondition',
 ])
@@ -3369,24 +3369,6 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return [...new Set(taken)]
   }
 
-  // A seat left without a piece of a type it must keep has lost: the tafl
-  // defenders without their king.
-  //
-  //     loseWithout: [null, king]
-  function lostWithout(slice) {
-    const rule = config.loseWithout
-    if (!Array.isArray(rule)) return null
-    for (let seat = 0; seat < rule.length; seat++) {
-      if (!rule[seat]) continue
-      const kept = allPositions().some(pos => {
-        const cell = getCell(slice.board, pos)
-        return cell && cell.owner === seat && cell.type === rule[seat]
-      })
-      if (!kept) return seatCount() === 2 ? 1 - seat : null
-    }
-    return null
-  }
-
   // A goal names the piece that must arrive, or none: in Dou Shou Qi "any one
   // of their pieces" entering the opponent's den wins.
   function isGoalPiece(piece) {
@@ -3464,8 +3446,6 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (faceoff !== null) return faceoff
     const repeated = repetitionOutcome(slice)
     if (repeated !== null) return repeated
-    const lost = lostWithout(slice)
-    if (lost !== null) return lost
     const bare = bareKingOutcome(slice, playerIdx)
     if (bare !== null) return bare
     if (!config.winCondition) return null
@@ -3485,8 +3465,6 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     const repeated = repetitionOutcome(slice)
     if (repeated !== null) return repeated
 
-    const lost = lostWithout(slice)
-    if (lost !== null) return lost
     const bare = bareKingOutcome(slice, playerIdx)
     if (bare !== null) return bare
 

@@ -20,12 +20,50 @@ describe('win.no-pieces', () => {
     expect(rule.hooks.checkWin({ board: board(2, null) }, { playerCount: 3 })).toBe(2)
   })
 
-  it('asks the game whether a seat has pieces when told how', () => {
-    const rule = createNoPiecesWinRule({ outcome: 'wins', hasPieces: (state, seat) => state.counts[seat] > 0 })
-    expect(rule.hooks.checkWin({ counts: [3, 0] }, { playerCount: 2 })).toBe(1)
+  it('reads the pieces from the game when told how', () => {
+    const rule = createNoPiecesWinRule({ outcome: 'wins', cells: (state) => state.stacks.map((owner, cell) => [cell, owner === null ? null : { owner }]) })
+    expect(rule.hooks.checkWin({ stacks: [0, null] }, { playerCount: 2 })).toBe(1)
   })
 
   it('refuses an outcome it does not know', () => {
     expect(() => createNoPiecesWinRule({ outcome: 'draws' })).toThrow(/wins.*loses/)
+  })
+
+  describe('kinds of piece', () => {
+    const at = (...pieces) => ({ board: pieces })
+    const p = (owner, type) => ({ owner, type })
+
+    it('piece: only that kind counts (Atomic: a side without its King)', () => {
+      const rule = createNoPiecesWinRule({ piece: 'king' })
+      expect(rule.hooks.checkWin(at(p(0, 'king'), p(1, 'rook')), { playerCount: 2 })).toBe(0)
+      expect(rule.hooks.checkWin(at(p(0, 'king'), p(1, 'king')), { playerCount: 2 })).toBeNull()
+    })
+
+    it('no seat left with one is a draw', () => {
+      const rule = createNoPiecesWinRule({ piece: 'king' })
+      expect(rule.hooks.checkWin(at(p(0, 'rook'), p(1, 'rook')), { playerCount: 2 })).toBe('draw')
+    })
+
+    it('missing: any - losing every piece of one kind is enough (Extinction)', () => {
+      const rule = createNoPiecesWinRule({ piece: ['king', 'knight'], missing: 'any' })
+      const board = at(p(0, 'king'), p(0, 'knight'), p(1, 'king'))
+      expect(rule.hooks.checkWin(board, { playerCount: 2 })).toBe(0)
+      expect(createNoPiecesWinRule({ piece: ['king', 'knight'] }).hooks.checkWin(board, { playerCount: 2 })).toBeNull()
+    })
+
+    it('seats: only those seats can be beaten this way (Maharaja)', () => {
+      const rule = createNoPiecesWinRule({ piece: 'amazon', seats: [0] })
+      expect(rule.hooks.checkWin(at(p(0, 'amazon'), p(1, 'king')), { playerCount: 2 })).toBeNull()
+      expect(rule.hooks.checkWin(at(p(1, 'king')), { playerCount: 2 })).toBe(1)
+    })
+
+    it('outcome wins with a kind: losing it wins (Codrus)', () => {
+      const rule = createNoPiecesWinRule({ piece: 'king', outcome: 'wins' })
+      expect(rule.hooks.checkWin(at(p(0, 'rook'), p(1, 'king')), { playerCount: 2 })).toBe(0)
+    })
+
+    it('refuses a missing it does not know', () => {
+      expect(() => createNoPiecesWinRule({ missing: 'some' })).toThrow(/missing must be/)
+    })
   })
 })

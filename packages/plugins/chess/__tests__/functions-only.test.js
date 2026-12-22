@@ -22,7 +22,9 @@ describe('functions-only registry rule (#71)', () => {
   const newVariants = variants.filter(v => !LEGACY_ALLOW.has(v.key))
 
   // Without this the `if` below turns an empty registry into a silent skip.
-  const VARIANT_FLOOR = 40
+  // Not a target: variant modules shrink as their rules move into the shared
+  // registry (check-duplication check 16 counts them down).
+  const VARIANT_FLOOR = 30
   it('registry coverage meets floor', () => {
     expect(newVariants.length).toBeGreaterThanOrEqual(VARIANT_FLOOR)
   })

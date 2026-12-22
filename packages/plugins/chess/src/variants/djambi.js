@@ -211,13 +211,4 @@ export const djambi = {
   },
 
   // Answers one question only: is it over.
-  winCondition(state) {
-    const living = new Set()
-    for (const cell of state.board) {
-      if (cell && cell.type === 'chief' && cell.owner >= 0) living.add(cell.owner)
-    }
-    if (living.size === 1) return [...living][0]
-    if (living.size === 0) return 'draw'
-    return null
-  },
 }

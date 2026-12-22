@@ -149,16 +149,27 @@ describe('terminal-outcome: duckChess', () => {
 })
 
 describe('terminal-outcome: djambi', () => {
-  // Djambi's winCondition runs over raw board state, so we test it directly
-  // rather than through the game factory (which needs 4-player FEN4 parsing)
+  // The last chief standing wins: the shared win.no-pieces rule, switched on
+  // in the page with `piece: chief`. Played on the real board with chiefs
+  // taken off it.
+  function withChiefsOf(seats) {
+    const game = createGame('chess', 'djambi')
+    const slice = game.getState().slice
+    const board = slice.board.map(cell => (cell && cell.type === 'chief' && !seats.includes(cell.owner) ? null : cell))
+    game.loadState({ slice: { ...slice, board }, players: { currentIndex: 0 } })
+    return game
+  }
+
   it('fires: only one chief left', () => {
-    const state = { board: [{ type: 'chief', owner: 0 }, null, null] }
-    expect(djambi.winCondition(state)).toBe(0)
+    expect(withChiefsOf([2]).checkWin()).toBe(2)
   })
 
-  it('continues: multiple chiefs alive', () => {
-    const state = { board: [{ type: 'chief', owner: 0 }, { type: 'chief', owner: 2 }, null] }
-    expect(djambi.winCondition(state)).toBeNull()
+  it('continues: multiple chiefs alive, the seats without one leave the table', () => {
+    expect(withChiefsOf([0, 2]).checkWin()).toEqual({ eliminate: [1, 3] })
+  })
+
+  it('draws: no chief left', () => {
+    expect(withChiefsOf([]).checkWin()).toBe('draw')
   })
 })
 

@@ -29,18 +29,4 @@ export const atomic = {
     }
   },
 
-  winCondition(state, ctx) {
-    const board = state.board
-    let whiteKing = false, blackKing = false
-    for (let i = 0; i < board.length; i++) {
-      if (board[i] && board[i].type === 'king') {
-        if (board[i].owner === 0) whiteKing = true
-        else blackKing = true
-      }
-    }
-    if (!whiteKing && !blackKing) return 'draw'
-    if (!whiteKing) return 1
-    if (!blackKing) return 0
-    return null
-  },
 }
