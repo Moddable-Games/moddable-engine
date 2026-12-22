@@ -3,8 +3,7 @@ export const poisonChess = {
   slug: 'poison-chess',
 
   afterMove(ctx) {
-    const { move, captured, board, effects, topology, playerIdx } = ctx
-    const cols = topology ? topology.cols : 8
+    const { move, captured, board, effects } = ctx
     const isCapture = !!captured
 
     if (isCapture) {

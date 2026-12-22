@@ -2218,15 +2218,19 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return captured.wasPromoted ? (config.pawnType || 'pawn') : captured.type
   }
 
+  // Which way a seat's rows run as it advances: -1 up the board, 1 down.
+  function rowAdvance(seat) {
+    const advDir = config.advancement || { 0: -1, 1: 1 }
+    const advancement = typeof advDir === 'function' ? advDir(seat) : advDir[seat]
+    return Array.isArray(advancement) ? advancement[0] : advancement
+  }
+
   // Which rank a cell is on, counted from a seat's own edge of its own board:
   // 1 is that seat's back rank.
   function rankFromOwnEdge(pos, seat) {
     const plane = topology.rows * topology.cols
     const row = Math.floor((pos % plane) / topology.cols)
-    const advDir = config.advancement || { 0: -1, 1: 1 }
-    const advancement = typeof advDir === 'function' ? advDir(seat) : advDir[seat]
-    const dr = Array.isArray(advancement) ? advancement[0] : advancement
-    return dr === -1 ? topology.rows - row : row + 1
+    return rowAdvance(seat) === -1 ? topology.rows - row : row + 1
   }
 
   function canCastle(slice, playerIdx, kingFrom, kingDest, rookFrom, rookDest) {
@@ -2262,6 +2266,13 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       if (pieceAttacks(pos, target, piece, board)) return true
     }
     return false
+  }
+
+  // The cells touching a cell, every direction the board has, in cell
+  // order: what a blast or an aura reaches.
+  function around(cell) {
+    const diagonal = topology.diagonalNeighbours ? topology.diagonalNeighbours(cell) : []
+    return [...topology.neighbours(cell), ...diagonal].sort((a, b) => a - b)
   }
 
   function pieceAttacks(from, target, piece, board) {
@@ -2632,7 +2643,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     }
 
     if (config.moveApply) {
-      config.moveApply({ move, board, piece, playerIdx, topology, setCell, getCell })
+      config.moveApply({ move, board, piece, playerIdx, topology, setCell, getCell, around })
     } else if (move.castle) {
       setCell(board, move.to, getCell(board, move.from))
       setCell(board, move.from, null)
@@ -2783,6 +2794,11 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       ctx.hasEffect = (sq, type) => effects.some(e => e.sq === sq && e.type === type)
       ctx.removeEffect = (sq, type) => { effects = effects.filter(e => !(e.sq === sq && e.type === type)) }
       ctx.setSlice = (key, value) => { newSlice[key] = value }
+      ctx.around = around
+      ctx.attacks = (from, target, onBoard = board) => {
+        const attacker = getCell(onBoard, from)
+        return Boolean(attacker) && pieceAttacks(from, target, attacker, onBoard)
+      }
       config.afterMove(ctx)
     }
     effects = effects.filter(e => {
@@ -3092,6 +3108,15 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         config,
         isInCheck: () => isInCheck(slice.board, playerIdx),
         givesCheck: (move) => givesCheck(slice.board, move, playerIdx),
+        // Whether the piece on `from` attacks `target`, as this plugin reads
+        // its pieces' moves: any piece, any board.
+        attacks: (from, target, board = slice.board) => {
+          const piece = getCell(board, from)
+          return Boolean(piece) && pieceAttacks(from, target, piece, board)
+        },
+        around,
+        // A cell's rank counted from a seat's own back rank (1).
+        rank: rankFromOwnEdge,
       })
     }
 
@@ -3608,10 +3633,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // The first cell of a seat's back rank, on its own board.
   function backRankStart(seat) {
     const cols = topology.cols
-    const advDir = config.advancement || { 0: -1, 1: 1 }
-    const advancement = typeof advDir === 'function' ? advDir(seat) : advDir[seat]
-    const dr = Array.isArray(advancement) ? advancement[0] : advancement
-    return homePlaneStart(seat) + (dr === -1 ? (topology.rows - 1) * cols : 0)
+    return homePlaneStart(seat) + (rowAdvance(seat) === -1 ? (topology.rows - 1) * cols : 0)
   }
 
   // The en passant chance open to a pawn standing at `pos`.

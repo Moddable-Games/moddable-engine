@@ -7,71 +7,17 @@ export const benedictChess = {
     return moves.filter(m => board[m.to] === null)
   },
 
+  // The piece that moved turns every enemy piece it now attacks.
   afterMove(ctx) {
-    const { move, board, playerIdx, topology } = ctx
+    const { move, board } = ctx
     const piece = board[move.to]
     if (!piece) return
-    const owner = piece.owner
-    const opponent = 1 - owner
-    const cols = topology ? topology.cols : 8
-    const rows = board.length / cols
-    const DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]
-    const r = Math.floor(move.to / cols), c = move.to % cols
-
-    const attacked = new Set()
-    if (piece.type === 'queen' || piece.type === 'rook') {
-      for (const [dr, dc] of [[0,-1],[0,1],[-1,0],[1,0]]) {
-        let nr = r + dr, nc = c + dc
-        while (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
-          const sq = nr * cols + nc
-          if (board[sq]) { attacked.add(sq); break }
-          nr += dr; nc += dc
-        }
-      }
+    const opponent = 1 - piece.owner
+    const turned = []
+    for (let sq = 0; sq < board.length; sq++) {
+      if (board[sq] && board[sq].owner === opponent && ctx.attacks(move.to, sq)) turned.push(sq)
     }
-    if (piece.type === 'queen' || piece.type === 'bishop') {
-      for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
-        let nr = r + dr, nc = c + dc
-        while (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
-          const sq = nr * cols + nc
-          if (board[sq]) { attacked.add(sq); break }
-          nr += dr; nc += dc
-        }
-      }
-    }
-    if (piece.type === 'knight') {
-      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
-        const nr = r + dr, nc = c + dc
-        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
-          attacked.add(nr * cols + nc)
-        }
-      }
-    }
-    if (piece.type === 'rook' || piece.type === 'queen' || piece.type === 'bishop' || piece.type === 'knight') {
-      // already handled above
-    } else if (piece.type === 'king') {
-      for (const [dr, dc] of DIRS) {
-        const nr = r + dr, nc = c + dc
-        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
-          attacked.add(nr * cols + nc)
-        }
-      }
-    } else if (piece.type === 'pawn') {
-      const fwd = owner === 0 ? -1 : 1
-      for (const dc of [-1, 1]) {
-        const nr = r + fwd, nc = c + dc
-        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
-          attacked.add(nr * cols + nc)
-        }
-      }
-    }
-
-    for (const sq of attacked) {
-      const target = board[sq]
-      if (target && target.owner === opponent) {
-        board[sq] = { type: target.type, owner }
-      }
-    }
+    for (const sq of turned) board[sq] = { type: board[sq].type, owner: piece.owner }
   },
 
 }

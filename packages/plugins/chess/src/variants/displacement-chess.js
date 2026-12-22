@@ -5,17 +5,11 @@ export const displacementChess = {
   moveFilter(moves, state, ctx) {
     const board = state.board
     const playerIdx = ctx.currentPlayer
-    const cols = 8
-    const rows = board.length / cols
-    const DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]
+    // Two pieces of one side standing side by side may swap, each pair once.
     for (let i = 0; i < board.length; i++) {
       const p = board[i]
       if (!p || p.owner !== playerIdx) continue
-      const r = Math.floor(i / cols), c = i % cols
-      for (const [dr, dc] of DIRS) {
-        const nr = r + dr, nc = c + dc
-        if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue
-        const target = nr * cols + nc
+      for (const target of ctx.around(i)) {
         if (target <= i) continue
         if (!board[target] || board[target].owner !== playerIdx) continue
         moves.push({ from: i, to: target, swap: true })
