@@ -4,6 +4,7 @@
 
 import { readFileSync, readdirSync, existsSync } from 'fs'
 import { resolve, join } from 'path'
+import { findSimilarFunctions } from './lib/similar-functions.mjs'
 
 const ROOT = import.meta.dirname ? resolve(import.meta.dirname, '..') : process.cwd()
 const errors = []
@@ -233,13 +234,41 @@ if (seatDeciders.length > 0) {
   )
 }
 
+// 14. Functions written more than once, whatever they are called.
+//
+//     Checks 1 to 13 guard things already consolidated. This one counts every
+//     top-level function whose shape, with names, strings and numbers
+//     ignored, matches a function in another file (scripts/lib/similar-functions.mjs).
+//     The count is a ratchet: it may only fall. A new copy fails the build;
+//     removing one fails it too, until the ceiling is lowered to match, so
+//     the slack never hides the next copy.
+//
+//     `node scripts/check-duplication.mjs --list` prints every cluster.
+const COPIES_CEILING = 37
+const similar = findSimilarFunctions(ROOT, ['packages', 'js', 'scripts'])
+const listClusters = () => similar.clusters
+  .map(g => '      ' + g.map(m => `${m.file}:${m.line} ${m.name}`).join('\n        ~ '))
+  .join('\n')
+if (process.argv.includes('--list')) {
+  console.log(`${similar.copies} copies in ${similar.clusters.length} clusters (of ${similar.functions} functions):`)
+  console.log(listClusters())
+}
+if (similar.copies > COPIES_CEILING) {
+  errors.push(
+    `${similar.copies} functions are copies of a function in another file (ceiling ${COPIES_CEILING}).` +
+    ` Call or share the existing one rather than writing it again. Clusters:\n${listClusters()}`
+  )
+} else if (similar.copies < COPIES_CEILING) {
+  errors.push(`copied functions fell to ${similar.copies}: lower COPIES_CEILING in scripts/check-duplication.mjs from ${COPIES_CEILING} to ${similar.copies}`)
+}
+
 if (errors.length > 0) {
   console.error('Duplication guard FAILED:')
   for (const e of errors) console.error('  - ' + e)
   process.exit(1)
 }
 
-console.log(`Duplication guard: OK (${sourceFiles.length} files scanned, no prohibited patterns found)`)
+console.log(`Duplication guard: OK (${sourceFiles.length} files scanned, no prohibited patterns found, ${similar.copies} copied functions at the ceiling)`)
 }
 
 // Names that a name-matching duplication audit will keep reporting but that are
