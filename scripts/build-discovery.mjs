@@ -12,6 +12,7 @@ import { getRegisteredGames, getGameConfig } from '../packages/hex-generators/sr
 import { buildFamilyPages, familyChips, footerFamiliesColumn, familiesIndex } from './lib/family-pages.mjs'
 import { buildDocsToc } from './lib/docs-toc.mjs'
 import { sdkCapabilities } from './lib/sdk-capabilities.mjs'
+import { sharedRules, sharedRulesTable } from './lib/shared-rules.mjs'
 import { MECHANICS } from '../packages/plugins/tableau/src/mechanics/index.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -446,7 +447,14 @@ const readmeStatus = [
 // The tableau shapes a game may name, read from the registry rather than listed.
 const shapeList = Object.keys(MECHANICS).map(n => `<code>${n}</code>`).join(', ').replace(/, ([^,]+)$/, ' and $1')
 
+// The shared rules a variant may switch on, and the games that play each.
+const sharedRulesHtml = sharedRulesTable(sharedRules(playManifest))
+
 const htmlPatches = [
+  {
+    file: 'docs/frontmatter.html',
+    replacements: [[/(<!-- shared-rules:start -->)[\s\S]*?(<!-- shared-rules:end -->)/, `$1\n${sharedRulesHtml}\n  $2`]],
+  },
   {
     file: 'docs/tableau.html',
     replacements: [[/(<!-- tableau-shapes:start -->)[\s\S]*?(<!-- tableau-shapes:end -->)/, `$1\n  <p>${shapeList}.</p>\n  $2`]],

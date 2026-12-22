@@ -270,10 +270,17 @@ describe('terminal-outcome: breakthrough', () => {
 })
 
 describe('terminal-outcome: racingKings', () => {
-  it('fires: white king on rank 8, black cannot reach it -> white wins', () => {
-    // White king on a8(0), black king on h1(63). White wins outright.
-    const game = setupGame('racingKings', 'K7/8/8/8/8/8/8/7k')
+  // The goal is the shared win.zone rule with equalTurns (racing-kings.md):
+  // White's arrival gives Black one reply, and a Black arrival on it draws.
+  // zone-win.test.js plays the cases move by move.
+  it('fires: white king on rank 8 after Black\'s reply -> white wins', () => {
+    const game = setupGame('racingKings', 'K7/8/8/8/8/8/8/7k', 1)
     expect(game.checkWin()).toBe(0)
+  })
+
+  it('waits: white king just arrived -> Black has a reply', () => {
+    const game = setupGame('racingKings', 'K7/8/8/8/8/8/8/7k', 0)
+    expect(game.checkWin()).toBeNull()
   })
 
   it('near-miss: neither king on rank 8 -> game continues', () => {
@@ -281,19 +288,9 @@ describe('terminal-outcome: racingKings', () => {
     expect(game.checkWin()).toBeNull()
   })
 
-  it('known gap: equalising move not implemented (white on rank 8, black could reach)', () => {
-    // Per racing-kings.md: "If White reaches rank 8, Black gets one more move"
-    // Current implementation declares white wins immediately without the equalising move.
-    // This test documents the gap rather than asserting correct behaviour.
-    // Correct: if black can reach rank 8 in one move, result should be draw.
-    // Actual: white wins immediately.
-    const game = setupGame('racingKings', 'K7/8/8/8/8/8/8/6k1')
-    // Black king at g1(62) can reach rank 8 in several moves, not one.
-    // Use: black king at a7(8) which is one move from a8.
-    const game2 = setupGame('racingKings', 'K7/k7/8/8/8/8/8/8')
-    const result = game2.checkWin()
-    // Documents current (incorrect) behaviour: white wins without equalising move
-    expect(result).toBe(0)
+  it('equalised: both kings on rank 8 after Black\'s reply -> draw', () => {
+    const game = setupGame('racingKings', 'K6k/8/8/8/8/8/8/8', 1)
+    expect(game.checkWin()).toBe('draw')
   })
 })
 

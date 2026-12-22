@@ -13,18 +13,6 @@ export const racingKings = {
     })
   },
 
-  winCondition(state, ctx) {
-    const board = state.board
-    const cols = 8
-    for (let c = 0; c < cols; c++) {
-      const piece = board[c]
-      if (piece && piece.type === 'king') {
-        return piece.owner
-      }
-    }
-    return null
-  },
-
   evaluate(state, ctx) {
     const board = state.board
     const cols = 8

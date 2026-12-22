@@ -15,6 +15,7 @@ export function createNoPiecesWinRule(config = {}) {
 
   return {
     id: 'win.no-pieces',
+    description: 'A player left with no pieces has won, or has lost.',
     category: 'terminal',
     requires: [],
     topologyNeeds: [],

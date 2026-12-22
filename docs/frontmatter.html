@@ -144,7 +144,43 @@ engine:
   rules:
     forced-capture: { maximalCapture: true }
     win.threshold: false</code></pre>
-  <p>The shared rules are <code>forced-capture</code> (when a capture can be made, one must be), <code>win.threshold</code> (a counter reaching a figure ends the game) and <code>win.no-pieces</code> (a player left with no pieces has won, with <code>outcome: wins</code>, or lost, with <code>outcome: loses</code>). A variant's rules decide the game before the family's own endings do. A rule the engine does not have stops the game being created rather than being ignored.</p>
+  <p>A variant's rules decide the game before the family's own endings do. A rule the engine does not have stops the game being created rather than being ignored. A family may also switch a shared rule on from one of its own settings: draughts' <code>forcedCapture</code> and chess's <code>goal</code> compose <code>forced-capture</code> and <code>win.zone</code>. The shared rules, read from the registry:</p>
+  <!-- shared-rules:start -->
+  <table class="docs-table">
+    <thead><tr><th>Rule</th><th>What it does</th><th>Settings</th><th>The game supplies</th><th>Played by</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>forced-capture</code></td>
+        <td>When a capture can be made, one must be; optionally the one that takes the most.</td>
+        <td><code>maximalCapture</code></td>
+        <td><code>captureDetector</code>, <code>captureValue</code>, <code>tiebreaks</code>, <code>appliesWhen</code></td>
+        <td>24: Antichess, Giveaway, Suicide Chess, Alquerque, Bashni, Brazilian Draughts, Canadian Draughts, Czech Draughts and 16 more</td>
+      </tr>
+      <tr>
+        <td><code>win.threshold</code></td>
+        <td>A counter the game keeps reaching a figure ends the game.</td>
+        <td><code>counter</code>, <code>threshold</code>, <code>direction</code></td>
+        <td>&ndash;</td>
+        <td>3: Five-Check, Single-Check, Three-Check</td>
+      </tr>
+      <tr>
+        <td><code>win.no-pieces</code></td>
+        <td>A player left with no pieces has won, or has lost.</td>
+        <td><code>outcome</code></td>
+        <td><code>hasPieces</code></td>
+        <td>5: Antichess, Giveaway, Horde Chess, Omnicide, Suicide Chess</td>
+      </tr>
+      <tr>
+        <td><code>win.zone</code></td>
+        <td>A player wins by getting a piece into a zone, or filling it.</td>
+        <td><code>in</code>, <code>piece</code>, <code>fill</code>, <code>escort</code>, <code>equalTurns</code></td>
+        <td><code>zone</code>, <code>cells</code>, <code>neighbours</code>, <code>qualifies</code>, <code>canMove</code></td>
+        <td>11: Agon (Standard), Chak, King of the Hill, Mansindam (Pantheon Tale), Racing Kings, Rollerball, Dou Shou Qi (Standard), Brandubh and 3 more</td>
+      </tr>
+    </tbody>
+  </table>
+  <!-- shared-rules:end -->
+  <p>Settings are written in frontmatter. What the game supplies, it supplies itself: how its moves read to the rule, where its zones are, whether a seat can move. That is what lets one rule serve every family.</p>
 
   <h2 id="topology-types">Topology types</h2>
 

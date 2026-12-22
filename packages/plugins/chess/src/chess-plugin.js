@@ -3390,18 +3390,6 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return !goalRule.piece || goalRule.piece === 'any' || piece.type === goalRule.piece
   }
 
-  // A goal may also need the arriving piece surrounded by its own side. Agon
-  // is won with the queen on the throne "and surround her with all six of her
-  // guards":
-  //     goal: { piece: queen, in: throne, escort: guard }
-  function escorted(board, pos, playerIdx) {
-    const around = topology.neighbours(pos)
-    return around.length > 0 && around.every(n => {
-      const cell = getCell(board, n)
-      return cell && cell.owner === playerIdx && cell.type === goalRule.escort
-    })
-  }
-
   function goalRegionFor(playerIdx) {
     if (!goalRule) return null
     return regionPredicate(goalRule.in, playerIdx)
@@ -3432,22 +3420,6 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     swept[mover] += sweptAngle(move.from, move.to)
     const tracked = { ...state, _swept: swept }
     return result && result.state ? { ...result, state: tracked } : tracked
-  }
-
-  function goalReached(slice, playerIdx) {
-    if (!goalRule) return null
-    const inGoal = goalRegionFor(playerIdx)
-    if (!inGoal) return null
-    for (const pos of allPositions()) {
-      const cell = getCell(slice.board, pos)
-      if (!cell || cell.owner !== playerIdx || !isGoalPiece(cell)) continue
-      if (!inGoal(pos)) continue
-      if (goalRule.escort && !escorted(slice.board, pos, playerIdx)) continue
-      if (goalRule.rotation === 'cw' && !((slice._swept || [0, 0])[playerIdx] > 0)) continue
-      if (goalRule.rotation === 'ccw' && !((slice._swept || [0, 0])[playerIdx] < 0)) continue
-      return playerIdx
-    }
-    return null
   }
 
   // `bareKing: win`, the Shatranj rule its descendants keep: capturing every
@@ -3491,8 +3463,6 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (repeated !== null) return repeated
     const lost = lostWithout(slice)
     if (lost !== null) return lost
-    const goal = goalReached(slice, playerIdx)
-    if (goal !== null) return goal
     const bare = bareKingOutcome(slice, playerIdx)
     if (bare !== null) return bare
     if (!config.winCondition) return null
@@ -3514,8 +3484,6 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
 
     const lost = lostWithout(slice)
     if (lost !== null) return lost
-    const goal = goalReached(slice, playerIdx)
-    if (goal !== null) return goal
     const bare = bareKingOutcome(slice, playerIdx)
     if (bare !== null) return bare
 
@@ -3966,6 +3934,29 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         return (target !== null && target !== undefined) || Boolean(move.enPassant)
       },
     },
+  }
+  // Where a piece arriving wins (`goal:`), and how a chess board reads to the
+  // shared zone rule: a region named in frontmatter, cells numbered as the
+  // board is, and Rollerball's turn about the centre as a further test. A
+  // variant may also switch `win.zone` on itself in `engine.rules`.
+  composedRuleDefaults['win.zone'] = {
+    zone: (name, seat) => (name ? regionPredicate(name, seat) : null),
+    cells: (state) => allPositions().map(pos => [pos, getCell(state.board, pos)]),
+    neighbours: (pos) => topology.neighbours(pos),
+    qualifies: (state, pos, seat, rule) => {
+      const swept = (state._swept || [0, 0])[seat]
+      if (rule.rotation === 'cw') return swept > 0
+      if (rule.rotation === 'ccw') return swept < 0
+      return true
+    },
+    canMove: (state, seat, ctx) => {
+      if (!ctx.fullState) return true
+      return getLegalMoves(state, { ...ctx.fullState, __players: { ...ctx.fullState.__players, currentIndex: seat } }).length > 0
+    },
+  }
+  if (goalRule) {
+    composedRules.push('win.zone')
+    Object.assign(composedRuleDefaults['win.zone'], goalRule)
   }
   if (config.checkThreshold) {
     composedRules.push('win.threshold')

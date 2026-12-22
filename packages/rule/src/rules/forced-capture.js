@@ -22,6 +22,7 @@ export function createForcedCaptureRule(config = {}) {
 
   return {
     id: 'forced-capture',
+    description: 'When a capture can be made, one must be; optionally the one that takes the most.',
     category: 'constraint',
     requires: [],
     topologyNeeds: [],
@@ -30,7 +31,7 @@ export function createForcedCaptureRule(config = {}) {
       captureDetector: { type: 'function', default: null },
       maximalCapture: { type: 'boolean', default: false },
       captureValue: { type: 'function', default: null },
-      tiebreaks: { type: 'array', default: [] },
+      tiebreaks: { type: 'functions', default: [] },
       appliesWhen: { type: 'function', default: null },
     },
 

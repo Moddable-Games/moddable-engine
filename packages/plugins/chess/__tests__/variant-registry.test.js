@@ -34,13 +34,11 @@ describe('variant-registry (chess variants via play registry)', () => {
       }
     })
 
-    it('kingOfTheHill winCondition detects king on centre', () => {
-      const config = getVariantConfig('chess', 'kingOfTheHill')
-      const board = new Array(64).fill(null)
-      board[27] = { type: 'king', owner: 0 }
-      board[63] = { type: 'king', owner: 1 }
-      const result = config.winCondition({ board }, { currentPlayer: 1 })
-      expect(result).toBe(0)
+    it('kingOfTheHill and racingKings carry no win condition of their own', () => {
+      // Each declares a region and a goal in its page, decided by the shared
+      // win.zone rule (engine#88); zone-win.test.js plays them.
+      expect(getVariantConfig('chess', 'kingOfTheHill').winCondition).toBeUndefined()
+      expect(getVariantConfig('chess', 'racingKings').winCondition).toBeUndefined()
     })
 
     it('antichess carries no capture filter of its own', () => {
@@ -50,10 +48,8 @@ describe('variant-registry (chess variants via play registry)', () => {
       expect(getVariantConfig('chess', 'antichess').moveFilter).toBeUndefined()
     })
 
-    it('racingKings has moveFilter and winCondition', () => {
-      const config = getVariantConfig('chess', 'racingKings')
-      expect(typeof config.moveFilter).toBe('function')
-      expect(typeof config.winCondition).toBe('function')
+    it('racingKings keeps its no-check move filter', () => {
+      expect(typeof getVariantConfig('chess', 'racingKings').moveFilter).toBe('function')
     })
   })
 })

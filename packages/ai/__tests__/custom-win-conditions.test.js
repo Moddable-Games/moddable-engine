@@ -15,7 +15,8 @@ import { WIRED_RULES } from '../../play/src/rules.js'
 
 function createVariantGame(variantKey, setup, overrides = {}) {
   const vCfg = getVariantConfig('chess', variantKey) || {}
-  const pluginConfig = { ...vCfg, setup }
+  // `plugin` stands for the settings a variant's page gives its plugin.
+  const pluginConfig = { ...vCfg, ...(overrides.plugin || {}), setup }
   return createGameFromDefinition(
     {
       topology: { type: 'grid', rows: overrides.rows || vCfg.rows || 8, cols: overrides.cols || vCfg.cols || 8 },
@@ -55,7 +56,9 @@ describe('AI finds board-state win conditions', () => {
     // White king e3 (44), can reach e4 (36, centre) to win, or Kxd2 captures material.
     // Black queen on d2 (51), black king a1 (56).
     const fen = '8/8/8/8/8/4K3/3q4/k7'
-    const game = createVariantGame('kingOfTheHill', fen)
+    const game = createVariantGame('kingOfTheHill', fen, {
+      plugin: { regions: { hill: { rows: [3, 4], cols: [3, 4] } }, goal: { piece: 'king', in: 'hill' } },
+    })
     const move = findBestMove(game, 0)
     const centreSquares = [27, 28, 35, 36]
     expect(centreSquares).toContain(move.to)
@@ -64,7 +67,9 @@ describe('AI finds board-state win conditions', () => {
   it('racing-kings: AI races king to rank 8', () => {
     // White king a7 (8), one step from a8 (0) = rank 8 = win. Black king h1 (63).
     const fen = '8/K7/8/8/8/8/8/7k'
-    const game = createVariantGame('racingKings', fen)
+    const game = createVariantGame('racingKings', fen, {
+      plugin: { regions: { eighthRank: { rows: [0, 0] } }, goal: { piece: 'king', in: 'eighthRank', equalTurns: true } },
+    })
     const move = findBestMove(game, 0)
     expect(move.to).toBeLessThan(8)
   })

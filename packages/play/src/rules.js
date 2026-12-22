@@ -22,6 +22,7 @@ import {
   createRepetitionRule,
   createThresholdWinRule,
   createNoPiecesWinRule,
+  createZoneWinRule,
   createTurnContinuationRule,
 } from '../../rule/index.js'
 import { createRuleRegistry, wrapPluginWithRules } from '../../game/index.js'
@@ -35,10 +36,11 @@ export const RULES = {
   'turn.continuation': createTurnContinuationRule,
   'win.threshold': createThresholdWinRule,
   'win.no-pieces': createNoPiecesWinRule,
+  'win.zone': createZoneWinRule,
 }
 
 // The subset passed to the game factory: see the head of this file.
-const WIRED_IDS = ['win.threshold', 'win.no-pieces', 'forced-capture']
+const WIRED_IDS = ['win.threshold', 'win.no-pieces', 'win.zone', 'forced-capture']
 
 export const WIRED_RULES = Object.fromEntries(
   Object.entries(RULES).filter(([id]) => WIRED_IDS.includes(id))

@@ -1,19 +1,6 @@
-const CENTER_SQUARES = [27, 28, 35, 36]
-
 export const kingOfTheHill = {
   key: 'kingOfTheHill',
   slug: 'king-of-the-hill',
-
-  winCondition(state, ctx) {
-    const board = state.board
-    for (const sq of CENTER_SQUARES) {
-      const piece = board[sq]
-      if (piece && piece.type === 'king') {
-        return piece.owner
-      }
-    }
-    return null
-  },
 
   evaluate(state, ctx) {
     const board = state.board

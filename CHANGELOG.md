@@ -13,6 +13,10 @@ What changed in the engine, most recent first. The [README](README.md) says what
 - Shared rules are told how many players sit at the table rather than being told two
 - Losing every piece is one shared rule, `win.no-pieces`, with `outcome: wins` for Antichess, Giveaway, Suicide Chess and Omnicide and `outcome: loses` for Horde; five copies of the check are gone. A variant's rules now decide a game before the family's own endings, as its frontmatter overrides the family's
 - Single-, three- and five-check end on the declared number of checks. The count was dropped by the first move that gave no check, so all three still played as ordinary chess after the counter was first fixed
+- Arriving somewhere to win is one shared rule, `win.zone`: tafl corners, Chak's altar, Agon's throne, Rollerball, Dou Shou Qi's den, and now King of the Hill and Racing Kings, which declare a region in frontmatter in place of 8x8 square numbers. Halma and Chinese Checkers fill their camps through the same test
+- Racing Kings plays its equalising rule: when White's King reaches the eighth rank, Black has one reply, and a Black arrival draws. If Black cannot move, White wins. Before, White won at once
+- The frontmatter docs list the shared rules from the registry, with each rule's settings and the games that play it
+- The duplication check counts the hooks written for single variants, and that count may only fall: a new one fails CI with a pointer to the shared rules
 - `composeSharedRules` is exported from `@moddable/engine/play`, for a plugin built on its own to get the shared rules a game would give it
 
 #### 2026-12-21

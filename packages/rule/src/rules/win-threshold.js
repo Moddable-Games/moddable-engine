@@ -21,6 +21,7 @@ export function createThresholdWinRule(config = {}) {
 
   return {
     id: 'win.threshold',
+    description: 'A counter the game keeps reaching a figure ends the game.',
     category: 'terminal',
     requires: [],
     topologyNeeds: [],
