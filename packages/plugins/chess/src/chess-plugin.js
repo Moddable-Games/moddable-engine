@@ -3091,20 +3091,23 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         currentPlayer: playerIdx,
         config,
         isInCheck: () => isInCheck(slice.board, playerIdx),
-        givesCheck: (move) => {
-          const testBoard = cloneBoard(slice.board)
-          applyMoveToBoard(testBoard, move)
-          const pc = config.playerCount || 2
-          for (let opp = 0; opp < pc; opp++) {
-            if (opp === playerIdx) continue
-            if (isInCheck(testBoard, opp)) return true
-          }
-          return false
-        },
+        givesCheck: (move) => givesCheck(slice.board, move, playerIdx),
       })
     }
 
     return legal
+  }
+
+  // Does `move`, made by `playerIdx` from `board`, put any other seat in check?
+  function givesCheck(board, move, playerIdx) {
+    const testBoard = cloneBoard(board)
+    applyMoveToBoard(testBoard, move)
+    const pc = config.playerCount || 2
+    for (let opp = 0; opp < pc; opp++) {
+      if (opp === playerIdx) continue
+      if (isInCheck(testBoard, opp)) return true
+    }
+    return false
   }
 
   // Gating is not a move of its own: it rides along with the move that opens the
@@ -3939,6 +3942,11 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // shared zone rule: a region named in frontmatter, cells numbered as the
   // board is, and Rollerball's turn about the centre as a further test. A
   // variant may also switch `win.zone` on itself in `engine.rules`.
+  // A turn of several moves (`engine.rules: turn.continuation`): in chess the
+  // move that ends a turn early is one that gives check.
+  composedRuleDefaults['turn.continuation'] = {
+    endsTurn: (move, state, ctx) => givesCheck(state.board, move, ctx.playerIndex),
+  }
   composedRuleDefaults['win.zone'] = {
     zone: (name, seat) => (name ? regionPredicate(name, seat) : null),
     cells: (state) => allPositions().map(pos => [pos, getCell(state.board, pos)]),

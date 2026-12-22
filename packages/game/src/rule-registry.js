@@ -37,9 +37,11 @@ export function resolveRuleOverrides(baseRules, overrides, registry, defaults = 
 
 // `playerCount` is the number of seats at the table, passed to every rule.
 export function wrapPluginWithRules(plugin, registry, overrides = [], { playerCount = 2 } = {}) {
+  // A rule a plugin declares and the registry does not hold is an error, as
+  // one a variant switches on is: skipped, the game plays without it.
   const baseRules = (plugin.rules || [])
-    .filter(id => registry.has(id))
     .map(id => {
+      if (!registry.has(id)) throw new Error(`Plugin "${plugin.sliceName || plugin.name}" declares rule "${id}", which is not registered. Registered: ${registry.getAll().join(', ') || 'none'}`)
       const config = (plugin.ruleDefaults && plugin.ruleDefaults[id]) || {}
       return registry.create(id, config)
     })
@@ -64,9 +66,24 @@ export function wrapPluginWithRules(plugin, registry, overrides = [], { playerCo
   const originalCheckWin = plugin.checkWin
   const originalInit = plugin.init
 
+  // The state keys the composed rules own, and which rule owns each. The
+  // plugin must not write them: a key with two writers fails at the move that
+  // writes it, naming both, rather than one silently winning.
+  // (composeRules has already refused two rules owning one key.)
+  const ownerOf = new Map(finalRules.flatMap(rule => (rule.owns || []).map(key => [key, rule.id])))
+  const pluginName = plugin.sliceName || plugin.name || 'plugin'
+  function assertPluginLeft(before, after) {
+    for (const [key, ruleId] of ownerOf) {
+      if (before?.[key] !== after?.[key]) {
+        throw new Error(`Plugin "${pluginName}" wrote "${key}", which rule "${ruleId}" owns. A plugin composing a rule leaves its state to the rule.`)
+      }
+    }
+  }
+
   if (composed.init) {
     plugin.init = function wrappedInit(pluginConfig, context) {
       const baseState = originalInit.call(plugin, pluginConfig, context)
+      assertPluginLeft({}, Object.fromEntries([...ownerOf.keys()].map(key => [key, baseState?.[key]])))
       const topology = context.request('core.topology')
       const ruleState = composed.init({ topology, playerCount })
       return { ...baseState, ...ruleState }
@@ -96,37 +113,35 @@ export function wrapPluginWithRules(plugin, registry, overrides = [], { playerCo
     }
   }
 
+  // A plugin's applyMove returns the next state, or { state, continueTurn,
+  // ... } when it has more to say; both are read, and the same shape goes
+  // back. Rules see the state the move was made from as `ctx.before`.
   if (composed.applyMove) {
     plugin.applyMove = function wrappedApplyMove(move, slice, full) {
-      const playerIndex = full.__players.currentIndex
-      const topology = plugin._topology
       const ctx = {
-        topology,
-        playerIndex,
+        topology: plugin._topology,
+        playerIndex: full.__players.currentIndex,
         playerCount,
         fullState: full,
         sliceState: slice,
+        before: slice,
         config: plugin._ruleConfig || {},
       }
 
-      let current = slice
-      if (composed.beforeMove) {
-        current = composed.beforeMove(move, current, ctx)
-      }
-
+      const current = composed.beforeMove ? composed.beforeMove(move, slice, ctx) : slice
       const baseResult = originalApplyMove.call(plugin, move, current, full)
-      let result = baseResult
+      const wrapped = Boolean(baseResult && baseResult.state && typeof baseResult === 'object' && 'state' in baseResult)
+      let next = wrapped ? baseResult.state : baseResult
+      if (!next) return baseResult
+      assertPluginLeft(current, next)
 
       const ruleResult = composed.applyMove(move, current, ctx)
-      if (ruleResult) {
-        result = { ...result, ...ruleResult }
-      }
+      if (ruleResult) next = { ...next, ...ruleResult }
+      if (composed.afterMove) next = composed.afterMove(move, next, ctx)
 
-      if (composed.afterMove) {
-        result = composed.afterMove(move, result, ctx)
-      }
-
-      return result
+      const continues = (wrapped && baseResult.continueTurn) || (composed.continueTurn && composed.continueTurn(move, next, ctx))
+      if (!wrapped && !continues) return next
+      return { ...(wrapped ? baseResult : {}), state: next, ...(continues ? { continueTurn: true } : {}) }
     }
   }
 

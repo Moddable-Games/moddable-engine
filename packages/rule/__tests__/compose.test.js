@@ -1,34 +1,41 @@
 import { composeRules } from '../index.js'
 
 function makeRule(id, hooks = {}, opts = {}) {
-  return { id, requires: opts.requires || [], hooks, provides: opts.provides || null }
+  return { id, requires: opts.requires || [], hooks, provides: opts.provides || null, owns: opts.owns || [] }
 }
 
 describe('composeRules', () => {
   describe('init — MERGE strategy', () => {
     it('merges state fragments from all rules', () => {
       const rules = [
-        makeRule('a', { init: () => ({ x: 1 }) }),
-        makeRule('b', { init: () => ({ y: 2 }) }),
+        makeRule('a', { init: () => ({ x: 1 }) }, { owns: ['x'] }),
+        makeRule('b', { init: () => ({ y: 2 }) }, { owns: ['y'] }),
       ]
       const composed = composeRules(rules)
       const state = composed.init({})
       expect(state).toEqual({ x: 1, y: 2 })
     })
 
-    it('later rules override same keys', () => {
+    // engine#88: a key has one writer. Two rules owning it is refused when
+    // they are composed, and a rule writing a key it does not own is refused
+    // when it writes it - never one silently overriding the other.
+    it('refuses two rules owning one key', () => {
       const rules = [
-        makeRule('a', { init: () => ({ x: 1 }) }),
-        makeRule('b', { init: () => ({ x: 2 }) }),
+        makeRule('a', { init: () => ({ x: 1 }) }, { owns: ['x'] }),
+        makeRule('b', { init: () => ({ x: 2 }) }, { owns: ['x'] }),
       ]
-      const composed = composeRules(rules)
-      expect(composed.init({})).toEqual({ x: 2 })
+      expect(() => composeRules(rules)).toThrow(/"a" and "b" both own "x"/)
+    })
+
+    it('refuses a rule writing a key it does not own', () => {
+      const composed = composeRules([makeRule('a', { init: () => ({ x: 1 }) })])
+      expect(() => composed.init({})).toThrow(/Rule "a" wrote "x"/)
     })
 
     it('skips rules without init hook', () => {
       const rules = [
         makeRule('a', {}),
-        makeRule('b', { init: () => ({ y: 5 }) }),
+        makeRule('b', { init: () => ({ y: 5 }) }, { owns: ['y'] }),
       ]
       const composed = composeRules(rules)
       expect(composed.init({})).toEqual({ y: 5 })
@@ -78,18 +85,18 @@ describe('composeRules', () => {
   describe('applyMove — CHAIN + MERGE', () => {
     it('chains state through rules in order', () => {
       const rules = [
-        makeRule('a', { applyMove: (move, state) => ({ count: (state.count || 0) + 1 }) }),
-        makeRule('b', { applyMove: (move, state) => ({ count: state.count + 10 }) }),
+        makeRule('a', { applyMove: (move, state) => ({ count: (state.count || 0) + 1 }) }, { owns: ['count'] }),
+        makeRule('b', { applyMove: (move, state) => ({ total: state.count + 10 }) }, { owns: ['total'] }),
       ]
       const composed = composeRules(rules)
       const result = composed.applyMove({}, { count: 0 }, {})
-      expect(result.count).toBe(11)
+      expect(result).toEqual({ count: 1, total: 11 })
     })
 
     it('merges non-overlapping fields', () => {
       const rules = [
-        makeRule('a', { applyMove: () => ({ x: 1 }) }),
-        makeRule('b', { applyMove: () => ({ y: 2 }) }),
+        makeRule('a', { applyMove: () => ({ x: 1 }) }, { owns: ['x'] }),
+        makeRule('b', { applyMove: () => ({ y: 2 }) }, { owns: ['y'] }),
       ]
       const composed = composeRules(rules)
       const result = composed.applyMove({}, {}, {})
@@ -98,7 +105,7 @@ describe('composeRules', () => {
 
     it('skips rules returning null', () => {
       const rules = [
-        makeRule('a', { applyMove: () => ({ x: 1 }) }),
+        makeRule('a', { applyMove: () => ({ x: 1 }) }, { owns: ['x'] }),
         makeRule('b', { applyMove: () => null }),
       ]
       const composed = composeRules(rules)

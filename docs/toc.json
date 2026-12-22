@@ -41,7 +41,7 @@
         [
           "plugins.html",
           "Plugins",
-          "Plugin structure, hooks, registry, adding a family"
+          "Plugin structure, hooks, shared rules, registry, adding a family"
         ],
         [
           "hosted-families.html",

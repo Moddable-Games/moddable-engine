@@ -10,6 +10,7 @@
 import { createDraughtsPlugin } from '../index.js'
 import { createGameFromDefinition } from '../../../game/index.js'
 import { createGridTopology } from '../../../topologies/grid/index.js'
+import { RULES } from '../../../play/src/rules.js'
 
 function createGame(extra) {
   return createGameFromDefinition(
@@ -21,6 +22,8 @@ function createGame(extra) {
     },
     {
       topologies: { grid: (config) => createGridTopology(config) },
+      // The shared rules draughts composes: compulsory capture is one.
+      rules: RULES,
       pluginFactories: {
         draughts: (cfg, ctx) => createDraughtsPlugin(
           { ...cfg, rows: 10, cols: 10, flyingKings: true, ...extra }, ctx

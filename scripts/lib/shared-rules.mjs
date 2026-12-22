@@ -3,7 +3,7 @@
 // every playable variant. build-discovery writes them into the frontmatter
 // docs, so the list cannot fall behind the rules.
 import '../../packages/play/test-helpers/setup-rules-reader.js'
-import { WIRED_RULES, createGameForFamily } from '../../packages/play/index.js'
+import { RULES, createGameForFamily } from '../../packages/play/index.js'
 import { escapeXml as esc } from '../../packages/render/src/svg-escape.js'
 
 export function sharedRules(manifest) {
@@ -15,7 +15,7 @@ export function sharedRules(manifest) {
       for (const rule of plugin._rules || []) (playedBy[rule.id] ||= []).push(v)
     }
   }
-  return Object.entries(WIRED_RULES).map(([id, factory]) => {
+  return Object.entries(RULES).map(([id, factory]) => {
     const rule = factory({})
     const schema = rule.configSchema || {}
     return {

@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync, existsSync } from 'fs'
 import { join } from 'path'
-import { RULES, WIRED_RULES } from '../src/rules.js'
-import { getFamilies, getPlugin } from '../src/play.js'
+import { RULES } from '../src/rules.js'
+import { getFamilies, getPlugin, createGameForFamily } from '../src/play.js'
 import { parseFrontmatter } from '../../schema/src/parse-frontmatter.js'
 import '../src/bootstrap-plugins.js'
+import '../test-helpers/setup-rules-reader.js'
 
 // engine#88. A rule a plugin declares, or a variant switches on, must be one
 // the game actually composes. Until 2026-12-22 nineteen ids were declared
@@ -55,8 +56,8 @@ describe('shared rule ids (engine#88)', () => {
     expect(variants.map(v => v.variant)).toEqual(expect.arrayContaining(['chess/antichess.md']))
   })
 
-  it('every rule a plugin declares is wired into the games', () => {
-    const unwired = plugins.flatMap(p => p.rules.filter(id => !(id in WIRED_RULES)).map(id => `${p.family}: ${id}`))
+  it('every rule a plugin declares is registered', () => {
+    const unwired = plugins.flatMap(p => p.rules.filter(id => !(id in RULES)).map(id => `${p.family}: ${id}`))
     expect(unwired).toEqual([])
   })
 
@@ -65,8 +66,8 @@ describe('shared rule ids (engine#88)', () => {
     expect(unknown).toEqual([])
   })
 
-  it('every rule a variant switches on is wired into the games', () => {
-    const unwired = variants.flatMap(v => v.ids.filter(id => !(id in WIRED_RULES)).map(id => `${v.variant}: ${id}`))
+  it('every rule a variant switches on is registered', () => {
+    const unwired = variants.flatMap(v => v.ids.filter(id => !(id in RULES)).map(id => `${v.variant}: ${id}`))
     expect(unwired).toEqual([])
   })
 
@@ -76,5 +77,21 @@ describe('shared rule ids (engine#88)', () => {
       expect(rule.hooks).toBeTruthy()
       expect(rule.id).toBe(id)
     }
+  })
+
+  // The registry holds rules games play, not rules that might one day be
+  // wanted: building every playable variant must reach each one.
+  it('every registered rule is played by at least one variant', () => {
+    const manifest = JSON.parse(readFileSync(join(process.cwd(), 'play', 'playability-manifest.json'), 'utf8'))
+    const played = new Set()
+    for (const v of manifest.filter(entry => entry.playable)) {
+      const game = createGameForFamily(v.family, { variant: v.key, rngSeed: 1 })
+      for (const plugin of game.raw.registry.getPlugins()) for (const rule of plugin._rules || []) played.add(rule.id)
+    }
+    expect(Object.keys(RULES).filter(id => !played.has(id))).toEqual([])
+  })
+
+  it('every registered rule describes itself, for the docs', () => {
+    for (const [id, factory] of Object.entries(RULES)) expect(`${id}: ${factory({}).description || ''}`).toMatch(/: \S/)
   })
 })

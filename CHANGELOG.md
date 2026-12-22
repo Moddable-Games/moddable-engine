@@ -17,6 +17,11 @@ What changed in the engine, most recent first. The [README](README.md) says what
 - Racing Kings plays its equalising rule: when White's King reaches the eighth rank, Black has one reply, and a Black arrival draws. If Black cannot move, White wins. Before, White won at once
 - The frontmatter docs list the shared rules from the registry, with each rule's settings and the games that play it
 - The duplication check counts the hooks written for single variants, and that count may only fall: a new one fails CI with a pointer to the shared rules
+- A turn of several moves is one shared rule, `turn.continuation` (`moves: 2`, one count per seat, or `grows`; `early: ends | forbidden` for what a check does mid-turn). Progressive, Progressive Italian, Marseillais and Monster chess switch it on in their pages, and their modules are gone. Breakthrough and Pawns Only declare their far rank as a `win.zone` goal
+- Progressive Italian allows a check as the last move of a turn, as its page says. It refused one on every move, having read a counter the plugin never wrote
+- A rule declares the state it owns, and writes nothing else. A plugin writing that state, a rule writing past it, two rules owning one key, or a plugin naming a rule the engine does not have all fail at once, naming who did it
+- The rule package holds only rules games play. Eleven modules no game used (chess's castling, check, en passant, promotion and others, which the chess plugin does itself) are gone, and a test fails if a registered rule is played by no variant
+- The plugin docs explain how to write a shared rule
 - `composeSharedRules` is exported from `@moddable/engine/play`, for a plugin built on its own to get the shared rules a game would give it
 
 #### 2026-12-21

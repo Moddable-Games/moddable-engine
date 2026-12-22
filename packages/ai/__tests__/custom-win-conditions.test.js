@@ -11,7 +11,7 @@ import '../../play/src/bootstrap-plugins.js'
 import { createGameFromDefinition } from '../../game/index.js'
 import { createGridTopology } from '../../topologies/grid/index.js'
 import { getVariantConfig } from '../../play/src/variant-registry.js'
-import { WIRED_RULES } from '../../play/src/rules.js'
+import { RULES } from '../../play/src/rules.js'
 
 function createVariantGame(variantKey, setup, overrides = {}) {
   const vCfg = getVariantConfig('chess', variantKey) || {}
@@ -28,7 +28,7 @@ function createVariantGame(variantKey, setup, overrides = {}) {
     {
       topologies: { grid: (config) => createGridTopology(config) },
       pluginFactories: { chess: (cfg, ctx) => createChessPlugin(cfg, ctx) },
-      rules: WIRED_RULES,
+      rules: RULES,
     }
   )
 }

@@ -101,10 +101,6 @@ const ALLOWLIST = new Set([
   'packages/topologies/tableau/src/topology-tableau.js:*',
   "packages/topologies/grid/src/topology-grid.js|if (idStyle === 'go') return goId",
 
-  // --- rule: piece-type discriminators in attack detection (architecture, not game data) ---
-  "packages/rule/src/rules/attack-detection.js|if (!pConfig || pConfig.movement === 'pawn') {",
-  "packages/rule/src/rules/attack-detection.js|if (pConfig.movement === 'pawn') {",
-
   // --- core: FEN comment (not logic) ---
   "packages/core/src/fen-runs.js|// FEN run-length encoding for chess-like board not",
 

@@ -7,19 +7,15 @@
 //   - a variant switches rules on, off or reconfigures them in frontmatter
 //     (`engine.rules`), which reaches the game as `definition.rules`
 //
-// A rule joins WIRED_IDS when the family that uses it has been migrated and
-// its own tests prove it - not because the rule exists. Draughts is why: it
-// once declared `capture.replacement`, which is chess's capture (the mover
-// replaces what stood on the destination); a draughts capture is a jump, and
-// wiring it left captured pieces on the board while all 42 draughts tests
-// passed. Each migration is proved by replaying the family's variants before
-// and after, and by a test that fails when the rule is unwired.
+// Every rule here is played by at least one game, and a test fails the day
+// one is not (rule-declared-ids.test.js). The registry once held fifteen
+// modules that nothing played: written first, wired never, and one that was
+// wired (`capture.replacement`, chess's capture) left captured draughts men on
+// the board while every draughts test passed. So a rule is added here with
+// the family that plays it, that family's variants replay as before, and a
+// test fails when the rule is taken away.
 import {
-  createCaptureReplacementRule,
-  createChainCaptureRule,
   createForcedCaptureRule,
-  createPromotionRankReachRule,
-  createRepetitionRule,
   createThresholdWinRule,
   createNoPiecesWinRule,
   createZoneWinRule,
@@ -28,23 +24,12 @@ import {
 import { createRuleRegistry, wrapPluginWithRules } from '../../game/index.js'
 
 export const RULES = {
-  'capture.replacement': createCaptureReplacementRule,
-  'chain-capture': createChainCaptureRule,
   'forced-capture': createForcedCaptureRule,
-  'promotion.rank-reach': createPromotionRankReachRule,
-  'repetition': createRepetitionRule,
   'turn.continuation': createTurnContinuationRule,
   'win.threshold': createThresholdWinRule,
   'win.no-pieces': createNoPiecesWinRule,
   'win.zone': createZoneWinRule,
 }
-
-// The subset passed to the game factory: see the head of this file.
-const WIRED_IDS = ['win.threshold', 'win.no-pieces', 'win.zone', 'forced-capture']
-
-export const WIRED_RULES = Object.fromEntries(
-  Object.entries(RULES).filter(([id]) => WIRED_IDS.includes(id))
-)
 
 // A plugin built on its own, outside a game, composed with the shared rules it
 // declares and any a variant switches on - the same composition a game gives
@@ -55,7 +40,7 @@ export const WIRED_RULES = Object.fromEntries(
 //   composeSharedRules(createChessPlugin(config), { rules: ['forced-capture'] })
 export function composeSharedRules(plugin, { rules = [], playerCount = 2 } = {}) {
   const registry = createRuleRegistry()
-  for (const [id, factory] of Object.entries(WIRED_RULES)) registry.register(id, factory)
+  for (const [id, factory] of Object.entries(RULES)) registry.register(id, factory)
   wrapPluginWithRules(plugin, registry, rules, { playerCount })
   return plugin
 }
