@@ -3,6 +3,7 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-22
+- The Go docs and family page show Capture Go switching on `win.threshold` instead of a variant module, and the hosted-families keys point piece-loss endings to `win.no-pieces`
 - Puzzles re-proved under today's rules: six Racing Kings puzzles are withdrawn, because White's arrival now gives Black the reply the page describes, and four Berserk puzzles are corrected and re-rated now that Berserk plays its page
 - The duplication check now counts every function written more than once, whatever it is called: each top-level function is compared by shape, with names, strings and numbers set aside, against every function in another file. The count can only fall, so a new copy fails CI; `node scripts/check-duplication.mjs --list` shows each cluster
 - Table games share their dealing, trick play and partnerships instead of writing them per shape. The seeded shuffle for each round had been written out 25 times; the dealer's packets round the table, with a skat, talon or dog set aside between passes, 11 times (now `dealAround` in component-deck); the winner of a trick 6 times; the duties to follow suit, trump and overtrump 4 times; and partnerships 6 times, under three different rules for when they apply. Every table game plays move for move as it did, checked by replaying 49 games from four seeds each

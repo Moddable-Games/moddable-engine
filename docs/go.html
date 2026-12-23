@@ -160,25 +160,28 @@ iframe.contentWindow.postMessage({ type: 'game:requestState' }, '*')</code></pre
   </table>
 
   <h2 id="hooks">Variants as plugins</h2>
-  <p>A variant is a plain object of declarative configuration plus optional hooks. Nothing about a variant requires touching the plugin.</p>
+  <p>A variant is declarative configuration first. An ending more than one game shares is a <a href="frontmatter.html#rules">shared rule</a> switched on in frontmatter, so Capture Go needs no code at all:</p>
 
-  <pre><code>export const captureGo = {
-  key: 'capture-go',
-  label: 'Capture Go',
-  size: 9,
-  komi: 0,
-  allowPass: false,
+  <pre><code>engine:
+  rules:
+    - win.threshold: { counter: captures, threshold: 1 }
+  plugins:
+    go:
+      komi: 0
+      scoring: "capture"
+      allowPass: false</code></pre>
+
+  <p>Only a rule that is one game's own becomes a variant module, a plain object of configuration plus hooks. Stoical Go forbids capturing on the turn after being captured:</p>
+
+  <pre><code>export const stoical = {
+  key: 'stoical',
 
   hooks: {
-    moveFilter(moves) {
-      return moves.filter(m =&gt; m.action !== 'pass')
+    moveFilter(moves, slice, full) {
+      const playerIndex = full.__players.currentIndex
+      if (slice.lastCaptureBy !== 1 - playerIndex) return moves
+      return moves.filter(m =&gt; m.action === 'pass' || !m.wouldCapture)
     },
-  },
-
-  winCondition(slice) {
-    if (slice.captures[0] &gt;= 1) return 'black'
-    if (slice.captures[1] &gt;= 1) return 'white'
-    return null
   },
 }</code></pre>
 

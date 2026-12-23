@@ -135,7 +135,7 @@
   <div class="showcase-pair">
     <div class="showcase-code">
       <h3>Capture Go <a href="https://rules.moddable.games/go/variants/capture-go/" class="rules-link" target="_blank" rel="noopener">Rules</a></h3>
-      <p class="showcase-desc">First capture wins. No territory scoring, no passing, no komi. The universal teaching variant that introduces the capture mechanic in isolation. One parameter change transforms the win condition.</p>
+      <p class="showcase-desc">First capture wins. No territory scoring, no passing, no komi. The universal teaching variant that introduces the capture mechanic in isolation. One shared rule transforms the win condition.</p>
       <pre><code>engine:
   topology:
     type: grid
@@ -144,11 +144,12 @@
     layout: intersections
   players: [black, white]
   setup: ""
+  rules:
+    - win.threshold: { counter: captures, threshold: 1 }
   plugins:
     go:
       komi: 0
       scoring: "capture"
-      captureTarget: 1
       allowPass: false
       superko: false</code></pre>
     </div>
