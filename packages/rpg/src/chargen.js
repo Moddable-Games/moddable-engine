@@ -1,6 +1,6 @@
 import { rollDiceExpression } from '../../component-dice/index.js'
 import { pickTableRow, rowText } from './oracle-roll.js'
-import { readPath } from './data-path.js'
+import { rulesDataStore, readTableRef } from './table-store.js'
 
 // Character generation, headless: the tables a game's `chargen` block names,
 // the rolls on them, and the values each sheet section shows. The page that
@@ -10,7 +10,8 @@ import { readPath } from './data-path.js'
 // A table reference in `chargen.tables` reads rows from one place:
 //
 //   inline: [...]             the rows themselves
-//   source/file + arrayKey    a rules data file, and the path to the rows in it
+//   category / shared /       a file, named as table-store.js describes, and
+//   source + arrayKey         the path to the rows in it
 //   sources: [...]            several files merged; each may filter `tables`
 //                             by name, or wrap its rows as one table (`as`)
 //   dependsOn + arrayKey      rows read off another table's result
@@ -23,19 +24,8 @@ import { readPath } from './data-path.js'
 //   rollMultiple      `count` rows
 //   assign, all       every row
 
-async function fetchJson(url, fetcher) {
-  try {
-    const resp = await fetcher(url)
-    if (!resp.ok) return null
-    return await resp.json()
-  } catch {
-    return null
-  }
-}
-
 // The rows one of several sources adds to a merged table.
-function sourceRows(src, data) {
-  const found = src.arrayKey ? readPath(data, src.arrayKey) : data
+function sourceRows(src, found) {
   if (src.as) {
     const entries = Array.isArray(found) ? found
       : (found && typeof found === 'object') ? Object.values(found)
@@ -47,12 +37,16 @@ function sourceRows(src, data) {
   return []
 }
 
-// Every table's rows, fetched once: { name: rows }. A table whose file is
-// missing is left out, as is one read off another table (dependsOn), which
-// has no rows until that table is rolled.
+const namesFile = ref => ref.category || ref.shared || ref.source || ref.file
+
+// Every table's rows, fetched once through the rules data store (a file the
+// reference browser has read is not fetched again): { name: rows }. A table
+// whose file is missing is left out, as is one read off another table
+// (dependsOn), which has no rows until that table is rolled. `manifest` is
+// the game's, for references that name a category.
 export async function loadChargenTables(gameKey, tables = {}, opts = {}) {
-  const { rulesBase = 'https://rules.moddable.games', fetcher = globalThis.fetch } = opts
-  const load = ref => (ref.inline ? ref.inline : fetchJson(`${rulesBase}/games/${gameKey}/${ref.source || ref.file}`, fetcher))
+  const { manifest = null, store = rulesDataStore(opts) } = opts
+  const read = ref => readTableRef(store, gameKey, manifest, ref)
   const loaded = {}
   for (const [name, ref] of Object.entries(tables)) {
     if (ref.inline) {
@@ -60,14 +54,13 @@ export async function loadChargenTables(gameKey, tables = {}, opts = {}) {
     } else if (ref.sources) {
       const rows = []
       for (const src of ref.sources) {
-        const data = await load(src)
-        if (data) rows.push(...sourceRows(src, data))
+        const found = src.inline ? src.inline : await read(src)
+        if (found != null) rows.push(...sourceRows(src, found))
       }
       loaded[name] = rows
-    } else if (ref.source || ref.file) {
-      const data = await load(ref)
-      if (!data) continue
-      const found = ref.arrayKey ? readPath(data, ref.arrayKey) : data
+    } else if (namesFile(ref)) {
+      const found = await read(ref)
+      if (found === null) continue
       loaded[name] = Array.isArray(found) ? found : [found]
     }
   }

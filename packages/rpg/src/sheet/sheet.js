@@ -77,13 +77,14 @@ export function renderSheet(chargen, opts = {}) {
   return pages.map((page, i) => sheetPageSvg(page, i + 1, ctx))
 }
 
-// A game's sheet from its chargen block: loads and rolls its tables when the
-// sheet is rolled ('seeded'), then draws it. Tables are fetched from
-// `rulesBase`, as loadChargenTables does.
-export async function characterSheet(gameKey, chargen, { mode = 'blank', seed = 42, userValues = null, rulesBase, fetcher } = {}) {
+// A game's sheet from its manifest's chargen block: loads and rolls its
+// tables when the sheet is rolled ('seeded'), then draws it. Tables are read
+// through the rules data store for `rulesBase` and `fetcher`.
+export async function characterSheet(gameKey, manifest, { mode = 'blank', seed = 42, userValues = null, rulesBase, fetcher } = {}) {
+  const chargen = manifest?.chargen
   if (!chargen) return null
   const rng = createRng(seed)
-  const loaded = mode === 'seeded' ? await loadChargenTables(gameKey, chargen.tables || {}, { rulesBase, fetcher }) : null
+  const loaded = mode === 'seeded' ? await loadChargenTables(gameKey, chargen.tables || {}, { manifest, rulesBase, fetcher }) : null
   const tables = loaded ? rollChargenTables(chargen.tables || {}, loaded, rng) : {}
   const rawData = loaded ? chargenTableOptions(chargen.tables || {}, loaded) : null
   return renderSheet(chargen, { tables, rng, mode, userValues, rawData })

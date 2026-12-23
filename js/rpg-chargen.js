@@ -9,8 +9,8 @@ import { downloadText, downloadPng } from './download.js'
 
 // Table loading, rolls, stat formulas and section values live in packages/rpg
 // (chargen.js, sheet/); this file runs the page's sidebar around the sheet.
-function loadTables(gameKey, tables) {
-  return loadChargenTables(gameKey, tables || {}, { rulesBase: RULES_BASE.replace(/\/$/, '') })
+function loadTables(gameKey, manifest) {
+  return loadChargenTables(gameKey, manifest.chargen.tables || {}, { manifest, rulesBase: RULES_BASE.replace(/\/$/, '') })
 }
 
 // ─── PUBLIC API ────────────────────────────────────────────────────────────
@@ -19,7 +19,7 @@ function loadTables(gameKey, tables) {
 export async function renderCharacterSheet(gameKey, { mode = 'blank', seed = 42, userValues = null } = {}) {
   const manifest = await loadRpgManifest(gameKey, RULES_BASE)
   if (!manifest || !manifest.chargen) return null
-  return characterSheet(gameKey, manifest.chargen, { mode, seed, userValues, rulesBase: RULES_BASE.replace(/\/$/, '') })
+  return characterSheet(gameKey, manifest, { mode, seed, userValues, rulesBase: RULES_BASE.replace(/\/$/, '') })
 }
 
 // ─── PLAY PAGE INTEGRATION ─────────────────────────────────────────────────
@@ -153,7 +153,7 @@ export async function renderChargenProvider(gameKey) {
 
       chargenDef = manifest.chargen
       const rng = createRng(Date.now() >>> 0)
-      const loaded = await loadTables(gameKey, chargenDef.tables)
+      const loaded = await loadTables(gameKey, manifest)
       resolvedTables = rollChargenTables(chargenDef.tables, loaded, rng)
       rawTableData = chargenTableOptions(chargenDef.tables, loaded)
       userValues = {}

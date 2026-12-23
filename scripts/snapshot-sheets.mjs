@@ -42,7 +42,7 @@ const index = []
 for (const { game, manifest } of games) {
   const entry = { game, title: manifest.label || game, sheet: manifest.chargen.title || 'Character', blank: [], rolled: [] }
   for (const [kind, mode] of [['blank', 'blank'], ['rolled', 'seeded']]) {
-    const pages = await characterSheet(game, manifest.chargen, { mode, seed: GALLERY_SEED, fetcher }) || []
+    const pages = await characterSheet(game, manifest, { mode, seed: GALLERY_SEED, fetcher }) || []
     pages.forEach((svg, i) => {
       const name = `${game}--${kind}--p${i + 1}.svg`
       files.set(name, svg + '\n')

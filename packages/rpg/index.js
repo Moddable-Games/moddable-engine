@@ -1,6 +1,7 @@
 export { searchEntities, filterByCategory, paginateResults, getCategoryDataType, resolveDisplay, normalizeOracleEntries } from './src/entity-search.js'
 export { rollOracle, rollRecipe, getOracleEntries, rollTable, pickTableRow, rowRange, rowText } from './src/oracle-roll.js'
 export { readPath } from './src/data-path.js'
+export { rulesDataStore, categoryPath, resolveTableRef, readTableRef } from './src/table-store.js'
 export { loadChargenTables, rollChargenTables, rollChargenRow, chargenTableOptions, rerollTableValue, evaluateFormula, buildStatsMap, resolveGenValue, resolveValues } from './src/chargen.js'
 export { getCardData, getCardFields, interpolate, getField, TRANSFORMS } from './src/card-data.js'
 export { resolveLink } from './src/link-resolver.js'
