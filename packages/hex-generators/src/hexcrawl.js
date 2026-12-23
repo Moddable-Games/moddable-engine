@@ -95,6 +95,10 @@ function describeSettlement(settlement) {
 
 export function runHexcrawl(recipe, tables, seed) {
   const rng = createRng(seedNumber(seed))
+  // A detail that puts a settlement on its hex, as a pattern (a manifest
+  // gives it as text)
+  const pattern = recipe.detail?.settlement
+  const settlementDetail = typeof pattern === 'string' ? new RegExp(pattern) : pattern || null
   const size = recipe.size || 5
   const centre = (size * size - 1) / 2
   const hexes = squareOfHexes(size).map((cell, i) => {
@@ -113,7 +117,7 @@ export function runHexcrawl(recipe, tables, seed) {
     hex.terrain = terrain
     hex.landmark = landmark
     hex.label = landmark
-    if (recipe.detail.settlement && recipe.detail.settlement.test(detail)) {
+    if (settlementDetail && settlementDetail.test(detail)) {
       hex.settlement = rollSettlement(recipe, tables, rng)
       hex.label = hex.settlement.name
       hex.tileName = `${terrain}: ${landmark}. Settlement: ${describeSettlement(hex.settlement)}`

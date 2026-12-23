@@ -1,23 +1,38 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import {
-  getGameConfig, HexSvg, runHexcrawl, MAUSRITTER_HEXCRAWL, MAUSRITTER_TABLES_URL, MAUSRITTER_ATTRIBUTION,
-  loadMausritterTables, useMausritterTables, generateMausritter,
-} from '../index.js'
+import { getGameConfig, HexSvg, runHexcrawl } from '../index.js'
 import { rowRange } from '../../rpg/index.js'
 
 // engine#237. The SRD's procedure: "Start with a 5x5 map of one-mile hexes.
 // Place a friendly settlement in the centre. Fill the remaining hexes. Roll on
-// the hex contents tables." The tables are the rules hub's own data file.
+// the hex contents tables." The procedure is the hub's manifest's
+// (generators.hexcrawl, engine#255) and the tables are its data file.
 const RULES_ROOT = process.env.MODDABLE_RULES_DIR || join(process.cwd(), '..', 'moddable-rules', 'games')
-const DATA = JSON.parse(readFileSync(join(RULES_ROOT, 'mausritter', 'data', 'hexcrawl-tables.json'), 'utf8'))
+const MANIFEST_TEXT = readFileSync(join(RULES_ROOT, 'mausritter', 'rpg-manifest.json'), 'utf8')
+const DATA_TEXT = readFileSync(join(RULES_ROOT, 'mausritter', 'data', 'hexcrawl-tables.json'), 'utf8')
+const RECIPE = JSON.parse(MANIFEST_TEXT).generators.hexcrawl
+const DATA = JSON.parse(DATA_TEXT)
 const tables = DATA.tables
+const mausritter = () => getGameConfig('mausritter')
+const useData = () => mausritter().use({ recipe: RECIPE, tables, attribution: DATA.attribution })
+// The rules site, answering for the two files a map needs
+const FILES = {
+  'games/mausritter/rpg-manifest.json': MANIFEST_TEXT,
+  'games/mausritter/data/hexcrawl-tables.json': DATA_TEXT,
+}
+function rulesSite(asked, rulesBase) {
+  return async (url) => {
+    asked.push(url)
+    const path = url.slice(rulesBase.length).replace(/^\//, '')
+    return path in FILES ? { ok: true, json: async () => JSON.parse(FILES[path]) } : { ok: false, status: 404 }
+  }
+}
 const table = (id) => tables.find(t => t.id === id)
 const TERRAINS = ['countryside', 'forest', 'river', 'human_town']
 
 describe('Mausritter hexcrawl', () => {
   test('a 5x5 map with a settlement in the centre', () => {
-    const { hexes } = runHexcrawl(MAUSRITTER_HEXCRAWL, tables, 'seed-1')
+    const { hexes } = runHexcrawl(RECIPE, tables, 'seed-1')
     expect(hexes).toHaveLength(25)
     const centre = hexes.find(h => h.id === 'C3')
     expect(centre.type).toBe('settlement')
@@ -27,7 +42,7 @@ describe('Mausritter hexcrawl', () => {
 
   test('each landmark is read from its own terrain\'s column', () => {
     for (const seed of ['a', 'b', 'c', 'd']) {
-      for (const hex of runHexcrawl(MAUSRITTER_HEXCRAWL, tables, seed).hexes.filter(h => h.landmark)) {
+      for (const hex of runHexcrawl(RECIPE, tables, seed).hexes.filter(h => h.landmark)) {
         const column = table('landmarks').entries.map(row => row[hex.type])
         expect(column).toContain(hex.landmark)
       }
@@ -37,7 +52,7 @@ describe('Mausritter hexcrawl', () => {
   test('a settlement\'s governance is d6 plus its size, and only hamlets and up keep a tavern', () => {
     const seeds = table('settlement-name-seeds').entries
     for (let i = 0; i < 40; i++) {
-      for (const hex of runHexcrawl(MAUSRITTER_HEXCRAWL, tables, `s${i}`).hexes.filter(h => h.settlement)) {
+      for (const hex of runHexcrawl(RECIPE, tables, `s${i}`).hexes.filter(h => h.settlement)) {
         const s = hex.settlement
         const row = table('governance').entries.find(r => r.result === s.governance)
         const range = rowRange(row.roll)
@@ -54,7 +69,7 @@ describe('Mausritter hexcrawl', () => {
   test('settlement size is "2d6 and use the lowest value": small settlements are common', () => {
     let farms = 0, cities = 0, n = 0
     for (let i = 0; i < 400; i++) {
-      const s = runHexcrawl(MAUSRITTER_HEXCRAWL, tables, `size${i}`).hexes.find(h => h.id === 'C3').settlement
+      const s = runHexcrawl(RECIPE, tables, `size${i}`).hexes.find(h => h.id === 'C3').settlement
       n++
       if (s.sizeRank === 1) farms++
       if (s.sizeRank === 6) cities++
@@ -65,45 +80,48 @@ describe('Mausritter hexcrawl', () => {
   })
 
   test('a seed makes the same map again, and another seed another map', () => {
-    const a = runHexcrawl(MAUSRITTER_HEXCRAWL, tables, 'share-me')
-    expect(runHexcrawl(MAUSRITTER_HEXCRAWL, tables, 'share-me')).toEqual(a)
-    expect(runHexcrawl(MAUSRITTER_HEXCRAWL, tables, 'another')).not.toEqual(a)
+    const a = runHexcrawl(RECIPE, tables, 'share-me')
+    expect(runHexcrawl(RECIPE, tables, 'share-me')).toEqual(a)
+    expect(runHexcrawl(RECIPE, tables, 'another')).not.toEqual(a)
   })
 
-  test('the tables are fetched from the rules site, and the map waits for them', async () => {
-    useMausritterTables(null)
-    const config = getGameConfig('mausritter')
+  test('the manifest and tables are fetched from the rules site, and the map waits for them', async () => {
+    mausritter().use(null)
+    const config = mausritter()
     expect(config.isLoaded()).toBe(false)
-    const blank = generateMausritter('x')
+    const blank = config.generate(5, 0, 'x')
     expect(blank.hexes).toHaveLength(25)
     expect(blank.hexes.every(h => h.type === 'unknown')).toBe(true)
     const asked = []
-    await loadMausritterTables({ fetch: async (url) => { asked.push(url); return { ok: true, json: async () => DATA } } })
-    expect(asked).toEqual([MAUSRITTER_TABLES_URL])
+    const rulesBase = 'https://rules.moddable.games'
+    await config.load({ fetch: rulesSite(asked, rulesBase) })
+    expect(asked).toEqual([`${rulesBase}/games/mausritter/rpg-manifest.json`, `${rulesBase}/games/mausritter/data/hexcrawl-tables.json`])
     expect(config.isLoaded()).toBe(true)
     expect(config.generate(5, 0, 'x').hexes.find(h => h.id === 'C3').type).toBe('settlement')
+    expect(config.attribution).toBe(DATA.attribution)
+    expect(config.getColors().forest).toBe(RECIPE.terrain.forest.colour)
   })
 
   test('a failed load says so on the map, and another rules root is read at the same path', async () => {
-    useMausritterTables(null)
+    mausritter().use(null)
     const asked = []
     const missing = async (url) => { asked.push(url); return { ok: false, status: 404 } }
-    await expect(loadMausritterTables({ fetch: missing, rulesBase: '../../moddable-rules/' })).rejects.toThrow('404')
-    expect(asked).toEqual(['../../moddable-rules/games/mausritter/data/hexcrawl-tables.json'])
-    expect(getGameConfig('mausritter').loadError()).toMatch(/404/)
-    expect(generateMausritter('x').annotations.caption).toMatch(/could not be loaded.*404/)
-    useMausritterTables(DATA)
-    expect(getGameConfig('mausritter').loadError()).toBeNull()
+    await expect(mausritter().load({ fetch: missing, rulesBase: '../../moddable-rules/' })).rejects.toThrow('404')
+    expect(asked).toEqual(['../../moddable-rules/games/mausritter/rpg-manifest.json'])
+    expect(mausritter().loadError()).toMatch(/404/)
+    expect(mausritter().generate(5, 0, 'x').annotations.caption).toMatch(/could not be loaded.*404/)
+    useData()
+    expect(mausritter().loadError()).toBeNull()
   })
 
   test('every drawn map carries the CC BY attribution, its text escaped', () => {
-    useMausritterTables(DATA)
-    const map = generateMausritter('drawn')
+    useData()
+    const map = mausritter().generate(5, 0, 'drawn')
     const svg = HexSvg.toAnnotatedSVG(map.hexes, map.annotations, { colors: getGameConfig('mausritter').getColors() })
     const text = [...svg.matchAll(/<g class="caption">([\s\S]*?)<\/g>/g)][0][1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
     expect(text).toContain('Losing Games and Isaac Williams')
     expect(text).toContain('Creative Commons Attribution 4.0')
-    expect(MAUSRITTER_ATTRIBUTION).toContain('https://mausritter.com')
+    expect(mausritter().attribution).toContain('https://mausritter.com')
     expect(svg).not.toMatch(/data-name="[^"]*[<>&](?!amp;|lt;|gt;|quot;)/)
   })
 })

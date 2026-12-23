@@ -91,8 +91,9 @@ describe('every chargen game in the corpus', () => {
   })
 
   test.each(CHARGEN_GAMES)('%s: every table reads and seeded header fields fill', async game => {
-    const chargen = JSON.parse(readFileSync(join(RULES_ROOT, game, 'rpg-manifest.json'), 'utf8')).chargen
-    const loaded = await loadChargenTables(game, chargen.tables, { fetcher })
+    const manifest = JSON.parse(readFileSync(join(RULES_ROOT, game, 'rpg-manifest.json'), 'utf8'))
+    const chargen = manifest.chargen
+    const loaded = await loadChargenTables(game, chargen.tables, { manifest, fetcher })
     for (const name of Object.keys(chargen.tables || {})) {
       expect([name, Array.isArray(loaded[name]) && !loaded[name].includes(undefined)]).toEqual([name, true])
     }

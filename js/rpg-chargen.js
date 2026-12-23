@@ -13,10 +13,10 @@ function loadTables(gameKey, manifest) {
   return loadChargenTables(gameKey, manifest.chargen.tables || {}, { manifest, rulesBase: RULES_BASE.replace(/\/$/, '') })
 }
 
-// ─── PUBLIC API ────────────────────────────────────────────────────────────
 // The sheet itself is drawn in packages/rpg (sheet/): sections from the
-// section registry, serialised by the render package.
-export async function renderCharacterSheet(gameKey, { mode = 'blank', seed = 42, userValues = null } = {}) {
+// section registry, serialised by the render package. Scripts draw it from
+// there too (scripts/snapshot-sheets.mjs).
+async function renderCharacterSheet(gameKey, { mode = 'blank', seed = 42, userValues = null } = {}) {
   const manifest = await loadRpgManifest(gameKey, RULES_BASE)
   if (!manifest || !manifest.chargen) return null
   return characterSheet(gameKey, manifest, { mode, seed, userValues, rulesBase: RULES_BASE.replace(/\/$/, '') })

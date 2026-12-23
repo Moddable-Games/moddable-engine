@@ -1,7 +1,6 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { exportGameData, editHex, generate, renderSvg, prepare, listGames, getHexInfo } from '../src/sdk.js'
-import { MAUSRITTER_ATTRIBUTION } from '../index.js'
 
 describe('hex SDK — exportGameData', () => {
   it('returns structured data for nukes (has exportForParent)', () => {
@@ -75,6 +74,14 @@ describe('hex SDK — existing functions', () => {
 describe('hex SDK: prepare, hook, attribution, layout', () => {
   const RULES_ROOT = process.env.MODDABLE_RULES_DIR || join(process.cwd(), '..', 'moddable-rules', 'games')
   const DATA = JSON.parse(readFileSync(join(RULES_ROOT, 'mausritter', 'data', 'hexcrawl-tables.json'), 'utf8'))
+  const MANIFEST = JSON.parse(readFileSync(join(RULES_ROOT, 'mausritter', 'rpg-manifest.json'), 'utf8'))
+  // The rules site: the hub's manifest names the procedure, its data file the tables
+  const rulesSite = (asked) => async (url) => {
+    asked.push(url)
+    if (url.endsWith('/games/mausritter/rpg-manifest.json')) return { ok: true, json: async () => MANIFEST }
+    if (url.endsWith('/games/mausritter/data/hexcrawl-tables.json')) return { ok: true, json: async () => DATA }
+    return { ok: false, status: 404 }
+  }
 
   it('refuses to generate before the tables are loaded, naming prepare(), rather than return the blank square', () => {
     expect(() => generate('mausritter', { seed: 'x' })).toThrow(/prepare\('mausritter'\)/)
@@ -89,8 +96,8 @@ describe('hex SDK: prepare, hook, attribution, layout', () => {
 
   it('after prepare(), a rolled map, with its first-session hook handed over on its own', async () => {
     const asked = []
-    await prepare('mausritter', { fetch: async (url) => { asked.push(url); return { ok: true, json: async () => DATA } } })
-    expect(asked).toHaveLength(1)
+    await prepare('mausritter', { fetch: rulesSite(asked) })
+    expect(asked).toHaveLength(2)
     const map = generate('mausritter', { seed: 'hook-seed' })
     expect(map.hexes).toHaveLength(25)
     expect(map.hexes.some(h => h.type === 'unknown')).toBe(false)
@@ -106,9 +113,9 @@ describe('hex SDK: prepare, hook, attribution, layout', () => {
     await expect(prepare('boggle')).rejects.toThrow(/Unknown hex game/)
   })
 
-  it('listGames() carries the credit a licence asks for, and which games need prepare()', () => {
+  it('listGames() carries the credit a licence asks for (the tables file\'s own, once read), and which games need prepare()', () => {
     const games = Object.fromEntries(listGames().map(g => [g.key, g]))
-    expect(games.mausritter.attribution).toBe(MAUSRITTER_ATTRIBUTION)
+    expect(games.mausritter.attribution).toBe(DATA.attribution)
     expect(games.mausritter.needsPrepare).toBe(true)
     expect(games.nukes.needsPrepare).toBe(false)
     expect(games.twilight.layouts.map(l => l.value)).toContain('hyper')
