@@ -373,7 +373,7 @@ export const partnershipMelds = {
 
   table(view, ctx) {
     const s = settings(ctx)
-    const name = (t) => s.teams[t].map(i => ctx.names[i] || `Player ${i + 1}`).join(' & ')
+    const name = (t) => s.teams[t].map(i => (ctx.displayNames || ctx.names)[i] || `Player ${i + 1}`).join(' & ')
     const top = view.pile.slice(-1)
     const groups = [{ label: `Stock ${view.stock.length} · pile ${view.pile.length}${view.frozen ? ' (frozen)' : ''}`, cards: top, layout: 'pile' }]
     for (let t = 0; t < 2; t++) {

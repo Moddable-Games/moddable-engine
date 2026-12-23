@@ -364,7 +364,7 @@ export const bouts = {
   },
 
   table(view, ctx) {
-    const name = (seat) => ctx.names[seat] || `Player ${seat + 1}`
+    const name = (seat) => (ctx.displayNames || ctx.names)[seat] || `Player ${seat + 1}`
     const groups = []
     groups.push({ label: `Trumps: ${view.trump}${view.drawPile.length ? ` · ${view.drawPile.length} in the stock, this one last` : ' · the stock is gone'}`, cards: view.drawPile.length ? [view.trumpCard] : [] })
     if (view.phase === 'over') return groups

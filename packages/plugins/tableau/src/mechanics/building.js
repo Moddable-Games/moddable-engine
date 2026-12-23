@@ -384,7 +384,7 @@ export const building = {
   },
 
   table(view, ctx) {
-    const name = (seat) => ctx.names[seat] || `Player ${seat + 1}`
+    const name = (seat) => (ctx.displayNames || ctx.names)[seat] || `Player ${seat + 1}`
     const groups = [{ label: `The table · ${view.drawPile.length} still to deal${view.drawPile.length ? '' : ' (last)'}`, cards: view.loose, selectable: true }]
     for (const b of view.builds) {
       const multiple = b.cards.reduce((n, id) => n + valueOf(ctx, id), 0) > b.value

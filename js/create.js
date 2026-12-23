@@ -301,7 +301,7 @@ function reanchorPlacement(oldRows, oldCols, rows, cols) {
 }
 
 async function loadGallery() {
-  try { galleryIndex = await fetch('../pieces/gallery-index.json?v=1.0.62').then(r => r.json()) }
+  try { galleryIndex = await fetch('../pieces/gallery-index.json?v=1.0.63').then(r => r.json()) }
   catch { galleryIndex = [] }
 }
 

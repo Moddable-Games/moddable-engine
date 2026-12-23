@@ -404,7 +404,7 @@ export const taker = {
 
   table(view, ctx) {
     const s = settings(ctx)
-    const name = (seat) => ctx.names[seat] || `Player ${seat + 1}`
+    const name = (seat) => (ctx.displayNames || ctx.names)[seat] || `Player ${seat + 1}`
     const groups = []
     if (view.phase === 'bid') {
       const said = view.bids.map((b, i) => (b === null ? null : `${name(i)} ${b < 0 ? 'passes' : s.contracts[b].name}`)).filter(Boolean)

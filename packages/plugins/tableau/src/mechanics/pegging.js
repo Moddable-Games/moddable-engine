@@ -242,7 +242,7 @@ export const pegging = {
   },
 
   table(view, ctx) {
-    const name = (seat) => ctx.names[seat] || `Player ${seat + 1}`
+    const name = (seat) => (ctx.displayNames || ctx.names)[seat] || `Player ${seat + 1}`
     const groups = []
     if (view.starter) groups.push({ label: `Starter · ${name(view.dealer)}'s crib`, cards: [view.starter], layout: 'pile' })
     if (view.phase === 'peg') groups.push({ label: `Count ${view.count}${view.passed.length ? ` · go from ${view.passed.map(name).join(', ')}` : ''}`, cards: view.sequence })

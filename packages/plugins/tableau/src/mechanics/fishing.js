@@ -384,7 +384,7 @@ export const fishing = {
   },
 
   table(view, ctx) {
-    const name = (seat) => ctx.names[seat] || `Player ${seat + 1}`
+    const name = (seat) => (ctx.displayNames || ctx.names)[seat] || `Player ${seat + 1}`
     const groups = [{ label: `The table · ${view.drawPile.length} to draw`, cards: view.field }]
     if (view.phase === 'choose') groups.push({ label: 'Drawn: choose which card it takes', cards: [view.drawn] })
     view.piles.forEach((pile, seat) => {

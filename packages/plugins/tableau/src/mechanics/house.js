@@ -258,7 +258,7 @@ export const house = {
   },
 
   table(view, ctx) {
-    const name = (seat) => ctx.names[seat] || `Player ${seat + 1}`
+    const name = (seat) => (ctx.displayNames || ctx.names)[seat] || `Player ${seat + 1}`
     const groups = []
     const shown = view.house.filter(Boolean)
     if (view.house.length) {

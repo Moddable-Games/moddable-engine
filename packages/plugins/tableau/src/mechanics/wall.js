@@ -701,7 +701,7 @@ export const wall = {
 
   table(view, ctx) {
     const s = settings(ctx)
-    const name = (seat) => ctx.names[seat] || `Player ${seat + 1}`
+    const name = (seat) => (ctx.displayNames || ctx.names)[seat] || `Player ${seat + 1}`
     const groups = []
     if (view.lastDiscard && view.phase === 'claim') groups.push({ label: `${name(view.lastDiscard.by)} discarded · claim it or pass`, cards: [view.lastDiscard.tile], layout: 'pile' })
     const extras = []

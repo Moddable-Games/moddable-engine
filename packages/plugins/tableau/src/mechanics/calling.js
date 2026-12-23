@@ -745,6 +745,12 @@ const SETTINGS = [
 
 export const calling = {
   groupsBySuit: true,
+  // A hand sorts by each card's strength: tarocks by number, suits by the
+  // red or black order the game gives.
+  handRank(id, ctx) {
+    const s = settings(ctx)
+    return suitOf(ctx, id) === TRUMP ? tarockRank(ctx, s, id) : suitRank(ctx, s, id)
+  },
   settings: SETTINGS,
 
   init(base, ctx) {
@@ -786,7 +792,7 @@ export const calling = {
 
   table(view, ctx) {
     const s = settings(ctx)
-    const name = (seat) => ctx.names[seat] || `Player ${seat + 1}`
+    const name = (seat) => (ctx.displayNames || ctx.names)[seat] || `Player ${seat + 1}`
     const groups = []
     const k = view.contract === null ? null : s.contracts[view.contract]
     if (view.phase === 'bid' || view.phase === 'name') {

@@ -2,6 +2,9 @@
 
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
+#### 2026-12-23
+- Canasta and Königrufen load again on the play page and in game rooms: a table keeps its seats' own names apart from the names it shows, and a game whose suits rank differently (Königrufen's red and black) sorts a hand by its own order
+
 #### 2026-12-22
 - The Go docs and family page show Capture Go switching on `win.threshold` instead of a variant module, and the hosted-families keys point piece-loss endings to `win.no-pieces`
 - Puzzles re-proved under today's rules: six Racing Kings puzzles are withdrawn, because White's arrival now gives Black the reply the page describes, and four Berserk puzzles are corrected and re-rated now that Berserk plays its page

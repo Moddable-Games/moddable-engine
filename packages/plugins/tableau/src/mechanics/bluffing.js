@@ -106,7 +106,7 @@ export const bluffing = {
   },
 
   table(view, ctx) {
-    const name = (seat) => ctx.names[seat] || `Player ${seat + 1}`
+    const name = (seat) => (ctx.displayNames || ctx.names)[seat] || `Player ${seat + 1}`
     const groups = []
     if (view.bid) groups.push({ label: `${name(view.bid.seat)} bids ${bidLabel(view.bid.qty, view.bid.face)}`, cards: [] })
     else groups.push({ label: 'Opening bid', cards: [] })
