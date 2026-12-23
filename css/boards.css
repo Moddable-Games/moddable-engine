@@ -705,6 +705,31 @@ body:not(.create-table-mode) .table-only {
   font-size: 11px;
   padding: 4px 8px;
 }
+.control-group .chargen-roll-all {
+  margin-top: 6px;
+  width: 100%;
+}
+/* A class that sets display beats the browser's rule for [hidden] */
+.chargen-seed-group[hidden],
+.chargen-fields[hidden],
+.chargen-io[hidden],
+.chargen-nav[hidden] { display: none; }
+.chargen-sheet svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(100vh - 200px);
+  margin: 0 auto;
+}
+.chargen-max { opacity: 0.5; }
+.control-group .chargen-stacked { margin-bottom: 3px; }
+.control-row.chargen-ticks-row { margin-bottom: 4px; }
+.control-row.chargen-rating-row { margin-bottom: 2px; }
+.chargen-ticks-label { font-size: 10px; color: #888; }
+.chargen-ticks-max { font-size: 10px; color: #666; }
+.chargen-rating-name { flex: 1; }
+.control-group input.chargen-num { width: 36px; text-align: center; }
+.control-group input.chargen-num.chargen-num--wide { width: 44px; }
 .chargen-sub-label {
   font-size: 10px;
   font-weight: 600;

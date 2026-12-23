@@ -50,7 +50,7 @@ export async function renderChargenProvider(gameKey) {
         <button class="chargen-btn" data-mode="seeded">Random</button>
       </div>
     </div>
-    <div class="control-group chargen-seed-group" style="display:none">
+    <div class="control-group chargen-seed-group" hidden>
       <label class="control-label">Seed</label>
       <div class="control-row">
         <input type="text" class="chargen-seed-input" value="42">
@@ -64,8 +64,8 @@ export async function renderChargenProvider(gameKey) {
         <button class="btn btn-outline chargen-save-png">Download PNG</button>
       </div>
     </div>
-    <div class="chargen-fields" style="display:none"></div>
-    <div class="control-group chargen-io" style="display:none">
+    <div class="chargen-fields" hidden></div>
+    <div class="control-group chargen-io" hidden>
       <label class="control-label">Character Data</label>
       <div class="control-row">
         <button class="btn btn-outline chargen-export">Export JSON</button>
@@ -79,7 +79,7 @@ export async function renderChargenProvider(gameKey) {
   sheetWrapper.className = 'chargen-sheet-wrapper'
   sheetWrapper.innerHTML = `
     <div class="chargen-sheet"></div>
-    <div class="chargen-nav" style="display:none">
+    <div class="chargen-nav" hidden>
       <button class="chargen-prev" disabled>&larr; Prev</button>
       <span class="chargen-page-info">Page 1 of 1</span>
       <button class="chargen-next" disabled>Next &rarr;</button>
@@ -134,22 +134,14 @@ export async function renderChargenProvider(gameKey) {
   function showPage() {
     const svg = chargenState.pages[chargenState.page]
     sheetEl.innerHTML = svg || ''
-    const svgEl = sheetEl.querySelector('svg')
-    if (svgEl) {
-      svgEl.style.width = '100%'
-      svgEl.style.height = 'auto'
-      svgEl.style.maxHeight = 'calc(100vh - 200px)'
-      svgEl.style.display = 'block'
-      svgEl.style.margin = '0 auto'
-    }
-    navEl.style.display = chargenState.pages.length > 1 ? '' : 'none'
+    navEl.hidden = chargenState.pages.length <= 1
     pageInfo.textContent = `Page ${chargenState.page + 1} of ${chargenState.pages.length}`
     prevBtn.disabled = chargenState.page === 0
     nextBtn.disabled = chargenState.page >= chargenState.pages.length - 1
   }
 
   async function initCreateMode() {
-    fieldsEl.style.display = ''
+    fieldsEl.hidden = false
     fieldsEl.innerHTML = '<div class="chargen-loading">Loading...</div>'
 
     try {
@@ -251,7 +243,7 @@ export async function renderChargenProvider(gameKey) {
         }
         html += '</div>'
         if (stats.some(s => s.gen) || section.gen === 'assign') {
-          html += `<button class="btn btn-outline chargen-roll-all" style="margin-top:6px;width:100%">Roll All</button>`
+          html += `<button class="btn btn-outline chargen-roll-all">Roll All</button>`
         }
         group.innerHTML = html
         fieldsEl.appendChild(group)
@@ -261,7 +253,7 @@ export async function renderChargenProvider(gameKey) {
         const max = typeof section.max === 'number' ? section.max : 10
         const group = document.createElement('div')
         group.className = 'control-group'
-        let html = `<label class="control-label">${esc(section.label)} <span style="opacity:0.5">/ ${max}</span></label>
+        let html = `<label class="control-label">${esc(section.label)} <span class="chargen-max">/ ${max}</span></label>
           <div class="control-row">
             <button class="chargen-stat-minus" data-track="${section.label}">-</button>
             <input type="text" inputmode="numeric" data-track="${section.label}" value="${section.startValue || ''}" data-min="${section.min || 0}" data-max="${max}">
@@ -298,21 +290,21 @@ export async function renderChargenProvider(gameKey) {
         for (let t = 0; t < tracks; t++) {
           html += '<div class="chargen-progress-track">'
           if (section.fields?.includes('title')) {
-            html += `<input type="text" data-progress="${section.label}" data-track="${t}" data-prop="title" placeholder="Title ${t + 1}" style="margin-bottom:2px">`
+            html += `<input type="text" data-progress="${section.label}" data-track="${t}" data-prop="title" placeholder="Title ${t + 1}" class="chargen-stacked">`
           }
           if (section.ranks) {
             let rankOpts = '<option value="">-- Rank --</option>'
             for (const rank of section.ranks) {
               rankOpts += `<option value="${esc(rank)}">${esc(rank)}</option>`
             }
-            html += `<select data-progress="${section.label}" data-track="${t}" data-prop="rank" style="margin-bottom:2px">${rankOpts}</select>`
+            html += `<select data-progress="${section.label}" data-track="${t}" data-prop="rank" class="chargen-stacked">${rankOpts}</select>`
           }
-          html += `<div class="control-row" style="margin-bottom:4px">
-            <span style="font-size:10px;color:#888">Ticks:</span>
+          html += `<div class="control-row chargen-ticks-row">
+            <span class="chargen-ticks-label">Ticks:</span>
             <button class="chargen-stat-minus" data-progress="${section.label}" data-track="${t}" data-prop="ticks">-</button>
-            <input type="text" inputmode="numeric" data-progress="${section.label}" data-track="${t}" data-prop="ticks" value="0" data-min="0" data-max="${maxTicks}" style="width:36px;text-align:center">
+            <input type="text" inputmode="numeric" data-progress="${section.label}" data-track="${t}" data-prop="ticks" value="0" data-min="0" data-max="${maxTicks}" class="chargen-num">
             <button class="chargen-stat-plus" data-progress="${section.label}" data-track="${t}" data-prop="ticks">+</button>
-            <span style="font-size:10px;color:#666">/ ${maxTicks}</span>
+            <span class="chargen-ticks-max">/ ${maxTicks}</span>
           </div>`
           html += '</div>'
         }
@@ -344,9 +336,9 @@ export async function renderChargenProvider(gameKey) {
             for (const name of allAssets) {
               opts += `<option value="${esc(name)}">${esc(name)}</option>`
             }
-            html += `<select data-asset="${section.label}" data-idx="${i}" style="margin-bottom:2px">${opts}</select>`
+            html += `<select data-asset="${section.label}" data-idx="${i}" class="chargen-stacked">${opts}</select>`
           } else {
-            html += `<input type="text" data-asset="${section.label}" data-idx="${i}" placeholder="${esc(catLabel)}" style="margin-bottom:2px">`
+            html += `<input type="text" data-asset="${section.label}" data-idx="${i}" placeholder="${esc(catLabel)}" class="chargen-stacked">`
           }
         }
         group.innerHTML = html
@@ -383,9 +375,9 @@ export async function renderChargenProvider(gameKey) {
                 const val = typeof entry === 'object' ? (entry.result || entry.name || '') : entry
                 opts += `<option value="${esc(val)}">${esc(val)}</option>`
               }
-              html += `<select data-list="${section.label}" data-col="${col}" style="margin-bottom:3px">${opts}</select>`
+              html += `<select data-list="${section.label}" data-col="${col}" class="chargen-stacked">${opts}</select>`
             } else {
-              html += `<input type="text" data-list="${section.label}" data-col="${col}" placeholder="${esc(col)}" style="margin-bottom:3px">`
+              html += `<input type="text" data-list="${section.label}" data-col="${col}" placeholder="${esc(col)}" class="chargen-stacked">`
             }
           }
         } else if (section.gen && rawTableData?.[section.gen]) {
@@ -399,13 +391,13 @@ export async function renderChargenProvider(gameKey) {
                 const val = typeof entry === 'object' ? (entry.name || entry.result || '') : entry
                 opts += `<option value="${esc(val)}">${esc(val)}</option>`
               }
-              html += `<select data-list="${section.label}" data-idx="${i}" style="margin-bottom:3px">${opts}</select>`
+              html += `<select data-list="${section.label}" data-idx="${i}" class="chargen-stacked">${opts}</select>`
             }
           }
         } else {
           const count = Math.min(section.count || 4, 6)
           for (let i = 0; i < count; i++) {
-            html += `<input type="text" data-list="${section.label}" data-idx="${i}" placeholder="${esc(section.label)} ${i + 1}" style="margin-bottom:3px">`
+            html += `<input type="text" data-list="${section.label}" data-idx="${i}" placeholder="${esc(section.label)} ${i + 1}" class="chargen-stacked">`
           }
         }
         group.innerHTML = html
@@ -446,9 +438,9 @@ export async function renderChargenProvider(gameKey) {
             for (const item of itemOptions) {
               opts += `<option value="${esc(item)}">${esc(item)}</option>`
             }
-            return `<select ${dataAttrs} style="margin-bottom:2px">${opts}</select>`
+            return `<select ${dataAttrs} class="chargen-stacked">${opts}</select>`
           }
-          return `<input type="text" ${dataAttrs} placeholder="${esc(placeholder)}" style="margin-bottom:2px">`
+          return `<input type="text" ${dataAttrs} placeholder="${esc(placeholder)}" class="chargen-stacked">`
         }
 
         if (section.model === 'location' && section.sections) {
@@ -476,7 +468,7 @@ export async function renderChargenProvider(gameKey) {
           : [...(section.slots || []), ...(section.bonusSlots || [])].map(s => [`consequence-${s.severity}`, `${s.severity} (${s.shift})`])
         let html = `<label class="control-label">${esc(section.label || '')}</label>`
         for (const [id, label] of rows) {
-          html += `<input type="text" data-field="${esc(id)}" placeholder="${esc(label)}" style="margin-bottom:3px">`
+          html += `<input type="text" data-field="${esc(id)}" placeholder="${esc(label)}" class="chargen-stacked">`
         }
         group.innerHTML = html
         fieldsEl.appendChild(group)
@@ -492,9 +484,9 @@ export async function renderChargenProvider(gameKey) {
           for (let i = 0; i < (rung.slots || 1); i++) {
             const id = `skill-${rung.rating}-${i}`
             if (names.length) {
-              html += `<select data-field="${id}" style="margin-bottom:2px"><option value="">-- ${esc(rung.adjective)} --</option>${names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select>`
+              html += `<select data-field="${id}" class="chargen-stacked"><option value="">-- ${esc(rung.adjective)} --</option>${names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select>`
             } else {
-              html += `<input type="text" data-field="${id}" placeholder="${esc(rung.adjective)} skill" style="margin-bottom:2px">`
+              html += `<input type="text" data-field="${id}" placeholder="${esc(rung.adjective)} skill" class="chargen-stacked">`
             }
           }
         }
@@ -509,8 +501,8 @@ export async function renderChargenProvider(gameKey) {
         for (const g of (section.groups || [{ items: section.items || [] }])) {
           if (g.label && section.style !== 'box') html += `<div class="chargen-sub-label">${esc(g.label)}</div>`
           for (const item of g.items) {
-            html += `<div class="control-row" style="margin-bottom:2px"><span style="flex:1">${esc(item)}</span>
-              <input type="text" inputmode="numeric" data-field="rating-${esc(item)}" placeholder="${section.style === 'box' ? '+0' : '0'}" style="width:44px;text-align:center"></div>`
+            html += `<div class="control-row chargen-rating-row"><span class="chargen-rating-name">${esc(item)}</span>
+              <input type="text" inputmode="numeric" data-field="rating-${esc(item)}" placeholder="${section.style === 'box' ? '+0' : '0'}" class="chargen-num chargen-num--wide"></div>`
           }
         }
         group.innerHTML = html
@@ -522,7 +514,7 @@ export async function renderChargenProvider(gameKey) {
         group.className = 'control-group'
         const lines = Math.min(section.lines || 4, 6)
         let html = `<label class="control-label">${esc(section.label)}</label>`
-        html += `<textarea data-notes="${section.label}" rows="${lines}" placeholder="${esc(section.label)}" style="width:100%;resize:vertical"></textarea>`
+        html += `<textarea data-notes="${section.label}" rows="${lines}" placeholder="${esc(section.label)}"></textarea>`
         group.innerHTML = html
         fieldsEl.appendChild(group)
         break
@@ -538,7 +530,7 @@ export async function renderChargenProvider(gameKey) {
             const skill = skills[i]
             html += `<div class="chargen-skill-row">
               <span class="chargen-skill-name">${esc(skill.name)}</span>
-              <input type="text" inputmode="numeric" data-skill="${i}" placeholder="${skill.base || '0'}" style="width:36px;text-align:center">
+              <input type="text" inputmode="numeric" data-skill="${i}" placeholder="${skill.base || '0'}" class="chargen-num">
             </div>`
           }
           html += '</div>'
@@ -749,9 +741,9 @@ export async function renderChargenProvider(gameKey) {
       modeButtons.forEach(b => b.classList.remove('chargen-btn--active'))
       btn.classList.add('chargen-btn--active')
       chargenState.mode = btn.dataset.mode
-      seedGroup.style.display = chargenState.mode === 'seeded' ? '' : 'none'
-      fieldsEl.style.display = chargenState.mode === 'create' ? '' : 'none'
-      ioGroup.style.display = chargenState.mode === 'create' ? '' : 'none'
+      seedGroup.hidden = chargenState.mode !== 'seeded'
+      fieldsEl.hidden = chargenState.mode !== 'create'
+      ioGroup.hidden = chargenState.mode !== 'create'
       if (chargenState.mode === 'create') {
         initCreateMode()
       } else {
