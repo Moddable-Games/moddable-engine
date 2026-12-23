@@ -3,6 +3,8 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-23
+- Character generation rolls through the same table roller as oracles and hexcrawl maps: a table that names its own dice (a d66, a 2d6 bell curve) is rolled by them, where the sheet had picked any row with equal chance. Its table loading, stat formulas and section values moved out of the page into packages/rpg, and one path reader now serves oracle categories, entity categories and character tables
+- Rolled character sheets fill fields that had come out empty: class, race, alignment and background in Basic Fantasy, D&D 5e and Dungeon World (lists written inline in a manifest), Mausritter's birthsign and Starforged's names (one row from a named table). Fate Core's stunts, written as every skill's stunts, now read too
 - Canasta and Königrufen load again on the play page and in game rooms: a table keeps its seats' own names apart from the names it shows, and a game whose suits rank differently (Königrufen's red and black) sorts a hand by its own order
 
 #### 2026-12-22

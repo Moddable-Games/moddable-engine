@@ -1,3 +1,5 @@
+import { readPath } from './data-path.js'
+
 export function resolveDataUrl(manifest, category, rulesBase = 'https://rules.moddable.games') {
   const dataPath = manifest.dataPath || ''
   const file = category.file
@@ -26,7 +28,7 @@ export async function loadCategoryData(manifest, opts = {}) {
       const dataType = cat.dataType || manifest.dataType || 'entity'
 
       if (dataType === 'oracle' || dataType === 'table') {
-        const raw = cat.arrayKey ? extractByKey(json, cat.arrayKey) : null
+        const raw = cat.arrayKey ? readPath(json, cat.arrayKey) : null
         const tables = raw
           ? (Array.isArray(raw) && raw[0] && raw[0].entries ? raw : [{ entries: raw }])
           : json.tables || [json]
@@ -39,7 +41,7 @@ export async function loadCategoryData(manifest, opts = {}) {
           }),
         }))
       } else {
-        const extracted = cat.arrayKey ? extractByKey(json, cat.arrayKey) : null
+        const extracted = cat.arrayKey ? readPath(json, cat.arrayKey) : null
         // Some files key their records by id ({ face_danger: {...} }) rather than listing them
         const records = extracted && !Array.isArray(extracted) && typeof extracted === 'object'
           ? Object.values(extracted)
@@ -53,17 +55,4 @@ export async function loadCategoryData(manifest, opts = {}) {
 
   await Promise.all(loads)
   return data
-}
-
-function extractByKey(json, arrayKey) {
-  if (!arrayKey) return null
-  const bracketMatch = arrayKey.match(/^(.+?)\[(\d+)\]\.(.+)$/)
-  if (bracketMatch) {
-    const [, pre, idx, post] = bracketMatch
-    const arr = pre.split('.').reduce((o, k) => o && o[k], json)
-    if (!Array.isArray(arr)) return null
-    const obj = arr[parseInt(idx)]
-    return obj ? post.split('.').reduce((o, k) => o && o[k], obj) : null
-  }
-  return arrayKey.split('.').reduce((o, k) => o && o[k], json)
 }

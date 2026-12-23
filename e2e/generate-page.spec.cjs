@@ -143,3 +143,24 @@ test('picking a game on the Generate page shows its tool live beside the list', 
   await expect(page.frameLocator('#tables-demo iframe').locator('#game-select')).toBeHidden()
   await expect(page.locator('#characters-demo iframe')).toHaveAttribute('src', /variant=character-sheet&embed=1&mode=random$/)
 })
+
+// engine#253. The character sheet's rolls and the Create sidebar run on
+// packages/rpg in the browser. A rolled Basic Fantasy sheet names its class
+// (the inline class list once rolled to an empty field), and a Starforged
+// name, one row of a named oracle table, fills its field from the sidebar.
+test('a rolled character sheet fills its fields, and Create rolls a name', async ({ page }) => {
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  await page.goto(`${BASE}/play/?game=basic-fantasy&variant=character-sheet`, { waitUntil: 'networkidle' })
+  await page.locator('.chargen-btn[data-mode="seeded"]').click()
+  await expect(page.locator('#board-svg svg text').filter({ hasText: /^(Cleric|Fighter|Magic-User|Thief)$/ })).toHaveCount(1)
+  await page.locator('.chargen-btn[data-mode="create"]').click()
+  await expect(page.locator('select[data-field="class"] option')).toHaveCount(5)
+
+  await page.goto(`${BASE}/play/?game=starforged&variant=character-sheet`, { waitUntil: 'networkidle' })
+  await page.locator('.chargen-btn[data-mode="create"]').click()
+  const name = page.locator('input[data-field="name"]')
+  await name.locator('xpath=following-sibling::button[contains(@class,"chargen-roll")]').click()
+  await expect(name).not.toHaveValue('')
+  expect(errors).toEqual([])
+})

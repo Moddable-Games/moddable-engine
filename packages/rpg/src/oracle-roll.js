@@ -101,9 +101,22 @@ export function rowText(row, column) {
 // settlement size is "Roll 2d6 and use the lowest value" (`2d6kl1`) on a
 // table headed d6.
 export function rollTable(table, rng, opts = {}) {
+  const hit = pickTableRow(table, rng, opts)
+  if (!hit) return null
+  const { row, roll, rolls } = hit
+  return { ...row, roll, rolls, result: rowText(row, opts.column), ...tableLabel(table) }
+}
+
+// The row a table's own dice land on, as it stands in the table, with the
+// roll that found it: { row, roll, rolls }. Null, with nothing drawn, when the
+// table names no dice this reads or its rows carry no rolls to read off (a
+// list of 36 strings headed "2d6 (group of 6 / item in group)"), so the
+// caller's uniform pick sees the generator untouched.
+export function pickTableRow(table, rng, opts = {}) {
   const spec = String(opts.dice ?? table?.roll ?? '').trim().toLowerCase().replace(/\s+/g, '')
   const rows = table?.entries || []
   if (!spec || !rows.length) return null
+  if (!rows.some(r => r && typeof r === 'object' && rowRange(r.roll))) return null
   let row = null
   let roll = null
   const rolls = []
@@ -142,8 +155,7 @@ export function rollTable(table, rng, opts = {}) {
     rolls.push(roll)
     row = rowFor(rows, 'roll', roll)
   }
-  if (!row) return null
-  return { ...row, roll, rolls, result: rowText(row, opts.column), ...tableLabel(table) }
+  return row ? { row, roll, rolls } : null
 }
 
 // One roll on a category. A category of one table that names its dice is
