@@ -284,20 +284,27 @@ export function createTableauPluginFor(family) {
       deckType: deckSpec?.type || null,
       onTable(view, seatNames) {
         if (!mechanic || !mechanic.table) return []
-        return mechanic.table(view, seatNames ? { ...ctx, names: seatNames } : ctx)
+        // The names to show go in displayNames: ctx.names stays the seats'
+        // own names, which partnerships and other settings refer to.
+        return mechanic.table(view, seatNames ? { ...ctx, displayNames: seatNames } : ctx)
       },
       // A hand laid out in the game's own order, low to high, so a pair sits
       // together and the card that beats the trick is easy to find.
       // A game that follows suit groups the hand by suit first.
+      // A game whose ranks are not one list low to high (Königrufen orders
+      // red and black suits differently) gives each card's rank: handRank.
       sortForDisplay(ids) {
-        const { valueOf, rankOf } = ordering(config)
+        const own = mechanic && mechanic.handRank
+        const { valueOf, rankOf } = own ? {} : ordering(config)
         const suits = [...new Set(deck.map(c => c.suit))]
         const bySuit = !!(mechanic && mechanic.groupsBySuit)
         const worth = (id) => {
           if (id === null) return -Infinity
           const c = card(id) || {}
           if (c.total !== undefined) return c.total * 10 + c.high
-          return bySuit ? suits.indexOf(c.suit) * 100 + rankOf(c) : valueOf(c)
+          const rank = own ? own(id, ctx) : null
+          if (bySuit) return suits.indexOf(c.suit) * 100 + (own ? rank : rankOf(c))
+          return own ? rank : valueOf(c)
         }
         return [...ids].sort((a, b) => worth(a) - worth(b))
       },

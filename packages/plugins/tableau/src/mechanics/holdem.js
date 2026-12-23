@@ -245,7 +245,7 @@ export const holdem = {
   },
 
   table(view, ctx) {
-    const name = (seat) => ctx.names[seat] || `Player ${seat + 1}`
+    const name = (seat) => (ctx.displayNames || ctx.names)[seat] || `Player ${seat + 1}`
     const pot = view.total.reduce((a, b) => a + b, 0)
     const street = ['Preflop', 'Flop', 'Turn', 'River'][view.street]
     const groups = [{ label: `${street} · pot ${pot} · to call ${view.currentBet} · button ${name(view.button)}`, cards: view.community }]

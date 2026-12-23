@@ -193,8 +193,8 @@ export const knocking = {
     const groups = [{ label: `Stock ${view.drawPile.length} · discard`, cards: view.discard.slice(-1), layout: 'pile' }]
     const r = view.shown
     if (r && !r.void) {
-      const who = ctx.names[r.knocker] || `Player ${r.knocker + 1}`
-      groups.push({ label: `${who}: ${r.kind}, deadwood ${describeCards(r.deadwood, ctx) || 'none'} · ${ctx.names[r.winner] || `Player ${r.winner + 1}`} scored ${r.points}`, cards: r.melds.flat() })
+      const who = (ctx.displayNames || ctx.names)[r.knocker] || `Player ${r.knocker + 1}`
+      groups.push({ label: `${who}: ${r.kind}, deadwood ${describeCards(r.deadwood, ctx) || 'none'} · ${(ctx.displayNames || ctx.names)[r.winner] || `Player ${r.winner + 1}`} scored ${r.points}`, cards: r.melds.flat() })
     }
     return groups
   },

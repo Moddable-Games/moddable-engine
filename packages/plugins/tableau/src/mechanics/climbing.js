@@ -327,7 +327,7 @@ export const climbing = {
 
   table(view, ctx) {
     if (!view.trick) return []
-    const by = ctx.names[view.trick.by] || `Player ${view.trick.by + 1}`
+    const by = (ctx.displayNames || ctx.names)[view.trick.by] || `Player ${view.trick.by + 1}`
     return [{ label: `${by} played${view.passes ? ` · ${view.passes} passed since` : ''}`, cards: view.trick.cards }]
   },
 

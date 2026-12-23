@@ -162,7 +162,7 @@ export const tableaus = {
   },
 
   table(view, ctx) {
-    const name = (seat) => ctx.names[seat] || `Player ${seat + 1}`
+    const name = (seat) => (ctx.displayNames || ctx.names)[seat] || `Player ${seat + 1}`
     const groups = [{ label: `${name(view.dealer)} deals${view.own.every(Boolean) ? ` · ${total(view.own, ctx)}` : ''}`, cards: view.own }]
     view.tableaus.forEach((t, i) => {
       const bets = t.bets.map(b => `${name(b.seat)} ${b.amount}`).join(', ')

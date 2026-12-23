@@ -137,7 +137,7 @@ export const laying = {
 
   table(view, ctx) {
     const groups = [{ label: `Stock ${view.drawPile.length} · discard`, cards: view.discard.slice(-1), layout: 'pile' }]
-    view.melds.forEach(m => groups.push({ label: `${ctx.names[m.by] || `Player ${m.by + 1}`}'s ${m.kind}`, cards: sortRun(m.cards, ctx) }))
+    view.melds.forEach(m => groups.push({ label: `${(ctx.displayNames || ctx.names)[m.by] || `Player ${m.by + 1}`}'s ${m.kind}`, cards: sortRun(m.cards, ctx) }))
     return groups
   },
 

@@ -88,7 +88,7 @@ export const war = {
   // The last battle, each player's face-up cards in the order they turned.
   table(view, ctx) {
     if (!view.battle) return []
-    return view.battle.shown.map((cards, p) => ({ label: ctx.names[p] || `Player ${p + 1}`, cards }))
+    return view.battle.shown.map((cards, p) => ({ label: (ctx.displayNames || ctx.names)[p] || `Player ${p + 1}`, cards }))
   },
 
   // What the turn showed, once it has been made: "K♠ 4♥", with each war's

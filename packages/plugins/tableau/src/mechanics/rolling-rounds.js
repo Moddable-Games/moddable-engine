@@ -154,7 +154,7 @@ export const rollingRounds = {
   },
 
   table(view, ctx) {
-    const name = (seat) => ctx.names[seat] || `Player ${seat + 1}`
+    const name = (seat) => (ctx.displayNames || ctx.names)[seat] || `Player ${seat + 1}`
     return view.tables.map((seats, t) => {
       const teams = teamsAt(seats)
       const last = view.lastRolls[t]

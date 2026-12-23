@@ -378,7 +378,7 @@ export const trumpPoints = {
 
   table(view, ctx) {
     const s = settings(ctx)
-    const name = (seat) => ctx.names[seat] || `Player ${seat + 1}`
+    const name = (seat) => (ctx.displayNames || ctx.names)[seat] || `Player ${seat + 1}`
     const groups = []
     if (view.phase === 'bid') {
       groups.push({ label: view.round === 1 ? 'Turned up: take it for trumps, or pass' : `Name trumps (not ${SYMBOL[ctx.card(view.upcard).suit]}), or pass`, cards: [view.upcard] })

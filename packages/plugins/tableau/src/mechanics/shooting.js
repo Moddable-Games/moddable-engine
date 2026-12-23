@@ -121,7 +121,7 @@ export const shooting = {
   },
 
   table(view, ctx) {
-    const name = (seat) => ctx.names[seat] || `Player ${seat + 1}`
+    const name = (seat) => (ctx.displayNames || ctx.names)[seat] || `Player ${seat + 1}`
     const bets = view.line.map((b, i) => (b ? `${name(i)} ${b.type === 'pass' ? 'pass' : "don't pass"} ${b.amount}${view.odds[i] ? ` + odds ${view.odds[i]}` : ''}` : null)).filter(Boolean)
     const groups = [{ label: `${name(view.shooter)} shoots · ${view.point === null ? 'come-out' : `point ${view.point}`}${bets.length ? ` · ${bets.join(', ')}` : ''}`, cards: [] }]
     if (view.lastRoll) groups.push({ label: `${name(view.lastRoll.seat)} rolled ${view.lastRoll.sum}${view.lastDecision && view.point === null ? ` · ${view.lastDecision}` : ''}`, cards: view.lastRoll.dice })

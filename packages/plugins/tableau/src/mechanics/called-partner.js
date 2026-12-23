@@ -280,7 +280,7 @@ export const calledPartner = {
   },
 
   table(view, ctx) {
-    const name = (seat) => ctx.names[seat] || `Player ${seat + 1}`
+    const name = (seat) => (ctx.displayNames || ctx.names)[seat] || `Player ${seat + 1}`
     const groups = []
     if (view.phase === 'bid') {
       const b = view.best

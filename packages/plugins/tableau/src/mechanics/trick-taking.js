@@ -527,7 +527,7 @@ export const trickTaking = {
   },
 
   table(view, ctx) {
-    const name = (seat) => ctx.names[seat] || `Player ${seat + 1}`
+    const name = (seat) => (ctx.displayNames || ctx.names)[seat] || `Player ${seat + 1}`
     const groups = []
     if (view.phase === 'order' && view.round === 1) groups.push({ label: 'Upcard: order it up, or pass', cards: [view.upcard] })
     if (view.phase === 'order' && view.round === 2) groups.push({ label: `Name trump (not ${view.upcard ? ctx.card(view.upcard).suit : ''})`, cards: [] })

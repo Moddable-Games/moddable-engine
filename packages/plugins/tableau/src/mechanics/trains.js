@@ -169,7 +169,7 @@ export const trains = {
   },
 
   table(view, ctx) {
-    const name = (seat) => ctx.names[seat] || `Player ${seat + 1}`
+    const name = (seat) => (ctx.displayNames || ctx.names)[seat] || `Player ${seat + 1}`
     const groups = [{ label: `Engine ${view.value}|${view.value} · boneyard ${view.drawPile.length}`, cards: [view.hub] }]
     const label = (key, base) => {
       const parts = [base]
