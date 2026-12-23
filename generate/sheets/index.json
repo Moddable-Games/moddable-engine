@@ -1,0 +1,206 @@
+{
+  "seed": 1,
+  "sheets": [
+    {
+      "game": "basic-fantasy",
+      "title": "Basic Fantasy RPG",
+      "sheet": "Adventurer",
+      "blank": [
+        "basic-fantasy--blank--p1.svg"
+      ],
+      "rolled": [
+        "basic-fantasy--rolled--p1.svg"
+      ]
+    },
+    {
+      "game": "brp",
+      "title": "Basic Roleplaying",
+      "sheet": "Investigator",
+      "blank": [
+        "brp--blank--p1.svg"
+      ],
+      "rolled": [
+        "brp--rolled--p1.svg"
+      ]
+    },
+    {
+      "game": "cairn",
+      "title": "Cairn",
+      "sheet": "Adventurer",
+      "blank": [
+        "cairn--blank--p1.svg"
+      ],
+      "rolled": [
+        "cairn--rolled--p1.svg"
+      ]
+    },
+    {
+      "game": "d100-fantasy",
+      "title": "D100 Fantasy SRD",
+      "sheet": "Adventurer",
+      "blank": [
+        "d100-fantasy--blank--p1.svg"
+      ],
+      "rolled": [
+        "d100-fantasy--rolled--p1.svg"
+      ]
+    },
+    {
+      "game": "dnd-5e",
+      "title": "D&D 5e SRD",
+      "sheet": "Player Character",
+      "blank": [
+        "dnd-5e--blank--p1.svg",
+        "dnd-5e--blank--p2.svg"
+      ],
+      "rolled": [
+        "dnd-5e--rolled--p1.svg",
+        "dnd-5e--rolled--p2.svg"
+      ]
+    },
+    {
+      "game": "dungeon-world",
+      "title": "Dungeon World",
+      "sheet": "Adventurer",
+      "blank": [
+        "dungeon-world--blank--p1.svg"
+      ],
+      "rolled": [
+        "dungeon-world--rolled--p1.svg"
+      ]
+    },
+    {
+      "game": "fate-accelerated",
+      "title": "Fate Accelerated",
+      "sheet": "Fate Accelerated Character",
+      "blank": [
+        "fate-accelerated--blank--p1.svg"
+      ],
+      "rolled": [
+        "fate-accelerated--rolled--p1.svg"
+      ]
+    },
+    {
+      "game": "fate-condensed",
+      "title": "Fate Condensed",
+      "sheet": "Fate Condensed Character",
+      "blank": [
+        "fate-condensed--blank--p1.svg"
+      ],
+      "rolled": [
+        "fate-condensed--rolled--p1.svg"
+      ]
+    },
+    {
+      "game": "fate-core",
+      "title": "Fate Core",
+      "sheet": "Fate Core Character",
+      "blank": [
+        "fate-core--blank--p1.svg",
+        "fate-core--blank--p2.svg"
+      ],
+      "rolled": [
+        "fate-core--rolled--p1.svg",
+        "fate-core--rolled--p2.svg"
+      ]
+    },
+    {
+      "game": "forged-in-the-dark",
+      "title": "Forged in the Dark",
+      "sheet": "Scoundrel",
+      "blank": [
+        "forged-in-the-dark--blank--p1.svg",
+        "forged-in-the-dark--blank--p2.svg"
+      ],
+      "rolled": [
+        "forged-in-the-dark--rolled--p1.svg",
+        "forged-in-the-dark--rolled--p2.svg"
+      ]
+    },
+    {
+      "game": "ironsworn",
+      "title": "Ironsworn",
+      "sheet": "Ironsworn",
+      "blank": [
+        "ironsworn--blank--p1.svg",
+        "ironsworn--blank--p2.svg"
+      ],
+      "rolled": [
+        "ironsworn--rolled--p1.svg",
+        "ironsworn--rolled--p2.svg"
+      ]
+    },
+    {
+      "game": "knave",
+      "title": "Knave",
+      "sheet": "Adventurer",
+      "blank": [
+        "knave--blank--p1.svg"
+      ],
+      "rolled": [
+        "knave--rolled--p1.svg"
+      ]
+    },
+    {
+      "game": "mausritter",
+      "title": "Mausritter",
+      "sheet": "Mouse",
+      "blank": [
+        "mausritter--blank--p1.svg"
+      ],
+      "rolled": [
+        "mausritter--rolled--p1.svg"
+      ]
+    },
+    {
+      "game": "maze-rats",
+      "title": "Maze Rats",
+      "sheet": "Adventurer",
+      "blank": [
+        "maze-rats--blank--p1.svg"
+      ],
+      "rolled": [
+        "maze-rats--rolled--p1.svg"
+      ]
+    },
+    {
+      "game": "pathfinder-1e",
+      "title": "Pathfinder 1e (PFSRD)",
+      "sheet": "Player Character",
+      "blank": [
+        "pathfinder-1e--blank--p1.svg",
+        "pathfinder-1e--blank--p2.svg"
+      ],
+      "rolled": [
+        "pathfinder-1e--rolled--p1.svg",
+        "pathfinder-1e--rolled--p2.svg"
+      ]
+    },
+    {
+      "game": "srd-35",
+      "title": "3.5 SRD",
+      "sheet": "Character",
+      "blank": [
+        "srd-35--blank--p1.svg",
+        "srd-35--blank--p2.svg"
+      ],
+      "rolled": [
+        "srd-35--rolled--p1.svg",
+        "srd-35--rolled--p2.svg"
+      ]
+    },
+    {
+      "game": "starforged",
+      "title": "Starforged",
+      "sheet": "Spacer",
+      "blank": [
+        "starforged--blank--p1.svg",
+        "starforged--blank--p2.svg"
+      ],
+      "rolled": [
+        "starforged--rolled--p1.svg",
+        "starforged--rolled--p2.svg"
+      ]
+    }
+  ]
+}

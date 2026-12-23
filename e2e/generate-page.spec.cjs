@@ -164,3 +164,40 @@ test('a rolled character sheet fills its fields, and Create rolls a name', async
   await expect(name).not.toHaveValue('')
   expect(errors).toEqual([])
 })
+
+// engine#254. The printable sheets are the gallery generate/sheets/ holds:
+// a card per game with its blank page drawn, and each page saves as SVG and
+// as PNG. The play page saves the sheet on show the same two ways.
+test('the sheet gallery draws every game and saves sheets as SVG and PNG', async ({ page }) => {
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  await page.goto(`${BASE}/generate/`, { waitUntil: 'networkidle' })
+  const index = await page.evaluate(() => fetch('sheets/index.json').then(r => r.json()))
+  const cards = page.locator('#sheets-grid .generate-card')
+  await expect(cards).toHaveCount(index.sheets.length)
+  // Previews load lazily, so each is decoded here rather than waited on.
+  const drawn = await page.locator('#sheets-grid .sheet-preview img').evaluateAll(imgs => Promise.all(imgs.map(i => {
+    const probe = new Image()
+    probe.src = i.src
+    return probe.decode().then(() => probe.naturalWidth > 0, () => false)
+  })))
+  expect(drawn.filter(Boolean)).toHaveLength(index.sheets.length)
+
+  const first = cards.first()
+  const svgDownload = page.waitForEvent('download')
+  await first.locator('a.sheet-download').first().click()
+  expect((await svgDownload).suggestedFilename()).toBe(index.sheets[0].blank[0])
+  const pngDownload = page.waitForEvent('download')
+  await first.locator('button.sheet-download').first().click()
+  expect((await pngDownload).suggestedFilename()).toBe(index.sheets[0].blank[0].replace(/\.svg$/, '.png'))
+
+  await page.goto(`${BASE}/play/?game=mausritter&variant=character-sheet`, { waitUntil: 'networkidle' })
+  const sheetSvg = page.waitForEvent('download')
+  await page.locator('.chargen-save-svg').click()
+  const saved = await sheetSvg
+  expect(saved.suggestedFilename()).toMatch(/^mausritter-character(-p1)?\.svg$/)
+  const sheetPng = page.waitForEvent('download')
+  await page.locator('.chargen-save-png').click()
+  expect((await sheetPng).suggestedFilename()).toMatch(/^mausritter-character(-p1)?\.png$/)
+  expect(errors).toEqual([])
+})

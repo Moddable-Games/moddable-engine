@@ -50,6 +50,7 @@
     "boards:diff": "node scripts/snapshot-boards.mjs --diff",
     "boards:index": "node scripts/build-board-index.mjs",
     "boards:compare": "node scripts/compare-engine.mjs",
+    "sheets:gallery": "MODDABLE_RULES_DIR=../moddable-rules/games node scripts/snapshot-sheets.mjs",
     "check:duplication": "node scripts/check-duplication.mjs",
     "check:purity": "node scripts/check-purity.mjs",
     "check:all": "npm run check:duplication && npm run check:purity && npm run check:discovery && npm run check:puzzles",

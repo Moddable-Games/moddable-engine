@@ -5,7 +5,7 @@ import { loadChargenTables, rollChargenTables, chargenTableOptions, rerollTableV
 import { loadRpgManifest } from './rpg-manifest-loader.js'
 
 import { RULES_BASE } from './play-shared.js'
-import { downloadText } from './download.js'
+import { downloadText, downloadPng } from './download.js'
 
 // Table loading, rolls, stat formulas and section values live in packages/rpg
 // (chargen.js, sheet/); this file runs the page's sidebar around the sheet.
@@ -57,6 +57,13 @@ export async function renderChargenProvider(gameKey) {
         <button class="btn btn-outline chargen-reseed" title="New seed">&#x21bb;</button>
       </div>
     </div>
+    <div class="control-group chargen-save">
+      <label class="control-label">Sheet</label>
+      <div class="control-row">
+        <button class="btn btn-outline chargen-save-svg">Download SVG</button>
+        <button class="btn btn-outline chargen-save-png">Download PNG</button>
+      </div>
+    </div>
     <div class="chargen-fields" style="display:none"></div>
     <div class="control-group chargen-io" style="display:none">
       <label class="control-label">Character Data</label>
@@ -100,6 +107,8 @@ export async function renderChargenProvider(gameKey) {
   const ioGroup = sidebar.querySelector('.chargen-io')
   const exportBtn = sidebar.querySelector('.chargen-export')
   const importBtn = sidebar.querySelector('.chargen-import')
+  const saveSvgBtn = sidebar.querySelector('.chargen-save-svg')
+  const savePngBtn = sidebar.querySelector('.chargen-save-png')
 
   let userValues = null
   let resolvedTables = null
@@ -760,6 +769,20 @@ export async function renderChargenProvider(gameKey) {
     chargenState.seed = Math.floor(Math.random() * 999999999)
     seedInput.value = chargenState.seed
     if (chargenState.mode === 'seeded') generate()
+  })
+
+  // The page on show, as SVG or as a PNG at A4 150 dpi
+  const sheetFileName = (ext) => {
+    const page = chargenState.pages.length > 1 ? `-p${chargenState.page + 1}` : ''
+    return `${gameKey}-character${page}.${ext}`
+  }
+  saveSvgBtn.addEventListener('click', () => {
+    const svg = chargenState.pages[chargenState.page]
+    if (svg) downloadText(svg, 'image/svg+xml', sheetFileName('svg'))
+  })
+  savePngBtn.addEventListener('click', () => {
+    const svg = chargenState.pages[chargenState.page]
+    if (svg) downloadPng({ svg, width: 1240, height: 1754, scale: 1 }, sheetFileName('png'))
   })
 
   exportBtn.addEventListener('click', () => {

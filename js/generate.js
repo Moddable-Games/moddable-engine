@@ -2,11 +2,13 @@
 // Nothing here is a list of its own. The hex maps are the generator
 // registry's (packages/hex-generators), each drawn small from a fixed seed;
 // the RPG tools are the rules manifest's character-sheet and reference
-// entries. A generator registered or an RPG published shows up here with no
-// change to this page. Each one opens where it always has, on the play page,
+// entries, and the printable sheets are the gallery scripts/snapshot-sheets.mjs
+// draws into generate/sheets/. A generator registered or an RPG published shows
+// up here with no change to this page. Each one opens where it always has, on the play page,
 // so embeds and the rules site's links keep working.
 import { getAllGames, HexSvg } from '../packages/hex-generators/index.js'
 import { RULES_BASE, loadVariantManifest } from './play-shared.js'
+import { downloadPng } from './download.js'
 
 const PREVIEW_SEED = 'generate'
 
@@ -96,5 +98,61 @@ async function renderRpgTools() {
     (n) => `${n} roleplaying games. Search each game's reference and roll on its oracle and random tables. Pick a game to try it here.`)
 }
 
+// A4 at 150 dpi, for a sheet saved as PNG
+const SHEET_PNG = { width: 1240, height: 1754, scale: 1 }
+
+// One kind of sheet (blank or rolled) as a row of downloads, a pair per page.
+function sheetDownloads(label, files) {
+  const many = files.length > 1
+  const links = files.map((file, i) => {
+    const page = many ? ` p${i + 1}` : ''
+    return `<a class="sheet-download" href="sheets/${escapeHtml(file)}" download>SVG${page}</a>` +
+      `<button type="button" class="sheet-download" data-png="${escapeHtml(file)}">PNG${page}</button>`
+  }).join('')
+  return `<div class="sheet-download-row"><span class="sheet-download-label">${label}</span><span class="sheet-download-links">${links}</span></div>`
+}
+
+function sheetCard(entry) {
+  const card = document.createElement('article')
+  card.className = 'generate-card'
+  const open = `../play/?game=${encodeURIComponent(entry.game)}&variant=character-sheet`
+  const pages = entry.blank.length
+  card.innerHTML = `
+    <a class="generate-preview sheet-preview" href="${open}">
+      <img src="sheets/${escapeHtml(entry.blank[0])}" alt="${escapeHtml(entry.title)} blank character sheet" loading="lazy">
+    </a>
+    <div class="generate-card-text">
+      <h3 class="generate-card-title"><a class="sheet-title-link" href="${open}">${escapeHtml(entry.title)}</a></h3>
+      <p class="generate-card-desc">${escapeHtml(entry.sheet)} · ${pages} page${pages === 1 ? '' : 's'}</p>
+      <div class="sheet-downloads">
+        ${sheetDownloads('Blank', entry.blank)}
+        ${sheetDownloads('Rolled', entry.rolled)}
+      </div>
+    </div>`
+  return card
+}
+
+async function renderSheets() {
+  const lede = document.getElementById('sheets-lede')
+  const grid = document.getElementById('sheets-grid')
+  let index
+  try {
+    const resp = await fetch('sheets/index.json')
+    index = await resp.json()
+  } catch {
+    lede.textContent = 'The sheet gallery could not be loaded.'
+    return
+  }
+  for (const entry of index.sheets) grid.appendChild(sheetCard(entry))
+  lede.textContent = `${index.sheets.length} roleplaying games. Each sheet blank for printing, and rolled once by the game's own procedure as an example. Open one to roll your own.`
+  grid.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-png]')
+    if (!button) return
+    const file = button.dataset.png
+    downloadPng({ src: `sheets/${file}`, ...SHEET_PNG }, file.replace(/\.svg$/, '.png'))
+  })
+}
+
 renderMaps()
 renderRpgTools()
+renderSheets()

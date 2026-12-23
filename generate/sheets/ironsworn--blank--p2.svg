@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" width="210mm" height="297mm">
+<rect width="210" height="297" fill="#f5f0e8" pointer-events="none"/>
+<rect x="6" y="6" width="198" height="285" fill="none" stroke="#ccc" stroke-width="0.3" pointer-events="none"/>
+<g transform="translate(12, 12)" pointer-events="none"><text x="0" y="5" font-family="Rajdhani, system-ui, sans-serif" font-size="4" fill="#3498db" text-anchor="start" font-weight="bold" pointer-events="none">Equipment &amp; Notes</text><line x1="1" y1="11.5" x2="184" y2="11.5" stroke="#ccc" stroke-width="0.2" pointer-events="none"/><line x1="1" y1="16" x2="184" y2="16" stroke="#ccc" stroke-width="0.2" pointer-events="none"/><line x1="1" y1="20.5" x2="184" y2="20.5" stroke="#ccc" stroke-width="0.2" pointer-events="none"/><line x1="1" y1="25" x2="184" y2="25" stroke="#ccc" stroke-width="0.2" pointer-events="none"/><line x1="1" y1="29.5" x2="184" y2="29.5" stroke="#ccc" stroke-width="0.2" pointer-events="none"/><line x1="1" y1="34" x2="184" y2="34" stroke="#ccc" stroke-width="0.2" pointer-events="none"/></g>
+<text x="198" y="293" font-family="Rajdhani, system-ui, sans-serif" font-size="2" fill="#999" text-anchor="end" pointer-events="none">Page 2</text>
+</svg>
