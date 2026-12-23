@@ -6,7 +6,7 @@
 <title>Hex Maps — Moddable Engine</title>
 <meta name="description" content="Hex map SDK, embed protocol, and game reference for the Moddable Engine.">
 <meta property="og:title" content="Hex Maps — Moddable Engine">
-<meta property="og:description" content="6 game generators with deterministic seeded output, SVG rendering, and a headless SDK.">
+<meta property="og:description" content="7 game generators with deterministic seeded output, SVG rendering, and a headless SDK.">
 <meta property="og:image" content="https://engine.moddable.games/og/docs.png?v=1.0.63">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -15,7 +15,7 @@
 <meta property="og:site_name" content="Moddable Engine">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Hex Maps — Moddable Engine">
-<meta name="twitter:description" content="6 game generators with deterministic seeded output, SVG rendering, and a headless SDK.">
+<meta name="twitter:description" content="7 game generators with deterministic seeded output, SVG rendering, and a headless SDK.">
 <meta name="twitter:image" content="https://engine.moddable.games/og/docs.png?v=1.0.63">
 <meta name="theme-color" content="#0a0d2a">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -82,6 +82,7 @@
   <div class="docs-toc-title docs-toc-title--spaced">Tools</div>
   <ul class="docs-toc-list">
     <li><a href="hexmaps.html" class="active">Hex Maps</a></li>
+    <li><a href="rpg.html">Roleplaying Games</a></li>
   </ul>
   <div class="docs-toc-title docs-toc-title--spaced">On this page</div>
   <ul class="docs-toc-list">
@@ -96,7 +97,7 @@
 <div class="docs-body">
 
   <h1>Hex Maps</h1>
-  <p class="docs-lede">6 game generators with deterministic seeded output, SVG rendering, and a headless SDK for server-side consumers.</p>
+  <p class="docs-lede">7 game generators with deterministic seeded output, SVG rendering, and a headless SDK for server-side consumers.</p>
 
   <p>Open any of them on the play page, with controls for size, layout, players, tile style and seed: <a href="../play/?game=nukes">Nukes</a>, <a href="../play/?game=twilight">Twilight</a>, <a href="../play/?game=colony">Colony</a>, <a href="../play/?game=talisman">Talisman</a>, <a href="../play/?game=mongo">Planet Mongo</a>, <a href="../play/?game=endless">Endless Skies</a>, <a href="../play/?game=mausritter">Mausritter hexcrawl</a>. The page's address carries every choice, so a link opens the same map. The <a href="../generate/">Generate</a> page lists every generator with a preview.</p>
 
@@ -204,6 +205,7 @@ iframe.contentWindow.postMessage({ type: 'hexmap:editHex', q: 0, r: 1 }, '*')</c
 
   <h3>prepare(game, opts?)</h3>
   <p>Some generators roll on tables fetched from the rules site (Mausritter, marked <code>needsPrepare</code>). Await <code>prepare()</code> once before generating; for any other game it resolves at once. <code>opts</code> may name a <code>rulesBase</code> or pass a <code>fetch</code>. Until the tables have loaded, <code>generate()</code> throws rather than return an unrolled map.</p>
+  <p>Mausritter's map is a hexcrawl its manifest declares (<code>generators.hexcrawl</code>): the procedure, tables, terrain colours and licence credit are all read from the rules site, and any roleplaying game can declare one (see <a href="rpg.html#hexcrawls">Roleplaying Games</a>). Its <code>attribution</code> is the tables file's own credit, so <code>listGames()</code> gives it once <code>prepare()</code> has loaded the tables, and <code>null</code> before.</p>
   <pre><code>await prepare('mausritter')
 const { hexes, hook, annotations } = generate('mausritter', { seed: 'meadow' })</code></pre>
 

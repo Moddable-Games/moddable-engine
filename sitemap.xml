@@ -297,6 +297,10 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://engine.moddable.games/docs/rpg.html</loc>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://engine.moddable.games/docs/sdk.html</loc>
     <priority>0.7</priority>
   </url>

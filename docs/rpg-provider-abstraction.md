@@ -1,5 +1,7 @@
 # RPG Provider Abstraction Spec
 
+> **Superseded.** This was the plan for moving game knowledge out of `js/rpg-provider.js`. That work is done and went further: rules data, table rolling, character generation, sheets, hexcrawls and campaign sessions now live in `packages/rpg` (and `packages/plugins/campaign`), all driven by each game's `rpg-manifest.json`. See [docs/rpg.html](rpg.html) for how they work today, and the rules repo's `docs/rpg-manifest-schema.md` for the manifest. The text below is kept as the record of the original design.
+
 ## Problem
 
 `js/rpg-provider.js` contains hardcoded game knowledge. Adding a new RPG

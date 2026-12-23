@@ -271,6 +271,11 @@ outputs.push({ path: '.well-known/mcp.json', content: JSON.stringify(mcpJson, nu
 // The map generators are the registry's, so a new one is counted without an edit here.
 const mapGenerators = [...getRegisteredGames()].sort()
 
+// The roleplaying games with a character generator, from the sheet gallery's
+// index (written by snapshot-sheets.mjs, checked by the sheet gallery test).
+const rpgSheets = JSON.parse(fs.readFileSync(resolve('generate/sheets/index.json'), 'utf8')).sheets
+
+
 // 4. llms.txt
 const llmsTxt = `# Moddable Engine
 
@@ -301,7 +306,7 @@ Interactive tools (puzzle generation, board rendering, piece lookup) are availab
 - **Piece sets** — ${stats.pieces} SVG piece collections across chess, shogi, xiangqi, Go, draughts, backgammon, and more
 - **Board layouts** — ${stats.boards} rendered SVG diagrams spanning ${stats.boardFamilies} game families and all supported topologies
 - **Tile sets** — ${stats.tiles} hex tile galleries for strategy map games
-- **Generators** — ${mapGenerators.length} seeded hex map generators (${mapGenerators.join(', ')}) and RPG character and oracle tools, at https://engine.moddable.games/generate/
+- **Generators** — ${mapGenerators.length} seeded hex map generators (${mapGenerators.join(', ')}) and RPG character and oracle tools, with a printable character sheet for each of ${rpgSheets.length} roleplaying games, at https://engine.moddable.games/generate/
 - **Puzzles** — ${stats.puzzles.toLocaleString()} puzzles (${stats.puzzleStandard.toLocaleString()} standard chess + ${stats.puzzleVariant} across ${stats.puzzleFamilies} families) with positions, solutions, per-record licences and AI-measured difficulty
 
 ## Architecture
@@ -448,7 +453,22 @@ const readmeStatus = [
 const shapeList = Object.keys(MECHANICS).map(n => `<code>${n}</code>`).join(', ').replace(/, ([^,]+)$/, ' and $1')
 
 // The shared rules a variant may switch on, and the games that play each.
-const sharedRulesHtml = sharedRulesTable(sharedRules(playManifest))
+const sharedRuleList = sharedRules(playManifest)
+const sharedRulesHtml = sharedRulesTable(sharedRuleList)
+
+// The docs overview's coverage table, from the same counts as the README.
+const escHtml = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const docsCoverage = [
+  ['Playable games', `${stats.playableVariants} variants in ${stats.playableFamilies} families, with AI, embed protocol and SDK`],
+  ['Plugins', `${pluginNames.length}: ${pluginNames.join(', ')}`],
+  ['Topologies', `${TOPOLOGY_TYPES.length}: ${[...TOPOLOGY_TYPES].sort().join(', ')}`],
+  ['Shared rules', `${sharedRuleList.length}: ${sharedRuleList.map(r => r.id).join(', ')}`],
+  ['Board diagrams', `${stats.boards} variants across ${stats.boardFamilies} families`],
+  ['Pieces, tiles and puzzles', `${stats.pieces} piece and card sets, ${stats.tiles} tile sets, ${stats.puzzles.toLocaleString()} puzzles`],
+  ['Hex map generators', `${mapGenerators.length}: ${mapGenerators.join(', ')}`],
+  ['Roleplaying games', `${rpgSheets.length} with character generators and printable sheets (${rpgSheets.map(g => g.title).join(', ')}); reference and oracle tables; campaigns as sessions`],
+  ['Tests', `${stats.testsPassing.toLocaleString()} passing across the fast and slow tiers, plus Playwright end-to-end specs`],
+].map(([what, detail]) => `      <tr><td>${what}</td><td>${escHtml(detail)}</td></tr>`).join('\n')
 
 const htmlPatches = [
   {
@@ -545,6 +565,7 @@ const htmlPatches = [
       [/(<tr><td><code>style<\/code><\/td><td>)(?:<code>[a-z]+<\/code>(?: \| )?)+(<\/td>)/g,
         `$1${allHexStyles.map(st => `<code>${st}</code>`).join(' | ')}$2`],
       [/\d+ tile sets: [a-z0-9-]+(?:, [a-z0-9-]+)*\./g, `${stats.tiles} tile sets: ${tileSetIds.join(', ')}.`],
+      [/\d+ game generators/g, `${mapGenerators.length} game generators`],
     ],
   },
   {
@@ -564,6 +585,8 @@ const htmlPatches = [
       [/<strong>\d+ game variants<\/strong>/g, `<strong>${stats.boards} game variants</strong>`],
       [/<strong>\d+ families<\/strong>/g, `<strong>${stats.boardFamilies} families</strong>`],
       [/<strong>\d+ topology types<\/strong>/g, `<strong>${stats.uniqueTopologies} topology types</strong>`],
+      [/<strong>\d+ roleplaying games<\/strong>/g, `<strong>${rpgSheets.length} roleplaying games</strong>`],
+      [/(<!-- docs-coverage:start -->)[\s\S]*?(<!-- docs-coverage:end -->)/, `$1\n${docsCoverage}\n      $2`],
     ],
   },
   // Every topology page's variant count, from the board index, and a footer

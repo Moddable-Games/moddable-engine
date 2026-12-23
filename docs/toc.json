@@ -142,6 +142,11 @@
           "hexmaps.html",
           "Hex Maps",
           "Hex map generators and tile styles"
+        ],
+        [
+          "rpg.html",
+          "Roleplaying Games",
+          "Tables, characters, sheets, hexcrawls and campaign sessions"
         ]
       ]
     }

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roleplaying Games — Moddable Engine</title>
+<meta name="description" content="Rules data, character generation, character sheets, hexcrawls and campaign sessions for every roleplaying game in the rules library.">
+<meta property="og:title" content="Roleplaying Games — Moddable Engine">
+<meta property="og:description" content="Rules data, character generation, character sheets, hexcrawls and campaign sessions for every roleplaying game in the rules library.">
+<meta property="og:image" content="https://engine.moddable.games/og/docs.png?v=1.0.63">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://engine.moddable.games/docs/rpg.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Moddable Engine">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Roleplaying Games — Moddable Engine">
+<meta name="twitter:description" content="Rules data, character generation, character sheets, hexcrawls and campaign sessions for every roleplaying game in the rules library.">
+<meta name="twitter:image" content="https://engine.moddable.games/og/docs.png?v=1.0.63">
+<meta name="theme-color" content="#0a0d2a">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../css/home.css?v=1.0.63">
+<link rel="stylesheet" href="../css/docs.css?v=1.0.63">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a href="../" class="header-brand">
+      <span class="brand-icon">&#x2B22;</span>
+      <span class="brand-text">moddable<span class="brand-accent">.engine</span></span>
+    </a>
+    <nav class="header-nav">
+      <a href="../play/" class="nav-link">Play</a>
+      <a href="../create/" class="nav-link">Create</a>
+      <a href="../generate/" class="nav-link">Generate</a>
+      <a href="../boards/" class="nav-link">Boards</a>
+      <a href="../pieces/" class="nav-link">Pieces</a>
+      <a href="../tiles/" class="nav-link">Tiles</a>
+      <a href="./" class="nav-link nav-link--active">Docs</a>
+      <a href="../api/" class="nav-link">API</a>
+      <a href="https://github.com/Moddable-Games/moddable-engine" class="nav-link nav-link--gh" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+    <button class="nav-toggle" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+  </div>
+</header>
+<div class="docs-layout">
+<button class="docs-toc-toggle">Navigation</button>
+<nav class="docs-toc">
+  <div class="docs-toc-title">Guides</div>
+  <ul class="docs-toc-list">
+    <li><a href="./">Overview</a></li>
+    <li><a href="authoring.html">Authoring a Variant</a></li>
+    <li><a href="frontmatter.html">Frontmatter</a></li>
+    <li><a href="topologies.html">Topologies</a></li>
+    <li><a href="surfaces.html">Surfaces</a></li>
+    <li><a href="pieces.html">Piece Sets</a></li>
+    <li><a href="sdk.html">SDK</a></li>
+    <li><a href="plugins.html">Plugins</a></li>
+    <li><a href="hosted-families.html">Families on Shared Plugins</a></li>
+    <li><a href="render-pipeline.html">Render Pipeline</a></li>
+  </ul>
+  <div class="docs-toc-title docs-toc-title--spaced">Families</div>
+  <ul class="docs-toc-list">
+    <li><a href="chess.html">Chess</a></li>
+    <li><a href="go.html">Go</a></li>
+    <li><a href="draughts.html">Draughts</a></li>
+    <li><a href="hex.html">Hex</a></li>
+    <li><a href="mancala.html">Mancala</a></li>
+    <li><a href="morris.html">Morris</a></li>
+    <li><a href="xiangqi.html">Xiangqi</a></li>
+    <li><a href="shogi.html">Shogi</a></li>
+    <li><a href="reversi.html">Reversi</a></li>
+    <li><a href="landlords-game.html">Landlord's Game</a></li>
+    <li><a href="backgammon.html">Backgammon</a></li>
+  </ul>
+  <div class="docs-toc-title docs-toc-title--spaced">Shared Plugins</div>
+  <ul class="docs-toc-list">
+    <li><a href="race.html">Race Games</a></li>
+    <li><a href="hop.html">Hopping Games</a></li>
+    <li><a href="tableau.html">Cards, Tiles and Dice</a></li>
+  </ul>
+  <div class="docs-toc-title docs-toc-title--spaced">Tools</div>
+  <ul class="docs-toc-list">
+    <li><a href="hexmaps.html">Hex Maps</a></li>
+    <li><a href="rpg.html" class="active">Roleplaying Games</a></li>
+  </ul>
+  <div class="docs-toc-title docs-toc-title--spaced">On this page</div>
+  <ul class="docs-toc-list">
+    <li><a href="#manifest">The manifest</a></li>
+    <li><a href="#tables">Table references</a></li>
+    <li><a href="#rolling">Rolling on a table</a></li>
+    <li><a href="#characters">Characters</a></li>
+    <li><a href="#sheets">Character sheets</a></li>
+    <li><a href="#hexcrawls">Hexcrawl maps</a></li>
+    <li><a href="#campaigns">Campaigns across devices</a></li>
+  </ul>
+</nav>
+<div class="docs-body">
+
+  <h1>Roleplaying Games</h1>
+  <p class="docs-lede">Every roleplaying game in the <a href="https://rules.moddable.games" target="_blank" rel="noopener">rules library</a> is described by one manifest. The engine reads it to browse the game's reference, roll on its tables, generate and draw characters, make hexcrawl maps, and play a campaign across devices. Nothing about any one game is written in the engine.</p>
+
+  <h2 id="manifest">The manifest</h2>
+  <p>Each game has <code>games/&lt;game&gt;/rpg-manifest.json</code> in the rules repo. Its <code>categories</code> list the game's data files (monsters, spells, oracle tables) and where in each file the rows are (<code>arrayKey</code>). Its <code>chargen</code> block lists the tables a character is rolled on and the sections of the sheet. Its <code>generators</code> block holds the procedures that make things from those tables, such as a hexcrawl map. The full schema is in the rules repo's <a href="https://github.com/Moddable-Games/moddable-rules/blob/main/docs/rpg-manifest-schema.md" target="_blank" rel="noopener">rpg-manifest-schema.md</a>.</p>
+  <p>Every tool reads rules data through one store, which fetches each file once per page. The reference browser, character generation, the sheet and the map all share it.</p>
+  <pre><code>import { rulesDataStore, readManifest, loadCategoryData } from '@moddable/engine/rpg'
+
+const store = rulesDataStore({ rulesBase: 'https://rules.moddable.games' })
+const manifest = await readManifest(store, 'mausritter')
+const data = await loadCategoryData(manifest, { store })   // { [category id]: rows or tables }</code></pre>
+
+  <h2 id="tables">Table references</h2>
+  <p>A character generator's tables, and a generator's tables, say which file they read in one of three ways. Name a category where one exists, so the same file is read once whichever tool asks for it.</p>
+  <table class="docs-table">
+    <thead><tr><th>Reference</th><th>Reads</th></tr></thead>
+    <tbody>
+      <tr><td><code>{ "category": "backgrounds" }</code></td><td>The category's file, at its <code>arrayKey</code></td></tr>
+      <tr><td><code>{ "shared": "names" }</code></td><td>A table any game may use, listed in <code>games/_shared/tables.json</code></td></tr>
+      <tr><td><code>{ "source": "data/features.json" }</code></td><td>A file relative to the game, for data no category lists</td></tr>
+    </tbody>
+  </table>
+  <p>Any of the three may give its own <code>arrayKey</code> to read another part of the same file. A path reads names, <code>[n]</code> for one item and <code>[*]</code> for every item: <code>skills[*].stunts</code> is every skill's stunts as one list. A table written in the manifest itself uses <code>inline</code>.</p>
+  <pre><code>import { resolveTableRef } from '@moddable/engine/rpg'
+
+await resolveTableRef(store, 'fate-core', manifest, { category: 'skills', arrayKey: 'skills[*].stunts' })
+// { path: 'games/fate-core/data/skills.json', arrayKey: 'skills[*].stunts' }</code></pre>
+
+  <h2 id="rolling">Rolling on a table</h2>
+  <p><code>rollTable</code> rolls the dice a table names (a d66, 2d6, a d20 with a modifier) and finds the row whose range holds the result, so a bell curve stays a bell curve. It returns <code>null</code>, with nothing drawn from the generator, when a table names no dice or its rows carry no ranges; the caller then picks a row with equal chance, as character generation does.</p>
+  <pre><code>import { rollTable } from '@moddable/engine/rpg'
+import { createRng } from '@moddable/engine/core'
+
+const row = rollTable(table, createRng(42))
+const size = rollTable(sizes, rng, { dice: '2d6kl1' })      // 2d6, keep the lowest
+const governance = rollTable(ranks, rng, { modifier: 2 })  // d6 + 2</code></pre>
+  <h2 id="characters">Characters</h2>
+  <p>A manifest's <code>chargen</code> block names the tables a character is rolled on and how each is picked (<code>random</code>, <code>rollPerTable</code>, <code>rollMultiple</code>, <code>assign</code>, <code>all</code>), then the sheet's sections and where each field's value comes from: a table, a dice expression or a formula over the stats. A rolled character is plain data, with each section's values in order. It can be stored, sent and reloaded, and its sheet drawn from it later.</p>
+  <pre><code>import { loadChargenTables, rollCharacter, renderSheet } from '@moddable/engine/rpg'
+
+const chargen = manifest.chargen
+const loaded = await loadChargenTables('mausritter', chargen.tables, { manifest, store })
+const character = rollCharacter(chargen, loaded, createRng(7))   // { sections: [...] }
+const pages = renderSheet(chargen, { character })                // one SVG string per A4 page</code></pre>
+  <p><code>characterSheet(game, manifest, { mode, seed })</code> does all of this in one call. <code>mode</code> is <code>'blank'</code> for an empty sheet to print, <code>'seeded'</code> for one rolled from the seed, or <code>'interactive'</code> for one filled from what a player typed (<code>userValues</code>). The same seed rolls the same character.</p>
+
+  <h2 id="sheets">Character sheets</h2>
+  <p>A sheet is A4 pages of sections, drawn in the order the chargen block lists them, with a section moving to a new page when it would not fit. Each section type is drawn by a function registered under its name, and sections produce the same element records boards are drawn with, so a sheet and a board share one SVG writer. The types that ship are header, stats, track, inventory, list, progress, skills, notes, assets, choices and extras, plus aspects, pyramid, stress, consequences, ratings and harm for Fate and Forged in the Dark games. A section of an unregistered type is left out.</p>
+  <p>A game with a section of its own registers it, without editing the ones that ship:</p>
+  <pre><code>import { registerSection } from '@moddable/engine/rpg'
+
+// (section, values, y, ctx) =&gt; { elements, height }; ctx carries the theme and palette
+registerSection('clocks', (section, values, y, ctx) =&gt; ({
+  elements: [{ tag: 'text', attrs: { x: 0, y: y + 4, 'font-size': 3, fill: ctx.palette.text }, text: section.title }],
+  height: 8,
+}))</code></pre>
+  <p>The <a href="../generate/#sheets">Generate page</a> shows every game's sheet, blank for printing and rolled once as an example, each page saved as SVG or PNG. The gallery's files are also the sheets' snapshots, so a change that alters any sheet fails the tests until the gallery is redrawn (<code>npm run sheets:gallery</code>). <code>node scripts/snapshot-sheets.mjs --rules</code> writes the blank sheets the rulebooks print, from the same drawing.</p>
+
+  <h2 id="hexcrawls">Hexcrawl maps</h2>
+  <p>A manifest's <code>generators.hexcrawl</code> declares a hexcrawl map: the category holding its tables, the procedure (the size of the map, what the centre holds, which table gives each hex's terrain, landmark and detail, and how a settlement is rolled), and each terrain's name and colour. The credit the tables' licence asks for is the tables file's own <code>attribution</code>, printed on every map. <code>registerHexcrawl</code> turns a game that declares one into a map generator, with its procedure and tables read when the first map is made. Mausritter is registered this way.</p>
+  <pre><code>import { registerHexcrawl } from '@moddable/engine/hex-generators'
+
+registerHexcrawl('mausritter', { label: 'Mausritter hexcrawl', size: 5, sizeLabel: '5×5 one-mile hexes' })</code></pre>
+  <p>From there it is one of the <a href="hexmaps.html">hex map generators</a>: <code>prepare()</code> it once, then <code>generate()</code> any seed. <code>loadHexcrawl(store, game)</code> gives the recipe, tables and credit on their own, for a caller that runs the procedure itself (<code>runHexcrawl(recipe, tables, seed)</code>).</p>
+
+  <h2 id="campaigns">Campaigns across devices</h2>
+  <p>A campaign is a game <a href="sdk.html#sessions">session</a> like any other. The table shares one hexcrawl map, and each hex is hidden from every seat until the party reaches it. Each seat holds a character that only it can see. The seat to move takes the party to a neighbouring hex, and the turn passes round the table.</p>
+  <pre><code>import { campaignDefinition } from '@moddable/engine/plugins/campaign'
+import { startGame, applyMove, seatView } from '@moddable/engine/play'
+
+const definition = await campaignDefinition('mausritter', { seats: 3 })   // read once, kept with the game
+let snapshot = startGame('mausritter', null, { definition })
+const view = seatView(snapshot, 0, { definition })
+// view.state.campaign: { hexes, hook, party, explored, characters }, with only seat 0's character
+const result = applyMove('mausritter', null, snapshot, view.legalMoves[0], { seat: 0, definition })</code></pre>
+  <p>A session never fetches, so the definition carries the tables and is passed to every call. If a game's tables change under a running campaign, the session stops with <code>RULES_CHANGED</code>, as any game does when its rules change.</p>
+
+</div>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-columns">
+      <div class="footer-col">
+        <h4 class="footer-heading">Engine</h4>
+        <a href="../play/">Play</a>
+        <a href="../generate/">Generate</a>
+        <a href="../boards/">Boards</a>
+        <a href="../pieces/">Pieces</a>
+        <a href="../tiles/">Tiles</a>
+        <a href="../docs/">Docs</a>
+        <a href="../api/">API</a>
+      </div>
+      <div class="footer-col">
+        <h4 class="footer-heading">Moddable Games</h4>
+        <a href="https://moddable.games" target="_blank" rel="noopener">Homepage</a>
+        <a href="https://rules.moddable.games" target="_blank" rel="noopener">Rules</a>
+        <a href="https://tools.moddable.games" target="_blank" rel="noopener">Tools</a>
+        <a href="https://moddable.games/news/" target="_blank" rel="noopener">News</a>
+        <a href="https://discord.gg/VhsVGNq6Za" target="_blank" rel="noopener">Discord</a>
+      </div>
+      <div class="footer-col">
+        <h4 class="footer-heading">Source</h4>
+        <a href="https://github.com/Moddable-Games/moddable-engine" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/Moddable-Games/moddable-rules" target="_blank" rel="noopener">Rules Repo</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2012&ndash;2026 Moddable Games. MIT License.</span>
+      <span class="footer-version">v1.0.63</span>
+    </div>
+  </div>
+</footer><script src="../js/site-nav.js?v=1.0.63"></script>
+</body>
+</html>

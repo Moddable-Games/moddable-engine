@@ -168,6 +168,12 @@
   font-size: 0.82em;
 }
 
+/* A table whose first column names each row (the docs overview's coverage):
+   the names stay on one line and the detail wraps beside them. */
+.docs-table.docs-table--labelled td:first-child {
+  white-space: nowrap;
+}
+
 .docs-note {
   background: var(--docs-accent-bg);
   border-left: 3px solid var(--docs-accent);

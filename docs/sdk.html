@@ -82,6 +82,7 @@
   <div class="docs-toc-title docs-toc-title--spaced">Tools</div>
   <ul class="docs-toc-list">
     <li><a href="hexmaps.html">Hex Maps</a></li>
+    <li><a href="rpg.html">Roleplaying Games</a></li>
   </ul>
   <div class="docs-toc-title docs-toc-title--spaced">On this page</div>
   <ul class="docs-toc-list">
@@ -153,6 +154,22 @@ if (result.ok) snapshot = result.snapshot
 else result.code   // 'NOT_YOUR_TURN', 'NOT_OFFERED', 'ILLEGAL' or 'GAME_OVER'</code></pre>
   <p>A snapshot is the whole game: every slice, the seed and where the dice and shuffles have got to. Keep it on the server. A seat view is what one player may see and is the only shape to send to a client. It carries no seed at any depth, so a client cannot work out a shuffle, another seat's hand or a roll still to come, and a view handed back to <code>applyMove</code> is refused.</p>
   <p><code>applyMove</code> checks the move against the seat as well as the position, so a legal move sent by the player who is not to move is refused. In a game that hides the opponent's pieces (Phantom Go, Kriegspiel, Dark Chess, Fog of War) a seat is offered what its own board allows, and a try the master board refuses comes back as <code>ILLEGAL</code> with the game unchanged. Each seat's <code>log</code> holds its own moves in full and the others' as that seat was told them. In a card, tile or dice game a move is told in full when every card it names is face up to that seat: a card played to a trick, a discard, a meld, a domino on the line. Cards passed face down are told only to the seat they reach, once they arrive in its hand.</p>
+  <h3>A roleplaying campaign</h3>
+  <p>A roleplaying game plays as a session too, played by the campaign plugin. <code>campaignDefinition</code> reads the game's map recipe and character generator from the rules site once, before the session starts, because a session never fetches. Keep the definition with the game and pass it to every call. The table shares one map, and each hex stays hidden until the party reaches it. Each seat holds a character that only it can see.</p>
+  <pre><code>import { campaignDefinition } from '@moddable/engine/plugins/campaign'
+import { renderSheet } from '@moddable/engine/rpg'
+
+const definition = await campaignDefinition('mausritter', { seats: 3 })
+let snapshot = startGame('mausritter', null, { definition })
+
+const view = seatView(snapshot, 1, { definition })
+const { hexes, party, characters } = view.state.campaign   // characters[0] and [2] are null for seat 1
+const sheet = renderSheet(definition.plugins.mausritter.chargen.block, { character: characters[1] })
+
+// The seat to move takes the party to a neighbouring hex: { type: 'travel', to: 'C2' }
+const result = applyMove('mausritter', null, snapshot, view.legalMoves[0], { seat: 0, definition })</code></pre>
+  <p>Any game that declares a hexcrawl or a character generator in its <a href="rpg.html">manifest</a> can be played this way. A game with no hexcrawl plays without a map, and one with no character generator plays without sheets. The definition names the plugin that plays it (<code>plugin: 'campaign'</code>), so the game needs no plugin of its own.</p>
+
   <p>Every snapshot carries <code>schema</code>. One written by an engine with another schema is refused with <code>SNAPSHOT_SCHEMA</code> rather than read as if it were current, and a snapshot also records a hash of the variant's rules, so a game whose rules changed in a deploy is refused with <code>RULES_CHANGED</code>. Either way a stored game stops loudly instead of drifting. A server that builds games from its own bundle of variant definitions passes <code>{ definition }</code> to every call, since a definition can hold a variant's hook functions and is not stored in the snapshot. <code>hashView(view)</code> gives a short hash of what a seat can see, for a client to check it is in step with the server.</p>
 
   <h2 id="render">Drawing a position</h2>

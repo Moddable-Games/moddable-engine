@@ -84,6 +84,7 @@
   <div class="docs-toc-title docs-toc-title--spaced">Tools</div>
   <ul class="docs-toc-list">
     <li><a href="hexmaps.html">Hex Maps</a></li>
+    <li><a href="rpg.html">Roleplaying Games</a></li>
   </ul>
   <div class="docs-toc-title docs-toc-title--spaced">On this page</div>
   <ul class="docs-toc-list">
@@ -182,27 +183,30 @@ engine:
       <tr><td><a href="hop.html">Hopping Games</a></td><td>Shared Plugins</td><td>Steps, chained hops, goal camps and asymmetric seats: Halma, Stern-Halma, Asalto</td></tr>
       <tr><td><a href="tableau.html">Cards, Tiles and Dice</a></td><td>Shared Plugins</td><td>Every card, tile and dice game, and hidden hands</td></tr>
       <tr><td><a href="hexmaps.html">Hex Maps</a></td><td>Tools</td><td>Hex map generators and tile styles</td></tr>
+      <tr><td><a href="rpg.html">Roleplaying Games</a></td><td>Tools</td><td>Tables, characters, sheets, hexcrawls and campaign sessions</td></tr>
     </tbody>
   </table>
   <!-- docs-guides:end -->
 
   <h2 id="current-coverage">Current coverage</h2>
-  <p>The engine renders boards for <strong>344 game variants</strong> across <strong>38 families</strong> and <strong>8 topology types</strong>, plus <strong>3 RPG systems</strong> (D&amp;D 5e, Ironsworn, Starforged) via manifest-driven oracle/entity providers. 35 families (agon, asalto, backgammon, bavarian-32, chaupar, chess, dou-shou-qi, double-six-dominoes, draughts, fanorona, flower-48, french-32, go, halma, hex, italian-40, the Landlord's Game, lattaque, mahjong, mancala, morris, nyout, pachisi, reversi, royal-ur, russian-36, senet, shogi, standard-52, standard-dice, stern-halma, surakarta, tafl, tarot-78, xiangqi) are fully playable with move execution, AI, embed protocol, and SDK.</p>
+  <p>The engine renders boards for <strong>344 game variants</strong> across <strong>38 families</strong> and <strong>8 topology types</strong>, plus character generators and printable sheets for <strong>17 roleplaying games</strong> (see <a href="rpg.html">Roleplaying Games</a>). 35 families (agon, asalto, backgammon, bavarian-32, chaupar, chess, dou-shou-qi, double-six-dominoes, draughts, fanorona, flower-48, french-32, go, halma, hex, italian-40, the Landlord's Game, lattaque, mahjong, mancala, morris, nyout, pachisi, reversi, royal-ur, russian-36, senet, shogi, standard-52, standard-dice, stern-halma, surakarta, tafl, tarot-78, xiangqi) are fully playable with move execution, AI, embed protocol, and SDK.</p>
 
-  <table class="docs-table">
+  <table class="docs-table docs-table--labelled">
     <thead>
-      <tr><th>Component</th><th>Status</th><th>Tests</th></tr>
+      <tr><th>Component</th><th>What there is</th></tr>
     </thead>
     <tbody>
-      <tr><td>Schema (parse, validate, produce)</td><td>Complete</td><td>113</td></tr>
-      <tr><td>Core (state, pipeline, events)</td><td>Complete</td><td>157</td></tr>
-      <tr><td>Topologies (6 types)</td><td>Complete</td><td>165</td></tr>
-      <tr><td>Plugins (13 families)</td><td>Complete</td><td>375</td></tr>
-      <tr><td>Rules (composable, parametric)</td><td>Complete</td><td>118</td></tr>
-      <tr><td>Render (SVG generation)</td><td>Complete</td><td>34</td></tr>
-      <tr><td>Board diagrams (293 variants)</td><td>Complete</td><td>293 snapshots</td></tr>
-      <tr><td>RPG providers (3 systems)</td><td>Complete</td><td>Manifest-driven</td></tr>
-      <tr><td>Play (frontend integration)</td><td>In progress</td><td>—</td></tr>
+      <!-- docs-coverage:start -->
+      <tr><td>Playable games</td><td>331 variants in 35 families, with AI, embed protocol and SDK</td></tr>
+      <tr><td>Plugins</td><td>16: backgammon, campaign, chess, combat, draughts, go, hex, hop, landlords-game, mancala, morris, race, reversi, shogi, tableau, xiangqi</td></tr>
+      <tr><td>Topologies</td><td>8: graph, grid, hex, hexagonal-trisection, pit, tableau, track, triangular</td></tr>
+      <tr><td>Shared rules</td><td>8: forced-capture, no-check, turn.continuation, win.threshold, win.no-pieces, win.zone, win.line, visibility</td></tr>
+      <tr><td>Board diagrams</td><td>344 variants across 38 families</td></tr>
+      <tr><td>Pieces, tiles and puzzles</td><td>134 piece and card sets, 11 tile sets, 1,823 puzzles</td></tr>
+      <tr><td>Hex map generators</td><td>7: colony, endless, mausritter, mongo, nukes, talisman, twilight</td></tr>
+      <tr><td>Roleplaying games</td><td>17 with character generators and printable sheets (Basic Fantasy RPG, Basic Roleplaying, Cairn, D100 Fantasy SRD, D&amp;D 5e SRD, Dungeon World, Fate Accelerated, Fate Condensed, Fate Core, Forged in the Dark, Ironsworn, Knave, Mausritter, Maze Rats, Pathfinder 1e (PFSRD), 3.5 SRD, Starforged); reference and oracle tables; campaigns as sessions</td></tr>
+      <tr><td>Tests</td><td>9,458 passing across the fast and slow tiers, plus Playwright end-to-end specs</td></tr>
+      <!-- docs-coverage:end -->
     </tbody>
   </table>
 

@@ -82,10 +82,12 @@
   <div class="docs-toc-title docs-toc-title--spaced">Tools</div>
   <ul class="docs-toc-list">
     <li><a href="hexmaps.html">Hex Maps</a></li>
+    <li><a href="rpg.html">Roleplaying Games</a></li>
   </ul>
   <div class="docs-toc-title docs-toc-title--spaced">On this page</div>
   <ul class="docs-toc-list">
     <li><a href="#naming">Naming the plugin</a></li>
+    <li><a href="#definition">Naming it in a definition</a></li>
     <li><a href="#families">Which family uses which</a></li>
     <li><a href="#chess-keys">Chess plugin keys</a></li>
     <li><a href="#draughts-keys">Draughts plugin keys</a></li>
@@ -106,6 +108,13 @@
         order: { rat: 1, cat: 2, ..., elephant: 8 }</code></pre>
   <p><code>gen-family-defaults.mjs</code> carries the name into <code>play/family-defaults.json</code>, and the engine hands the family to that plugin. No family name is written in code.</p>
 
+  <h2 id="definition">Naming it in a definition</h2>
+  <p>A game definition handed straight to the engine can name its plugin the same way, with <code>plugin</code> at its top level. This is how a roleplaying campaign is played: <code>campaignDefinition</code> builds a definition from the game's manifest that names the <code>campaign</code> plugin, so any roleplaying game in the rules plays as a <a href="sdk.html#sessions">session</a> without a plugin or rulebook entry of its own.</p>
+  <pre><code>const definition = await campaignDefinition('mausritter', { seats: 3 })
+// { plugin: 'campaign', topology: null, players: { names: [...] }, plugins: { mausritter: { hexcrawl, chargen, ... } } }
+startGame('mausritter', null, { definition })</code></pre>
+  <p>A family with a plugin of its own is always played by it. The name in a definition is used only when the family has none.</p>
+
   <h2 id="families">Which family uses which</h2>
   <table class="docs-table">
     <thead><tr><th>Plugin</th><th>Families</th></tr></thead>
@@ -115,6 +124,7 @@
       <tr><td>Race</td><td>Royal Game of Ur, Senet, Nyout, Pachisi, Chaupar</td></tr>
       <tr><td>Hop</td><td>Halma, Stern-Halma, Asalto</td></tr>
       <tr><td>Combat</td><td>L&#39;Attaque (Standard, Dover Patrol, Aviation, Tri-Tactics)</td></tr>
+      <tr><td>Campaign</td><td>Any roleplaying game, named by its definition (Mausritter declares both a map and characters)</td></tr>
     </tbody>
   </table>
 
