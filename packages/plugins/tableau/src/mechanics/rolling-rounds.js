@@ -1,4 +1,4 @@
-import { createRng } from '../../../../core/index.js'
+import { roundRng } from '../round-rng.js'
 
 // Rolling rounds: Bunco (engine#184). Players sit four to a table, partners
 // opposite. In each of six rounds the target is the round number: a roll of
@@ -128,7 +128,7 @@ export const rollingRounds = {
   apply(move, slice, seat, ctx) {
     const s = settings(ctx)
     const t = slice.active
-    const rng = createRng((slice.seed ^ Math.imul(slice.rolls + 1, 0x9E3779B1)) >>> 0)
+    const rng = roundRng(slice, slice.rolls)
     const faces = Array.from({ length: s.dice }, () => rng.nextInt(1, 6))
     const { points, bunco } = scoreRoll(faces, slice.round, s)
     const side = teamsAt(slice.tables[t])[0].includes(seat) ? 0 : 1

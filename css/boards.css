@@ -1005,6 +1005,39 @@ body:not(.create-table-mode) .table-only {
   line-height: 1.35;
 }
 
+.shared-rules-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.shared-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.shared-rule-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 18px;
+}
+
+.shared-rule-setting {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.shared-rule-key {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
 .custom-piece-row {
   display: flex;
   align-items: center;

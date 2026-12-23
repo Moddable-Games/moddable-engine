@@ -8,9 +8,9 @@
       "engine-generated": 0
     },
     "license": "Per record: each record carries its own `license`, and `licenses` gives the basis for each source",
-    "count": 1829,
+    "count": 1823,
     "standard": 1116,
-    "variants": 713,
+    "variants": 707,
     "deduped": "2026-08-09",
     "removedDuplicates": 193,
     "polgarAdded": 200,
@@ -21,7 +21,7 @@
     },
     "schemaVersion": 2,
     "normalised": "2026-09-28",
-    "rejected": 388,
+    "rejected": 394,
     "quarantined": "2026-08-18",
     "lastGeneratedMerge": "2026-09-24",
     "licenses": {
@@ -42,7 +42,7 @@
         "basis": "taken from Laszlo Polgar, Chess: 5334 Problems, Combinations and Games (1994). No licence for this use is recorded; treat as not cleared"
       }
     },
-    "reverified": "2026-12-21",
+    "reverified": "2026-12-22",
     "aiRated": {
       "levels": [
         "beginner",
@@ -53,14 +53,14 @@
       ],
       "deterministic": "minimax searches a node budget per level, MCTS its iteration count at expert; each record seeded from its id",
       "byDifficulty": {
-        "beginner": 1244,
+        "beginner": 1236,
         "hard": 157,
         "medium": 221,
-        "unsolved": 101,
-        "easy": 82,
+        "unsolved": 102,
+        "easy": 81,
         "expert": 26
       },
-      "disagreements": 114
+      "disagreements": 113
     },
     "unsolvedByEngine": [
       "lichess_00SMl",
@@ -42329,8 +42329,8 @@
         "d3c5"
       ],
       "depth": 1,
-      "distractors": 75,
-      "rating": 2500,
+      "distractors": 58,
+      "rating": 2250,
       "puzzleType": "Berserk capture win",
       "source": "engine-generated",
       "position": "8/6R1/kr3n2/ppnP1p1p/5P2/P2N4/1K6/8 w - - 4 69",
@@ -42364,7 +42364,7 @@
         "e6g4"
       ],
       "depth": 1,
-      "distractors": 163,
+      "distractors": 144,
       "rating": 2500,
       "puzzleType": "Berserk capture win",
       "source": "engine-generated",
@@ -42399,8 +42399,8 @@
         "e3c4"
       ],
       "depth": 1,
-      "distractors": 52,
-      "rating": 2100,
+      "distractors": 48,
+      "rating": 2000,
       "puzzleType": "Berserk capture win",
       "source": "engine-generated",
       "position": "8/N5kr/3P4/p3p1P1/Pp2P3/1b1NnB2/3KP3/2B1R3 b - - 4 51",
@@ -42434,7 +42434,7 @@
         "d3h3"
       ],
       "depth": 1,
-      "distractors": 77,
+      "distractors": 70,
       "rating": 2500,
       "puzzleType": "Berserk capture win",
       "source": "engine-generated",
@@ -42448,10 +42448,8 @@
       "moverName": "white",
       "ai": {
         "minimax": {
-          "solves": [
-            "easy"
-          ],
-          "nodes": 5697
+          "solves": [],
+          "nodes": null
         },
         "mcts": {
           "solves": [
@@ -42461,7 +42459,7 @@
         },
         "disagree": true
       },
-      "difficulty": "easy"
+      "difficulty": "unsolved"
     },
     {
       "id": "berserkChess_14",
@@ -53372,252 +53370,6 @@
             "expert"
           ],
           "nodes": 96
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
-      "id": "racingKings_1",
-      "variant": "racingKings",
-      "fen": "8/7K/5b2/3k4/8/6R1/8/5B2 w - - 16 4829",
-      "solution": [
-        "h7g8"
-      ],
-      "depth": 1,
-      "distractors": 19,
-      "rating": 1275,
-      "puzzleType": "Race to rank 8",
-      "source": "engine-generated",
-      "position": "8/7K/5b2/3k4/8/6R1/8/5B2 w - - 16 4829",
-      "turn": "white",
-      "variantSlug": "racing-kings",
-      "family": "chess",
-      "license": "proprietary",
-      "shape": "win",
-      "moverIndex": 0,
-      "moverName": "white",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 39
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
-      "id": "racingKings_2",
-      "variant": "racingKings",
-      "fen": "2b5/5K2/7N/1nb5/6Q1/8/2k4n/4q3 w - - 27 7746",
-      "solution": [
-        "f7g8"
-      ],
-      "depth": 1,
-      "distractors": 20,
-      "rating": 1300,
-      "puzzleType": "Race to rank 8",
-      "source": "engine-generated",
-      "position": "2b5/5K2/7N/1nb5/6Q1/8/2k4n/4q3 w - - 27 7746",
-      "turn": "white",
-      "variantSlug": "racing-kings",
-      "family": "chess",
-      "license": "proprietary",
-      "shape": "win",
-      "moverIndex": 0,
-      "moverName": "white",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 47
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
-      "id": "racingKings_3",
-      "variant": "racingKings",
-      "fen": "4r1R1/5K2/8/3N1N2/3Q4/1k1q4/1b6/8 w - - 2 7985",
-      "solution": [
-        "f7e8"
-      ],
-      "depth": 1,
-      "distractors": 41,
-      "rating": 1825,
-      "puzzleType": "Race to rank 8",
-      "source": "engine-generated",
-      "position": "4r1R1/5K2/8/3N1N2/3Q4/1k1q4/1b6/8 w - - 2 7985",
-      "turn": "white",
-      "variantSlug": "racing-kings",
-      "family": "chess",
-      "license": "proprietary",
-      "shape": "win",
-      "moverIndex": 0,
-      "moverName": "white",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 92
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
-      "id": "racingKings_4",
-      "variant": "racingKings",
-      "fen": "4B1R1/5K2/8/5N2/1N6/1k5q/1b2r3/6Q1 w - - 29 7735",
-      "solution": [
-        "f7f8"
-      ],
-      "depth": 1,
-      "distractors": 41,
-      "rating": 1825,
-      "puzzleType": "Race to rank 8",
-      "source": "engine-generated",
-      "position": "4B1R1/5K2/8/5N2/1N6/1k5q/1b2r3/6Q1 w - - 29 7735",
-      "turn": "white",
-      "variantSlug": "racing-kings",
-      "family": "chess",
-      "license": "proprietary",
-      "shape": "win",
-      "moverIndex": 0,
-      "moverName": "white",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 94
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
-      "id": "racingKings_6",
-      "variant": "racingKings",
-      "fen": "8/R6K/2rb4/4k3/8/rq4N1/8/1B6 w - - 43 8198",
-      "solution": [
-        "h7h8"
-      ],
-      "depth": 1,
-      "distractors": 24,
-      "rating": 1400,
-      "puzzleType": "Race to rank 8",
-      "source": "engine-generated",
-      "position": "8/R6K/2rb4/4k3/8/rq4N1/8/1B6 w - - 43 8198",
-      "turn": "white",
-      "variantSlug": "racing-kings",
-      "family": "chess",
-      "license": "proprietary",
-      "shape": "win",
-      "moverIndex": 0,
-      "moverName": "white",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 62
-        },
-        "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
-        },
-        "disagree": false
-      },
-      "difficulty": "beginner"
-    },
-    {
-      "id": "racingKings_7",
-      "variant": "racingKings",
-      "fen": "Q7/7K/8/8/8/4R3/6r1/1k6 w - - 1 7949",
-      "solution": [
-        "h7h8"
-      ],
-      "depth": 1,
-      "distractors": 28,
-      "rating": 1500,
-      "puzzleType": "Race to rank 8",
-      "source": "engine-generated",
-      "position": "Q7/7K/8/8/8/4R3/6r1/1k6 w - - 1 7949",
-      "turn": "white",
-      "variantSlug": "racing-kings",
-      "family": "chess",
-      "license": "proprietary",
-      "shape": "win",
-      "moverIndex": 0,
-      "moverName": "white",
-      "ai": {
-        "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 57
         },
         "mcts": {
           "solves": [
@@ -88284,6 +88036,264 @@
       "difficulty": "beginner",
       "rejectedReason": "re-enumeration does not find a best puzzle here",
       "rejectedOn": "2026-12-21"
+    },
+    {
+      "id": "racingKings_1",
+      "variant": "racingKings",
+      "fen": "8/7K/5b2/3k4/8/6R1/8/5B2 w - - 16 4829",
+      "solution": [
+        "h7g8"
+      ],
+      "depth": 1,
+      "distractors": 19,
+      "rating": 1275,
+      "puzzleType": "Race to rank 8",
+      "source": "engine-generated",
+      "position": "8/7K/5b2/3k4/8/6R1/8/5B2 w - - 16 4829",
+      "turn": "white",
+      "variantSlug": "racing-kings",
+      "family": "chess",
+      "license": "proprietary",
+      "shape": "win",
+      "moverIndex": 0,
+      "moverName": "white",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 39
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "solution does not win: engine reports winner=null, mover=0",
+      "rejectedOn": "2026-12-22"
+    },
+    {
+      "id": "racingKings_2",
+      "variant": "racingKings",
+      "fen": "2b5/5K2/7N/1nb5/6Q1/8/2k4n/4q3 w - - 27 7746",
+      "solution": [
+        "f7g8"
+      ],
+      "depth": 1,
+      "distractors": 20,
+      "rating": 1300,
+      "puzzleType": "Race to rank 8",
+      "source": "engine-generated",
+      "position": "2b5/5K2/7N/1nb5/6Q1/8/2k4n/4q3 w - - 27 7746",
+      "turn": "white",
+      "variantSlug": "racing-kings",
+      "family": "chess",
+      "license": "proprietary",
+      "shape": "win",
+      "moverIndex": 0,
+      "moverName": "white",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 47
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "solution does not win: engine reports winner=null, mover=0",
+      "rejectedOn": "2026-12-22"
+    },
+    {
+      "id": "racingKings_3",
+      "variant": "racingKings",
+      "fen": "4r1R1/5K2/8/3N1N2/3Q4/1k1q4/1b6/8 w - - 2 7985",
+      "solution": [
+        "f7e8"
+      ],
+      "depth": 1,
+      "distractors": 41,
+      "rating": 1825,
+      "puzzleType": "Race to rank 8",
+      "source": "engine-generated",
+      "position": "4r1R1/5K2/8/3N1N2/3Q4/1k1q4/1b6/8 w - - 2 7985",
+      "turn": "white",
+      "variantSlug": "racing-kings",
+      "family": "chess",
+      "license": "proprietary",
+      "shape": "win",
+      "moverIndex": 0,
+      "moverName": "white",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 92
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "solution does not win: engine reports winner=null, mover=0",
+      "rejectedOn": "2026-12-22"
+    },
+    {
+      "id": "racingKings_4",
+      "variant": "racingKings",
+      "fen": "4B1R1/5K2/8/5N2/1N6/1k5q/1b2r3/6Q1 w - - 29 7735",
+      "solution": [
+        "f7f8"
+      ],
+      "depth": 1,
+      "distractors": 41,
+      "rating": 1825,
+      "puzzleType": "Race to rank 8",
+      "source": "engine-generated",
+      "position": "4B1R1/5K2/8/5N2/1N6/1k5q/1b2r3/6Q1 w - - 29 7735",
+      "turn": "white",
+      "variantSlug": "racing-kings",
+      "family": "chess",
+      "license": "proprietary",
+      "shape": "win",
+      "moverIndex": 0,
+      "moverName": "white",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 94
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "solution does not win: engine reports winner=null, mover=0",
+      "rejectedOn": "2026-12-22"
+    },
+    {
+      "id": "racingKings_6",
+      "variant": "racingKings",
+      "fen": "8/R6K/2rb4/4k3/8/rq4N1/8/1B6 w - - 43 8198",
+      "solution": [
+        "h7h8"
+      ],
+      "depth": 1,
+      "distractors": 24,
+      "rating": 1400,
+      "puzzleType": "Race to rank 8",
+      "source": "engine-generated",
+      "position": "8/R6K/2rb4/4k3/8/rq4N1/8/1B6 w - - 43 8198",
+      "turn": "white",
+      "variantSlug": "racing-kings",
+      "family": "chess",
+      "license": "proprietary",
+      "shape": "win",
+      "moverIndex": 0,
+      "moverName": "white",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 62
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "solution does not win: engine reports winner=null, mover=0",
+      "rejectedOn": "2026-12-22"
+    },
+    {
+      "id": "racingKings_7",
+      "variant": "racingKings",
+      "fen": "Q7/7K/8/8/8/4R3/6r1/1k6 w - - 1 7949",
+      "solution": [
+        "h7h8"
+      ],
+      "depth": 1,
+      "distractors": 28,
+      "rating": 1500,
+      "puzzleType": "Race to rank 8",
+      "source": "engine-generated",
+      "position": "Q7/7K/8/8/8/4R3/6r1/1k6 w - - 1 7949",
+      "turn": "white",
+      "variantSlug": "racing-kings",
+      "family": "chess",
+      "license": "proprietary",
+      "shape": "win",
+      "moverIndex": 0,
+      "moverName": "white",
+      "ai": {
+        "minimax": {
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 57
+        },
+        "mcts": {
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
+        },
+        "disagree": false
+      },
+      "difficulty": "beginner",
+      "rejectedReason": "solution does not win: engine reports winner=null, mover=0",
+      "rejectedOn": "2026-12-22"
     }
   ]
 }

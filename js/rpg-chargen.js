@@ -4,6 +4,7 @@ import { escapeXml as esc } from '../packages/render/index.js'
 import { loadRpgManifest } from './rpg-manifest-loader.js'
 
 import { RULES_BASE } from './play-shared.js'
+import { downloadText } from './download.js'
 
 // ─── PAGE DIMENSIONS (A4 portrait, unitless coords mapped to mm) ───────────
 const PAGE_W = 210
@@ -1979,13 +1980,7 @@ export async function renderChargenProvider(gameKey) {
     if (!userValues || !Object.keys(userValues).length) return
     const data = { game: gameKey, version: 1, values: userValues }
     const json = JSON.stringify(data, null, 2)
-    const blob = new Blob([json], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${gameKey}-character.json`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(json, 'application/json', `${gameKey}-character.json`)
   })
 
   importBtn.addEventListener('click', () => {

@@ -1,3 +1,4 @@
+import { reachedZone, piecesOutcome } from '../../../rule/index.js'
 import { warnUnknownConfigKeys } from '../../../core/index.js'
 
 export const CONFIG_KEYS = new Set([
@@ -278,14 +279,15 @@ export function createHopPlugin(variantConfig = {}, context = {}) {
   let numericCells = true
   const cellKey = (key) => (numericCells ? Number(key) : key)
 
-  function filled(board, seat) {
-    const goal = goals[seat]
-    if (!goal.size) return false
-    let mine = 0
-    for (const piece of Object.values(board)) if (piece && piece.owner === seat) mine++
-    for (const cell of goal) if (!board[cell] || board[cell].owner !== seat) return false
-    return mine > 0
+  // A side wins by filling its goal camp: the shared zone rule's `fill`,
+  // decided here inside the move because hop's search reads the winner from
+  // the slice.
+  const campRule = {
+    fill: true,
+    zone: (name, seat) => goals[seat],
+    cells: (state) => Object.entries(state.board).map(([key, piece]) => [cellKey(key), piece]),
   }
+  const filled = (board, seat) => reachedZone({ board }, seat, campRule)
 
   const piecesOf = (board, seat) => Object.values(board).filter(p => p && p.owner === seat).length
 
@@ -303,12 +305,10 @@ export function createHopPlugin(variantConfig = {}, context = {}) {
     const lastBySeat = { ...(slice.lastBySeat || {}), [seat]: { from: move.from, to: move.to } }
     const next = { ...slice, board, toMove: (seat + 1) % seats, winner: null, lastMove: move, lastBySeat, huffable: missed }
     if (filled(board, seat)) return { ...next, winner: seat }
-    // A seat reduced below its threshold has lost; with two seats, the other
-    // has won.
-    for (let s = 0; s < seats; s++) {
-      const floor = Number(config.fewerThan[s])
-      if (floor && piecesOf(board, s) < floor) return { ...next, winner: seats === 2 ? 1 - s : seat }
-    }
+    // A seat reduced below its threshold has lost: the shared win.no-pieces
+    // test with `fewerThan`.
+    const reduced = config.fewerThan.length ? piecesOutcome({ board }, seats, { fewerThan: config.fewerThan, cells: campRule.cells }) : null
+    if (reduced !== null) return { ...next, winner: reduced }
     if (config.noMovesLoses && !movesFor(next, next.toMove).length) return { ...next, winner: seats === 2 ? 1 - next.toMove : seat }
     return next
   }

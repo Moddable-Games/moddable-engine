@@ -1,4 +1,5 @@
-import { createRng } from '../../../../core/index.js'
+import { roundRng } from '../round-rng.js'
+import { winnerOrDraw } from '../scores.js'
 
 // Press your luck: Farkle. "Roll all 6 dice. After the roll, you must set aside
 // at least one scoring die or combination. If no dice score - you Farkle: lose
@@ -66,7 +67,7 @@ function subsets(ids) {
 function rollDice(slice, n) {
   // Each roll from its own generator, seeded from the game's seed and how
   // many rolls came before, so applying a move stays a pure function.
-  const rng = createRng((slice.seed ^ Math.imul(slice.rollCount + 1, 0x9E3779B1)) >>> 0)
+  const rng = roundRng(slice, slice.rollCount)
   return { values: Array.from({ length: n }, () => rng.nextInt(1, 6)), rollCount: slice.rollCount + 1 }
 }
 
@@ -82,9 +83,7 @@ function endTurn(slice, seat, ctx, banked) {
   const base = { ...slice, scores, dice: Array(s.dice).fill(null), aside: 0, turn: 0, lastRound, next }
   // The last of the final turns has been taken: the highest score wins.
   if (lastRound && next === lastRound.trigger) {
-    const best = Math.max(...scores)
-    const top = scores.map((v, i) => (v === best ? i : -1)).filter(i => i >= 0)
-    return { ...base, finished: top.length === 1 ? top[0] : 'draw', next: null }
+    return { ...base, finished: winnerOrDraw(scores), next: null }
   }
   return base
 }

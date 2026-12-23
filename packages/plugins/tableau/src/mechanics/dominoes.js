@@ -1,5 +1,5 @@
 import { deal } from '../../../../component-deck/index.js'
-import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
 
 // Dominoes: Block and All Fives. "Players match tiles end-to-end to extend a
 // chain": a tile is played by matching one of its halves to an open end.
@@ -51,7 +51,7 @@ function opener(hands, ctx) {
 }
 
 function dealHand(slice, handNo, ctx) {
-  const ids = createRng((slice.seed ^ Math.imul(handNo + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
+  const ids = shuffledDeck(slice, ctx, handNo)
   const dealt = deal(ids, { ...(ctx.config.deal || {}), players: ctx.seats })
   const first = opener(dealt.hands, ctx)
   return {

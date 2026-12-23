@@ -1,36 +1,8 @@
 import { registerGame } from './game-registry.js';
 import { createSeededRng } from '../../core/index.js';
+import { ringedBoard } from './hex-board.js';
 import { TwilightTiles } from './data/twilight-tiles.js';
 import { TwilightImages } from './data/twilight-images.js';
-
-function generateRing(radius) {
-if (radius === 0) return [{ q: 0, r: 0 }];
-var results = [];
-var directions = [
-    { q: 1, r: 0 }, { q: 0, r: 1 }, { q: -1, r: 1 },
-    { q: -1, r: 0 }, { q: 0, r: -1 }, { q: 1, r: -1 }
-];
-var q = 0, r = -radius;
-for (var d = 0; d < 6; d++) {
-    for (var step = 0; step < radius; step++) {
-        results.push({ q: q, r: r });
-        q += directions[d].q;
-        r += directions[d].r;
-    }
-}
-return results;
-}
-
-function buildBoard(rings) {
-var positions = [];
-for (var ring = 0; ring <= rings; ring++) {
-    var hexes = generateRing(ring);
-    for (var i = 0; i < hexes.length; i++) {
-        positions.push({ q: hexes[i].q, r: hexes[i].r, ring: ring });
-    }
-}
-return positions;
-}
 
 function posKey(q, r) { return q + ',' + r; }
 
@@ -270,7 +242,7 @@ generate: function(size, players, seed, selectedLayout) {
         };
     }
 
-    var boardPositions = buildBoard(layoutDef.rings);
+    var boardPositions = ringedBoard(layoutDef.rings);
     var assigned = assignTileTypes(boardPositions, layoutDef);
 
     var rng = createSeededRng(seed + '_twilight');

@@ -1,60 +1,7 @@
-function linesThrough(pos, cols, rows) {
-  const row = Math.floor(pos / cols)
-  const col = pos % cols
-  return [[0, 1], [1, 0], [1, 1], [1, -1]].map(([dr, dc]) => ({ row, col, dr, dc }))
-}
-
-export function longestRun(board, pos, colour, cols, rows) {
-  let best = 0
-  for (const { row, col, dr, dc } of linesThrough(pos, cols, rows)) {
-    let count = 1
-    for (const sign of [1, -1]) {
-      let r = row + dr * sign
-      let c = col + dc * sign
-      while (r >= 0 && r < rows && c >= 0 && c < cols && board[r * cols + c] === colour) {
-        count++
-        r += dr * sign
-        c += dc * sign
-      }
-    }
-    if (count > best) best = count
-  }
-  return best
-}
-
-function winnerFromRuns(slice, exactly) {
-  const cols = slice.cols || Math.round(Math.sqrt(slice.board.length))
-  const rows = slice.rows || Math.round(slice.board.length / cols)
-  const last = slice.lastPlaced
-  if (last === null || last === undefined) return null
-  const colour = slice.board[last]
-  if (!colour) return null
-
-  const run = longestRun(slice.board, last, colour, cols, rows)
-  if (exactly ? run === 5 : run >= 5) return colour === 'black' ? 0 : 1
-  return null
-}
-
-export const gomoku = {
-  key: 'gomoku',
-
-  hooks: {
-    moveFilter(moves) {
-      return moves.filter(m => m.action !== 'pass')
-    },
-    captureEffect() {
-      return []
-    },
-  },
-
-  winCondition(slice) {
-    const winner = winnerFromRuns(slice, true)
-    if (winner !== null) return winner
-    if (slice.board.every(cell => cell !== null)) return 'draw'
-    return null
-  },
-}
-
+// The Gomoku family on a Go board. Each one's win is the shared win.line rule
+// and its full board a draw (Go, without passing); Ninuki Renju's ten captures
+// are win.threshold. What is left here is what only these games do: Renju's
+// moves forbidden to Black, and Ninuki Renju's capture of a pair.
 function pairCaptures(coord, board, opponentColour, slice) {
   const cols = slice.cols || Math.round(Math.sqrt(board.length))
   const rows = slice.rows || Math.round(board.length / cols)
@@ -151,27 +98,6 @@ export const renju = {
         return !isRenjuForbidden(testBoard, m.coord, 'black', cols, rows)
       })
     },
-    captureEffect() {
-      return []
-    },
-  },
-
-  winCondition(slice) {
-    const cols = slice.cols || Math.round(Math.sqrt(slice.board.length))
-    const rows = slice.rows || Math.round(slice.board.length / cols)
-    const last = slice.lastPlaced
-    if (last === null || last === undefined) return null
-    const colour = slice.board[last]
-    if (!colour) return null
-    const run = longestRun(slice.board, last, colour, cols, rows)
-    if (colour === 'black') {
-      if (run === 5) return 0
-      if (run >= 6) return 1
-    } else {
-      if (run >= 5) return 1
-    }
-    if (slice.board.every(cell => cell !== null)) return 'draw'
-    return null
   },
 }
 
@@ -179,18 +105,6 @@ export const ninukiRenju = {
   key: 'ninuki-renju',
 
   hooks: {
-    moveFilter(moves) {
-      return moves.filter(m => m.action !== 'pass')
-    },
     captureEffect: pairCaptures,
-  },
-
-  winCondition(slice) {
-    const winner = winnerFromRuns(slice, false)
-    if (winner !== null) return winner
-    if ((slice.captures[0] || 0) >= 10) return 0
-    if ((slice.captures[1] || 0) >= 10) return 1
-    if (slice.board.every(cell => cell !== null)) return 'draw'
-    return null
   },
 }

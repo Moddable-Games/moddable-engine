@@ -1,4 +1,4 @@
-import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
 import { chipSettings } from './chips.js'
 
 // Holdem: Texas Hold'em (engine#184), from its page, for play chips. Each
@@ -88,7 +88,7 @@ function dealHand(slice, ctx) {
   const inHand = slice.stacks.map(v => v > 0)
   if (inHand.filter(Boolean).length <= 1) return { ...slice, phase: 'over', finished: inHand.indexOf(true), next: null }
   const button = slice.hand === 0 ? inHand.indexOf(true) : nextFrom({ ...slice, inHand }, slice.button, s => inHand[s])
-  const deck = createRng((slice.seed ^ Math.imul(slice.hand + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
+  const deck = shuffledDeck(slice, ctx, slice.hand)
   const hands = Array.from({ length: n }, () => [])
   for (let k = 0; k < 2; k++) for (let p = 1; p <= n; p++) { const s = (button + p) % n; if (inHand[s]) hands[s].push(deck.shift()) }
   // The five community cards, face down until their street.

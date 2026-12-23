@@ -3,9 +3,9 @@ import { getVariantConfig } from '../../../play/src/variant-registry.js'
 
 describe('variant-registry (chess variants via play registry)', () => {
   it('retrieves registered variants', () => {
-    const config = getVariantConfig('chess', 'threeCheck')
+    const config = getVariantConfig('chess', 'horde')
     expect(config).not.toBeNull()
-    expect(config.key).toBe('threeCheck')
+    expect(config.key).toBe('horde')
   })
 
   it('returns null for unknown variants', () => {
@@ -13,55 +13,18 @@ describe('variant-registry (chess variants via play registry)', () => {
   })
 
   describe('hook-based variants', () => {
-    // threeCheck used to assert a winCondition hook here. It no longer has one:
-    // the rule is `win.threshold` in the shared registry, configured from the
-    // `checkThreshold` its frontmatter already declared, and the behaviour is
-    // asserted in check-threshold.test.js against a real game rather than
-    // against a function on a config object (engine#88).
-    //
-    // Kept as the inverse assertion so a hook creeping back is a failure rather
-    // than a silent second implementation.
-    it('threeCheck carries no winCondition hook, because the registry owns it', () => {
-      const config = getVariantConfig('chess', 'threeCheck')
-      expect(config.winCondition).toBeUndefined()
-    })
-
-    it('the three check variants differ only in their frontmatter threshold', () => {
-      for (const key of ['singleCheck', 'threeCheck', 'fiveCheck']) {
-        const config = getVariantConfig('chess', key)
-        expect(config).not.toBeNull()
-        expect(config.winCondition).toBeUndefined()
+    // These variants once carried hooks (a win condition, an evaluator, a
+    // capture filter). Each is now made entirely of shared rules switched on in
+    // its page (engine#88): checks counted to a threshold, a zone, compulsory
+    // capture, losing every piece, never giving check, each with the AI's reading of it. So none
+    // has a module to put a hook in, and one coming back is a failure here as
+    // well as in check-duplication's hook count. Their behaviour is played in
+    // check-threshold, zone-win, losing-chess-forced-capture, no-pieces-win
+    // rule-evaluate and no-check-rule.
+    it('variants made of shared rules have no module of their own', () => {
+      for (const key of ['singleCheck', 'threeCheck', 'fiveCheck', 'kingOfTheHill', 'antichess', 'giveaway', 'suicideChess', 'omnicide', 'racingKings', 'checklessChess']) {
+        expect(getVariantConfig('chess', key)).toBeNull()
       }
-    })
-
-    it('kingOfTheHill winCondition detects king on centre', () => {
-      const config = getVariantConfig('chess', 'kingOfTheHill')
-      const board = new Array(64).fill(null)
-      board[27] = { type: 'king', owner: 0 }
-      board[63] = { type: 'king', owner: 1 }
-      const result = config.winCondition({ board }, { currentPlayer: 1 })
-      expect(result).toBe(0)
-    })
-
-    it('antichess moveFilter forces captures', () => {
-      const config = getVariantConfig('chess', 'antichess')
-      const board = new Array(64).fill(null)
-      board[52] = { type: 'pawn', owner: 0 }
-      board[43] = { type: 'pawn', owner: 1 }
-      const moves = [
-        { from: 52, to: 44 },
-        { from: 52, to: 36 },
-        { from: 52, to: 43 },
-      ]
-      const filtered = config.moveFilter(moves, { board }, { currentPlayer: 0 })
-      expect(filtered.length).toBe(1)
-      expect(filtered[0].to).toBe(43)
-    })
-
-    it('racingKings has moveFilter and winCondition', () => {
-      const config = getVariantConfig('chess', 'racingKings')
-      expect(typeof config.moveFilter).toBe('function')
-      expect(typeof config.winCondition).toBe('function')
     })
   })
 })

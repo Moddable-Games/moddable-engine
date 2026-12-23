@@ -37,6 +37,9 @@ export function defaultState(family = 'chess') {
     customPieces: [],
     players: defaultPlayers(family),
     rules: defaultRuleValues(family),
+    // The shared rules the variant switches on (`engine.rules`), in order:
+    // [{ id, settings }], edited in the shared rules panel.
+    sharedRules: [],
     // Frontmatter keys beside `engine` that the editor does not model - board,
     // players, parent and the like - carried through to the export.
     meta: {},
@@ -48,6 +51,25 @@ export function defaultState(family = 'chess') {
     // Null for a board started from scratch.
     source: null,
   }
+}
+
+// `engine.rules` as the editor holds it, and back. An entry is a rule's id,
+// or `{ id: settings }`; a rule with no settings is written as its id alone,
+// so a file reads back as it was written.
+export function sharedRulesFrom(rules) {
+  if (!Array.isArray(rules)) return []
+  return rules.map(entry => {
+    if (typeof entry === 'string') return { id: entry, settings: {} }
+    const [id, settings] = Object.entries(entry || {})[0] || []
+    return { id, settings: settings === null || settings === undefined ? {} : clone(settings) }
+  }).filter(entry => entry.id)
+}
+
+export function sharedRulesToEngine(entries) {
+  return entries.map(({ id, settings }) => {
+    const plain = settings && typeof settings === 'object' && !Array.isArray(settings)
+    return plain && !Object.keys(settings).length ? id : { [id]: clone(settings) }
+  })
 }
 
 export function emptyExtra() {
@@ -333,6 +355,13 @@ function engineFromState(state, { explicitRules = false } = {}) {
 
   if (Object.keys(pluginConfig).length) engine.plugins = { [family]: pluginConfig }
   else delete engine.plugins
+
+  // A draft saved before the shared rules panel holds them in `extra`, and
+  // has no `sharedRules` to say otherwise.
+  if (Array.isArray(state.sharedRules)) {
+    if (state.sharedRules.length) engine.rules = sharedRulesToEngine(state.sharedRules)
+    else delete engine.rules
+  }
   return engine
 }
 
@@ -501,11 +530,11 @@ function variantEngineFromState(state) {
 
 // The engine keys play does not treat as plugin config: `STRUCTURAL_KEYS` in
 // packages/play, plus the two the editor writes at the top level itself.
-const ENGINE_STRUCTURAL_KEYS = new Set(['topology', 'players', 'firstPlayer', 'turnOrder', 'meta', 'surface', 'render', 'components', 'plugins', 'pieces', 'setup', 'vocabulary'])
+const ENGINE_STRUCTURAL_KEYS = new Set(['topology', 'players', 'firstPlayer', 'turnOrder', 'rules', 'meta', 'surface', 'render', 'components', 'plugins', 'pieces', 'setup', 'vocabulary'])
 
 // The engine keys the page's own controls write. Every other top-level key -
 // a turn order, a vocabulary, a first player - is held as an other setting.
-const ENGINE_OWNED_KEYS = new Set(['topology', 'surface', 'render', 'setup', 'pieces', 'players', 'plugins', 'meta'])
+const ENGINE_OWNED_KEYS = new Set(['topology', 'surface', 'render', 'setup', 'pieces', 'players', 'plugins', 'rules', 'meta'])
 
 // Drafts saved before version 2 carried the variant's drawing program, its
 // vocabulary and its piece definitions as three separate fields. They are the
@@ -654,6 +683,8 @@ export function stateFromResolved(resolved, family, opts = {}) {
   } else if (setup !== undefined) {
     state.rawSetup = clone(setup)
   }
+
+  state.sharedRules = sharedRulesFrom(source.rules ?? resolved.rules)
 
   // Top-level rule keys count, and win, exactly as they do in play.
   const pluginBlock = clone(source.plugins?.[family] || {})

@@ -5,8 +5,8 @@ import { createGoPlayoutPolicy, createGoExpansionPolicy } from './playout-policy
 // authoring docs share one source of truth, and kept separate from `defaults`,
 // which only lists the keys that carry a default value.
 export const CONFIG_KEYS = new Set([
-  'allowPass', 'autoScore', 'boardSize', 'captureTarget', 'captures', 'cols', 'evaluate',
-  'handicap', 'hidden', 'koRule', 'komi', 'playerColours', 'positionBonus', 'prisoners', 'rows',
+  'allowPass', 'autoScore', 'boardSize', 'captures', 'cols', 'evaluate',
+  'announce', 'handicap', 'koRule', 'komi', 'playerColours', 'positionBonus', 'prisoners', 'rows',
   'scoring', 'setup', 'suicideAllowed', 'superko', 'turnLogic', 'winCondition',
 ])
 
@@ -30,7 +30,6 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
     superko: false,
     captures: true,
     allowPass: true,
-    captureTarget: null,
   }
 
   const config = { ...defaults, ...variantConfig }
@@ -217,7 +216,7 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
     // the following stones, and points out exactly which stones were captured
     // to both players." Both, so the announcement is addressed to everyone -
     // it is the one thing a phantom player learns for certain about the board.
-    if (hiddenSpec && captureCount > 0 && hiddenSpec.announce !== false) {
+    if (knowledgeOf && captureCount > 0 && config.announce !== false) {
       newSlice.announcements = announce(slice, {
         kind: 'capture',
         by: playerIndex,
@@ -290,10 +289,10 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
       if (outcome !== null && outcome !== undefined) return outcome
     }
 
-    if (config.captureTarget) {
-      if ((slice.captures[0] || 0) >= config.captureTarget) return 0
-      if ((slice.captures[1] || 0) >= config.captureTarget) return 1
-    }
+    // Without passing, a full board leaves the player to move with nothing to
+    // do, so the game is drawn (Capture Go, the Gomoku family). Their wins (a
+    // capture, a line) are shared rules, read before this.
+    if (config.allowPass === false && Array.isArray(slice.board) && slice.board.every(cell => cell !== null)) return 'draw'
 
     if (config.allowPass !== false && slice.passes >= 2) {
       if (config.autoScore === true) return score(slice).winner
@@ -444,12 +443,15 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
   // stands: an empty point and a hidden stone are indistinguishable, which is
   // the game. So the projection nulls the point rather than marking it, and
   // there is no `hidden` list to leak a count from.
-  const hiddenSpec = config.hidden || null
+  //
+  // What a seat sees is the shared `visibility` rule's to say (Phantom Go:
+  // `sees: own`); the rule registry hands its answer to withVisibility, below.
+  let knowledgeOf = null
 
   function projectForSeat(slice, seat) {
     if (!Array.isArray(slice.board)) return slice
-    const mine = playerColours[seat]
-    const board = slice.board.map(cell => (cell === null || cell === mine ? cell : null))
+    const known = knowledgeOf(slice, seat)
+    const board = slice.board.map((cell, point) => (known.get(point) === 'known' ? cell : null))
     // The announcement log is the referee speaking. Each entry says who may
     // hear it, and a seat is handed only its own.
     const announcements = Array.isArray(slice.announcements)
@@ -457,7 +459,7 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
       : slice.announcements
     // The point last played is the opponent's secret when it was his, and the
     // superko record is every earlier master board, stones and all (engine#224).
-    const lastPlaced = slice.lastPlaced !== null && slice.lastPlaced !== undefined && slice.board[slice.lastPlaced] === mine
+    const lastPlaced = slice.lastPlaced !== null && slice.lastPlaced !== undefined && known.get(slice.lastPlaced) === 'known'
       ? slice.lastPlaced : null
     return { ...slice, board, announcements, lastPlaced, previousStates: undefined }
   }
@@ -495,6 +497,16 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
       .filter(a => a.kind === 'capture' && (a.seats === 'all' || (Array.isArray(a.seats) && a.seats.includes(seat))))
     const stones = heard.flatMap(a => a.stones || [])
     return stones.length ? { seen: false, text: 'captures', cells: stones } : { seen: false, text: '?' }
+  }
+
+  // A Go board as the shared rules read it: each point with its stone, whose
+  // seat is its colour's place in playerColours.
+  function stonesOf(slice) {
+    return slice.board.map((cell, point) => [point, cell === null ? null : { owner: playerColours.indexOf(cell) }])
+  }
+
+  function boardCols(slice) {
+    return topology ? topology.cols : (config.cols || slice.cols || Math.round(Math.sqrt(slice.board.length)))
   }
 
   // What the referee says, appended to the slice rather than emitted, because
@@ -548,13 +560,34 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
       return { ...slice, deadStones }
     },
 
-    // Declared only by a variant that hides something; the registry reads the
-    // presence of this function as "this slice holds a secret", and ordinary
-    // Go holds none.
-    projectForSeat: hiddenSpec ? projectForSeat : undefined,
-    describeMoveForSeat: hiddenSpec ? describeMoveForSeat : undefined,
-    legalMovesForSeat: hiddenSpec ? legalMovesForSeat : undefined,
-    matchMove: hiddenSpec ? matchMove : undefined,
+    // How the shared rules read a Go board: points are indices, and a stone
+    // is its colour, whose seat is its place in playerColours.
+    ruleDefaults: {
+      visibility: { everyCell: (slice) => slice.board.map((cell, point) => point), cells: stonesOf },
+      // A line runs along a row, a column or either diagonal, whether or not
+      // the board draws its diagonals.
+      'win.line': {
+        axes: [[0, 1], [1, 0], [1, 1], [1, -1]],
+        step: (point, [dr, dc], sign, slice) => {
+          const cols = boardCols(slice), rows = slice.board.length / cols
+          const r = Math.floor(point / cols) + dr * sign, c = point % cols + dc * sign
+          return r >= 0 && r < rows && c >= 0 && c < cols ? r * cols + c : null
+        },
+        last: (slice) => slice.lastPlaced ?? null,
+        cells: stonesOf,
+      },
+      'win.threshold': { counter: 'captures' },
+      'win.no-pieces': { cells: stonesOf },
+    },
+
+    // Called by the rule registry when a variant switches on the shared
+    // `visibility` rule. The seat methods are installed only then: the
+    // registry reads projectForSeat's presence as "this slice holds a
+    // secret", and ordinary Go holds none.
+    withVisibility(knowledge) {
+      knowledgeOf = knowledge
+      return { projectForSeat, describeMoveForSeat, legalMovesForSeat, matchMove }
+    },
   }
 }
 

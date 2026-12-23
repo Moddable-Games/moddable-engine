@@ -11,9 +11,9 @@ export const CONFIG_KEYS = new Set([
   'dropNoDoubled', 'repetition', 'antiRoyal', 'pull', 'captureBy', 'kingFirstLeap', 'enPassantAlso', 'teamRoyal', 'enPassantLasts', 'hostage', 'throws', 'captureValues', 'victories', 'fileMasterPromotion', 'squareCapture', 'arrangement', 'pawnOfPawns', 'kingSwap', 'citadels',
   'onTurnEnd', 'pawnCaptureDirections', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
-  'castlingFree', 'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'flip', 'kingLeap', 'mateRequires', 'initialSteps', 'loseWithout', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
+  'castlingFree', 'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'flip', 'kingLeap', 'mateRequires', 'initialSteps', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
   'faceoff', 'freeze', 'goal', 'matchEnds', 'promotionZone', 'randomSetup', 'rookType', 'rows', 'royalType', 'setup', 'transfer',
-  'seesItsMoves', 'stalemateMeaning', 'teams', 'terrain', 'torpedo', 'turnEffects', 'turnLogic', 'visibility', 'winCondition',
+  'stalemateMeaning', 'teams', 'terrain', 'torpedo', 'turnEffects', 'turnLogic', 'winCondition',
 ])
 
 
@@ -2218,15 +2218,19 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return captured.wasPromoted ? (config.pawnType || 'pawn') : captured.type
   }
 
+  // Which way a seat's rows run as it advances: -1 up the board, 1 down.
+  function rowAdvance(seat) {
+    const advDir = config.advancement || { 0: -1, 1: 1 }
+    const advancement = typeof advDir === 'function' ? advDir(seat) : advDir[seat]
+    return Array.isArray(advancement) ? advancement[0] : advancement
+  }
+
   // Which rank a cell is on, counted from a seat's own edge of its own board:
   // 1 is that seat's back rank.
   function rankFromOwnEdge(pos, seat) {
     const plane = topology.rows * topology.cols
     const row = Math.floor((pos % plane) / topology.cols)
-    const advDir = config.advancement || { 0: -1, 1: 1 }
-    const advancement = typeof advDir === 'function' ? advDir(seat) : advDir[seat]
-    const dr = Array.isArray(advancement) ? advancement[0] : advancement
-    return dr === -1 ? topology.rows - row : row + 1
+    return rowAdvance(seat) === -1 ? topology.rows - row : row + 1
   }
 
   function canCastle(slice, playerIdx, kingFrom, kingDest, rookFrom, rookDest) {
@@ -2262,6 +2266,13 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       if (pieceAttacks(pos, target, piece, board)) return true
     }
     return false
+  }
+
+  // The cells touching a cell, every direction the board has, in cell
+  // order: what a blast or an aura reaches.
+  function around(cell) {
+    const diagonal = topology.diagonalNeighbours ? topology.diagonalNeighbours(cell) : []
+    return [...topology.neighbours(cell), ...diagonal].sort((a, b) => a - b)
   }
 
   function pieceAttacks(from, target, piece, board) {
@@ -2632,7 +2643,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     }
 
     if (config.moveApply) {
-      config.moveApply({ move, board, piece, playerIdx, topology, setCell, getCell })
+      config.moveApply({ move, board, piece, playerIdx, topology, setCell, getCell, around })
     } else if (move.castle) {
       setCell(board, move.to, getCell(board, move.from))
       setCell(board, move.from, null)
@@ -2783,6 +2794,11 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       ctx.hasEffect = (sq, type) => effects.some(e => e.sq === sq && e.type === type)
       ctx.removeEffect = (sq, type) => { effects = effects.filter(e => !(e.sq === sq && e.type === type)) }
       ctx.setSlice = (key, value) => { newSlice[key] = value }
+      ctx.around = around
+      ctx.attacks = (from, target, onBoard = board) => {
+        const attacker = getCell(onBoard, from)
+        return Boolean(attacker) && pieceAttacks(from, target, attacker, onBoard)
+      }
       config.afterMove(ctx)
     }
     effects = effects.filter(e => {
@@ -3091,20 +3107,32 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         currentPlayer: playerIdx,
         config,
         isInCheck: () => isInCheck(slice.board, playerIdx),
-        givesCheck: (move) => {
-          const testBoard = cloneBoard(slice.board)
-          applyMoveToBoard(testBoard, move)
-          const pc = config.playerCount || 2
-          for (let opp = 0; opp < pc; opp++) {
-            if (opp === playerIdx) continue
-            if (isInCheck(testBoard, opp)) return true
-          }
-          return false
+        givesCheck: (move) => givesCheck(slice.board, move, playerIdx),
+        // Whether the piece on `from` attacks `target`, as this plugin reads
+        // its pieces' moves: any piece, any board.
+        attacks: (from, target, board = slice.board) => {
+          const piece = getCell(board, from)
+          return Boolean(piece) && pieceAttacks(from, target, piece, board)
         },
+        around,
+        // A cell's rank counted from a seat's own back rank (1).
+        rank: rankFromOwnEdge,
       })
     }
 
     return legal
+  }
+
+  // Does `move`, made by `playerIdx` from `board`, put any other seat in check?
+  function givesCheck(board, move, playerIdx) {
+    const testBoard = cloneBoard(board)
+    applyMoveToBoard(testBoard, move)
+    const pc = config.playerCount || 2
+    for (let opp = 0; opp < pc; opp++) {
+      if (opp === playerIdx) continue
+      if (isInCheck(testBoard, opp)) return true
+    }
+    return false
   }
 
   // Gating is not a move of its own: it rides along with the move that opens the
@@ -3366,40 +3394,10 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return [...new Set(taken)]
   }
 
-  // A seat left without a piece of a type it must keep has lost: the tafl
-  // defenders without their king.
-  //
-  //     loseWithout: [null, king]
-  function lostWithout(slice) {
-    const rule = config.loseWithout
-    if (!Array.isArray(rule)) return null
-    for (let seat = 0; seat < rule.length; seat++) {
-      if (!rule[seat]) continue
-      const kept = allPositions().some(pos => {
-        const cell = getCell(slice.board, pos)
-        return cell && cell.owner === seat && cell.type === rule[seat]
-      })
-      if (!kept) return seatCount() === 2 ? 1 - seat : null
-    }
-    return null
-  }
-
   // A goal names the piece that must arrive, or none: in Dou Shou Qi "any one
   // of their pieces" entering the opponent's den wins.
   function isGoalPiece(piece) {
     return !goalRule.piece || goalRule.piece === 'any' || piece.type === goalRule.piece
-  }
-
-  // A goal may also need the arriving piece surrounded by its own side. Agon
-  // is won with the queen on the throne "and surround her with all six of her
-  // guards":
-  //     goal: { piece: queen, in: throne, escort: guard }
-  function escorted(board, pos, playerIdx) {
-    const around = topology.neighbours(pos)
-    return around.length > 0 && around.every(n => {
-      const cell = getCell(board, n)
-      return cell && cell.owner === playerIdx && cell.type === goalRule.escort
-    })
   }
 
   function goalRegionFor(playerIdx) {
@@ -3432,22 +3430,6 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     swept[mover] += sweptAngle(move.from, move.to)
     const tracked = { ...state, _swept: swept }
     return result && result.state ? { ...result, state: tracked } : tracked
-  }
-
-  function goalReached(slice, playerIdx) {
-    if (!goalRule) return null
-    const inGoal = goalRegionFor(playerIdx)
-    if (!inGoal) return null
-    for (const pos of allPositions()) {
-      const cell = getCell(slice.board, pos)
-      if (!cell || cell.owner !== playerIdx || !isGoalPiece(cell)) continue
-      if (!inGoal(pos)) continue
-      if (goalRule.escort && !escorted(slice.board, pos, playerIdx)) continue
-      if (goalRule.rotation === 'cw' && !((slice._swept || [0, 0])[playerIdx] > 0)) continue
-      if (goalRule.rotation === 'ccw' && !((slice._swept || [0, 0])[playerIdx] < 0)) continue
-      return playerIdx
-    }
-    return null
   }
 
   // `bareKing: win`, the Shatranj rule its descendants keep: capturing every
@@ -3489,10 +3471,6 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (faceoff !== null) return faceoff
     const repeated = repetitionOutcome(slice)
     if (repeated !== null) return repeated
-    const lost = lostWithout(slice)
-    if (lost !== null) return lost
-    const goal = goalReached(slice, playerIdx)
-    if (goal !== null) return goal
     const bare = bareKingOutcome(slice, playerIdx)
     if (bare !== null) return bare
     if (!config.winCondition) return null
@@ -3512,10 +3490,6 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     const repeated = repetitionOutcome(slice)
     if (repeated !== null) return repeated
 
-    const lost = lostWithout(slice)
-    if (lost !== null) return lost
-    const goal = goalReached(slice, playerIdx)
-    if (goal !== null) return goal
     const bare = bareKingOutcome(slice, playerIdx)
     if (bare !== null) return bare
 
@@ -3659,10 +3633,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // The first cell of a seat's back rank, on its own board.
   function backRankStart(seat) {
     const cols = topology.cols
-    const advDir = config.advancement || { 0: -1, 1: 1 }
-    const advancement = typeof advDir === 'function' ? advDir(seat) : advDir[seat]
-    const dr = Array.isArray(advancement) ? advancement[0] : advancement
-    return homePlaneStart(seat) + (dr === -1 ? (topology.rows - 1) * cols : 0)
+    return homePlaneStart(seat) + (rowAdvance(seat) === -1 ? (topology.rows - 1) * cols : 0)
   }
 
   // The en passant chance open to a pawn standing at `pos`.
@@ -3737,9 +3708,13 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return out
   }
 
+  // What a seat sees, once the shared `visibility` rule hands it over
+  // (withVisibility, below): a map of every square to 'known' or 'unknown'.
+  let knowledgeOf = null
+  let seesItsMoves = false
+
   function getVisibility(slice, full, viewerIndex) {
-    if (!config.visibility) return null
-    return config.visibility(slice, viewerIndex, { topology, generateMovesForPiece, allPositions, getCell })
+    return knowledgeOf ? knowledgeOf(slice, viewerIndex) : null
   }
 
   // The same knowledge, withheld instead of annotated. engine#155.
@@ -3761,7 +3736,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // clock resets on each of his Pawn moves. A seat keeps its own rights and an
   // en-passant square only when it can see the Pawn that made it.
   function projectForSeat(slice, seat) {
-    if (!config.visibility) return slice
+    if (!knowledgeOf) return slice
     const knowledge = getVisibility(slice, null, seat)
     if (!knowledge) return slice
     const board = Array.isArray(slice.board) ? slice.board.slice() : { ...slice.board }
@@ -3800,7 +3775,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // no tries. Its legal list names nothing the seat cannot see, and offering
     // tries from its own board offered moves the master board refuses: a Pawn
     // stepping onto a square a hidden piece fills (engine#244).
-    if (config.seesItsMoves) {
+    if (seesItsMoves) {
       const own = new Map()
       for (const m of getLegalMoves(slice, { ...(full || {}), __players: players, chess: slice })) {
         const tried = triedAs(m)
@@ -3956,7 +3931,78 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // what a check is. Deciding that N of them ends the game does not, so that
   // half is the registry's.
   const composedRules = []
-  const composedRuleDefaults = {}
+  // How a chess move reads to the shared rules a variant may switch on in its
+  // frontmatter (`rules: [forced-capture]`): a capture takes what stands on
+  // the destination, or a pawn en passant.
+  const composedRuleDefaults = {
+    'forced-capture': {
+      captureDetector: (move, state) => {
+        const target = state.board[move.to]
+        return (target !== null && target !== undefined) || Boolean(move.enPassant)
+      },
+    },
+  }
+  // Where a piece arriving wins (`goal:`), and how a chess board reads to the
+  // shared zone rule: a region named in frontmatter, cells numbered as the
+  // board is, and Rollerball's turn about the centre as a further test. A
+  // variant may also switch `win.zone` on itself in `engine.rules`.
+  // A turn of several moves (`engine.rules: turn.continuation`): in chess the
+  // move that ends a turn early is one that gives check.
+  composedRuleDefaults['turn.continuation'] = {
+    marked: (move, state, ctx) => givesNewCheck(state.board, move, ctx.playerIndex),
+    // The piece that moved (both, castling) and every piece giving check.
+    earners: (state, earning, ctx) => {
+      const cells = [earning.to, earning.rookTo].filter(cell => cell !== undefined)
+      const pc = config.playerCount || 2
+      for (let opp = 0; opp < pc; opp++) if (opp !== ctx.playerIndex) cells.push(...checkingCells(state.board, opp))
+      return cells
+    },
+    mover: (move) => move.from,
+    movesFor: (state, seat, ctx) => getLegalMoves(state, { ...ctx.fullState, __players: { ...ctx.fullState.__players, currentIndex: seat } }),
+  }
+  // A side's pieces are read off the board as it stands.
+  composedRuleDefaults['win.no-pieces'] = {}
+  // A move that checks (`engine.rules: no-check`), and one that mates: it
+  // checks, and the side checked has no legal reply. The replies are this
+  // plugin's own, so the rule does not judge them again.
+  composedRuleDefaults['no-check'] = {
+    givesCheck: (move, state, ctx) => givesCheck(state.board, move, ctx.playerIndex),
+    mates: (move, state, ctx) => {
+      const board = cloneBoard(state.board)
+      applyMoveToBoard(board, move)
+      const pc = config.playerCount || 2
+      for (let opp = 0; opp < pc; opp++) {
+        if (opp === ctx.playerIndex || !isInCheck(board, opp)) continue
+        const full = { ...ctx.fullState, __players: { ...ctx.fullState.__players, currentIndex: opp } }
+        if (getLegalMoves({ ...state, board }, full).length === 0) return true
+      }
+      return false
+    },
+  }
+  composedRuleDefaults.visibility = {
+    everyCell: () => allPositions(),
+    cells: (state) => allPositions().map(pos => [pos, getCell(state.board, pos)]),
+    reach: (state, cell, seat) => generateMovesForPiece(cell, state, seat).map(move => move.to),
+  }
+  composedRuleDefaults['win.zone'] = {
+    zone: (name, seat) => (name ? regionPredicate(name, seat) : null),
+    cells: (state) => allPositions().map(pos => [pos, getCell(state.board, pos)]),
+    neighbours: (pos) => topology.neighbours(pos),
+    qualifies: (state, pos, seat, rule) => {
+      const swept = (state._swept || [0, 0])[seat]
+      if (rule.rotation === 'cw') return swept > 0
+      if (rule.rotation === 'ccw') return swept < 0
+      return true
+    },
+    canMove: (state, seat, ctx) => {
+      if (!ctx.fullState) return true
+      return getLegalMoves(state, { ...ctx.fullState, __players: { ...ctx.fullState.__players, currentIndex: seat } }).length > 0
+    },
+  }
+  if (goalRule) {
+    composedRules.push('win.zone')
+    Object.assign(composedRuleDefaults['win.zone'], goalRule)
+  }
   if (config.checkThreshold) {
     composedRules.push('win.threshold')
     composedRuleDefaults['win.threshold'] = {
@@ -4112,11 +4158,14 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     const mover = full.__players.currentIndex
     const opponent = 1 - mover
     if ((config.playerCount || 2) > 2) return result
-    if (!isInCheck(state.board, opponent)) return result
 
+    // The move builds a fresh slice, so the count is carried over every move,
+    // not only a checking one: a quiet move dropped it, and nothing counted
+    // again for the rest of the game.
+    const checks = isInCheck(state.board, opponent)
     const counted = {
       ...state,
-      checkCount: { ...slice.checkCount, [mover]: (slice.checkCount[mover] || 0) + 1 },
+      checkCount: checks ? { ...slice.checkCount, [mover]: (slice.checkCount[mover] || 0) + 1 } : slice.checkCount,
     }
     return result && result.state ? { ...result, state: counted } : counted
   }
@@ -4130,17 +4179,41 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   //     mateRequires: { by: [queen, rook, knight], otherwise: draw, byOnly: { knight: draw } }
   // The run is kept per side on the slice: the checking types of each move
   // that gave check, cleared by a move that did not.
-  function checkersOf(board, defender) {
-    const types = []
+  // The squares of the pieces giving `defender` check.
+  function checkingCells(board, defender) {
+    const cells = []
     for (const target of allPositions()) {
       const cell = getCell(board, target)
       if (!cell || cell.owner !== defender || !isRoyal(cell.type, defender)) continue
       for (const pos of allPositions()) {
         const piece = getCell(board, pos)
-        if (piece && piece.owner !== defender && pieceAttacks(pos, target, piece, board)) types.push(piece.type)
+        if (piece && piece.owner !== defender && pieceAttacks(pos, target, piece, board)) cells.push(pos)
       }
     }
-    return types
+    return cells
+  }
+
+  function checkersOf(board, defender) {
+    return checkingCells(board, defender).map(pos => getCell(board, pos).type)
+  }
+
+  // Whether a move gives a check its opponent was not already under: a piece
+  // checking from a square it did not check from before. With no check on the
+  // board this is `givesCheck`.
+  function givesNewCheck(board, move, playerIdx) {
+    const pc = config.playerCount || 2
+    let after = null
+    for (let opp = 0; opp < pc; opp++) {
+      if (opp === playerIdx) continue
+      const before = checkingCells(board, opp)
+      if (!before.length) {
+        if (givesCheck(board, move, playerIdx)) return true
+        continue
+      }
+      if (!after) { after = cloneBoard(board); applyMoveToBoard(after, move) }
+      if (checkingCells(after, opp).some(pos => !before.includes(pos))) return true
+    }
+    return false
   }
 
   function applyMoveTrackingCheckRuns(inner, move, slice, full) {
@@ -4359,10 +4432,14 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // Declared only by a variant that actually hides something: the registry
     // treats the presence of this function as "this slice holds a secret", and
     // 140 chess variants hide nothing at all.
-    projectForSeat: config.visibility ? projectForSeat : undefined,
-    legalMovesForSeat: config.visibility ? legalMovesForSeat : undefined,
-    matchMove: config.visibility ? matchMove : undefined,
-    beliefForSeat: config.visibility ? beliefForSeat : undefined,
+    // Hidden information is switched on by the shared `visibility` rule; the
+    // rule registry calls this with its answer, and the seat methods it
+    // returns are what sessions, the referee and the AI read.
+    withVisibility(knowledge, settings) {
+      knowledgeOf = knowledge
+      seesItsMoves = settings.sees === 'own-and-moves'
+      return { projectForSeat, legalMovesForSeat, matchMove, beliefForSeat }
+    },
     positionKey,
     isInCheck,
     searchMakeMove,

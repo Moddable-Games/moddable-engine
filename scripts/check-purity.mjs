@@ -7,24 +7,18 @@
 // This survives line number changes from refactors. Use 'file:*' for entire files.
 // New violations cause failure; removing allowlisted violations is always safe.
 
-import { readFileSync, readdirSync, existsSync } from 'fs'
-import { resolve, join, relative } from 'path'
+import { readFileSync } from 'fs'
+import { resolve, relative } from 'path'
+import { walkFiles } from './lib/walk-files.mjs'
 
 const ROOT = import.meta.dirname ? resolve(import.meta.dirname, '..') : process.cwd()
 
 function scanSourceFiles() {
-  const results = []
-  const walk = (dir) => {
-    if (!existsSync(dir)) return
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name === 'node_modules' || entry.name === '__tests__' || entry.name === 'test-helpers') continue
-      const full = join(dir, entry.name)
-      if (entry.isDirectory()) walk(full)
-      else if (entry.name.endsWith('.js')) results.push(full)
-    }
-  }
-  walk(resolve(ROOT, 'packages'))
-  return results.filter(f => !f.includes('/plugins/'))
+  const files = walkFiles(resolve(ROOT, 'packages'), {
+    skip: ['node_modules', '__tests__', 'test-helpers'],
+    keep: name => name.endsWith('.js'),
+  })
+  return files.filter(f => !f.includes('/plugins/'))
 }
 
 function snippetKey(file, text) {
@@ -100,10 +94,6 @@ const ALLOWLIST = new Set([
   // --- topologies: render code and coordinate systems ---
   'packages/topologies/tableau/src/topology-tableau.js:*',
   "packages/topologies/grid/src/topology-grid.js|if (idStyle === 'go') return goId",
-
-  // --- rule: piece-type discriminators in attack detection (architecture, not game data) ---
-  "packages/rule/src/rules/attack-detection.js|if (!pConfig || pConfig.movement === 'pawn') {",
-  "packages/rule/src/rules/attack-detection.js|if (pConfig.movement === 'pawn') {",
 
   // --- core: FEN comment (not logic) ---
   "packages/core/src/fen-runs.js|// FEN run-length encoding for chess-like board not",

@@ -18,6 +18,27 @@ export function composeRules(rules, ruleConfigs = {}) {
     }
   }
 
+  // A rule writes only the state it declares it owns (`owns: [...]`), so two
+  // writers of one key are an error at the first move rather than a silent
+  // winner (engine#88: "if declared there it should not be in the plugin").
+  function owned(rule, fragment) {
+    if (!fragment) return fragment
+    const mine = rule.owns || []
+    const stray = Object.keys(fragment).filter(key => !mine.includes(key))
+    if (stray.length) {
+      throw new Error(`Rule "${rule.id}" wrote ${stray.map(k => `"${k}"`).join(', ')}, which it does not declare in owns (${mine.join(', ') || 'none'})`)
+    }
+    return fragment
+  }
+
+  const ownerOf = new Map()
+  for (const rule of ordered) {
+    for (const key of rule.owns || []) {
+      if (ownerOf.has(key)) throw new Error(`Rules "${ownerOf.get(key)}" and "${rule.id}" both own "${key}"`)
+      ownerOf.set(key, rule.id)
+    }
+  }
+
   const composed = {}
 
   composed.init = function initComposed(baseCtx) {
@@ -25,7 +46,7 @@ export function composeRules(rules, ruleConfigs = {}) {
     for (const rule of ordered) {
       if (!rule.hooks || !rule.hooks.init) continue
       const ctx = buildContext(baseCtx, rule)
-      const fragment = rule.hooks.init(ctx.config, ctx)
+      const fragment = owned(rule, rule.hooks.init(ctx.config, ctx))
       if (fragment) Object.assign(merged, fragment)
     }
     return merged
@@ -46,7 +67,7 @@ export function composeRules(rules, ruleConfigs = {}) {
     for (const rule of ordered) {
       if (!rule.hooks || !rule.hooks.beforeMove) continue
       const ctx = buildContext({ ...baseCtx, sliceState: current }, rule)
-      const fragment = rule.hooks.beforeMove(move, current, ctx)
+      const fragment = owned(rule, rule.hooks.beforeMove(move, current, ctx))
       if (fragment) current = { ...current, ...fragment }
     }
     return current
@@ -64,7 +85,7 @@ export function composeRules(rules, ruleConfigs = {}) {
     for (const rule of ordered) {
       if (!rule.hooks || !rule.hooks.applyMove) continue
       const ctx = buildContext({ ...baseCtx, sliceState: current }, rule)
-      const fragment = rule.hooks.applyMove(move, current, ctx)
+      const fragment = owned(rule, rule.hooks.applyMove(move, current, ctx))
       if (fragment) {
         current = { ...current, ...fragment }
         contributed = true
@@ -78,7 +99,7 @@ export function composeRules(rules, ruleConfigs = {}) {
     for (const rule of ordered) {
       if (!rule.hooks || !rule.hooks.afterMove) continue
       const ctx = buildContext({ ...baseCtx, sliceState: current }, rule)
-      const fragment = rule.hooks.afterMove(move, current, ctx)
+      const fragment = owned(rule, rule.hooks.afterMove(move, current, ctx))
       if (fragment) current = { ...current, ...fragment }
     }
     return current
@@ -143,6 +164,18 @@ export function composeRules(rules, ruleConfigs = {}) {
     }
     return null
   }
+
+  // How the rules' endings read a position for the AI: each rule that has a
+  // view scores it for ctx.playerIndex, and the scores add. null when no rule
+  // has one, so a game without them keeps the evaluator it had.
+  const evaluators = ordered.filter(rule => rule.hooks && rule.hooks.evaluate)
+  composed.evaluate = evaluators.length
+    ? function evaluateComposed(state, baseCtx) {
+      let total = 0
+      for (const rule of evaluators) total += rule.hooks.evaluate(state, buildContext({ ...baseCtx, sliceState: state }, rule)) || 0
+      return total
+    }
+    : null
 
   return composed
 }

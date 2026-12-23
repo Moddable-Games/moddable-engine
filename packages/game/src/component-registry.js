@@ -1,31 +1,23 @@
+import { createFactoryRegistry } from './factory-registry.js'
+
+// One factory registry per kind of component (a deck, dice), each made the
+// first time something registers or asks for that kind.
 export function createComponentRegistry() {
-  const factories = new Map()
+  const kinds = new Map()
 
-  function register(componentType, type, factory) {
-    const key = `${componentType}.${type}`
-    factories.set(key, factory)
-  }
-
-  function create(componentType, config) {
-    if (!config || !config.type) return null
-    const key = `${componentType}.${config.type}`
-    const factory = factories.get(key)
-    if (!factory) {
-      throw new Error(`No component factory registered for ${componentType} type "${config.type}"`)
+  function kind(componentType) {
+    if (!kinds.has(componentType)) {
+      kinds.set(componentType, createFactoryRegistry({
+        missing: (type) => `No component factory registered for ${componentType} type "${type}"`,
+      }))
     }
-    return factory(config)
+    return kinds.get(componentType)
   }
 
-  function has(componentType, type) {
-    return factories.has(`${componentType}.${type}`)
+  return {
+    register: (componentType, type, factory) => kind(componentType).register(type, factory),
+    create: (componentType, config) => kind(componentType).create(config),
+    has: (componentType, type) => kinds.has(componentType) && kinds.get(componentType).has(type),
+    getTypes: (componentType) => (kinds.has(componentType) ? kinds.get(componentType).getTypes() : []),
   }
-
-  function getTypes(componentType) {
-    const prefix = `${componentType}.`
-    return [...factories.keys()]
-      .filter(k => k.startsWith(prefix))
-      .map(k => k.slice(prefix.length))
-  }
-
-  return { register, create, has, getTypes }
 }

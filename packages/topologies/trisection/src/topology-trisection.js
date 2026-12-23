@@ -1,4 +1,4 @@
-import { parseRankRuns } from '../../../core/index.js'
+import { parseRankRuns, layoutFromElements } from '../../../core/index.js'
 import { buildCells, seatPoint, vertexKey, outline, SECTORS } from './geometry.js'
 
 // The hexagonal-trisection board (engine#26): a hexagon cut into three
@@ -555,11 +555,5 @@ function serializeKeyed(board, keys, vocabulary) {
 // The drawing program schema/produce-layout-trisection.js builds is already a
 // list of elements; rendering it is reading the hit targets back off it.
 export function renderTrisectionLayout(config = {}) {
-  const elements = config.elements || []
-  const cells = []
-  for (const el of elements) {
-    const key = el.attrs && el.attrs['data-sq']
-    if (key !== undefined) cells.push({ id: key, element: el })
-  }
-  return { width: config.width || 0, height: config.height || 0, elements, cells, labels: [], defs: [] }
+  return layoutFromElements(config)
 }

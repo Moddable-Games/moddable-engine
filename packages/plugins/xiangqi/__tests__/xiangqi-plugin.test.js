@@ -214,11 +214,5 @@ describe('plugin-xiangqi', () => {
       const plugin = createXiangqiPlugin()
       expect(plugin.sliceName).toBe('xiangqi')
     })
-
-    it('declares rules for composition', () => {
-      const plugin = createXiangqiPlugin()
-      expect(plugin.rules).toContain('constraint.region')
-      expect(plugin.rules).toContain('capture.screen-jump')
-    })
   })
 })

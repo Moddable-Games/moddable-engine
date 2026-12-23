@@ -1,6 +1,6 @@
 // Browser consumers: js/game-play.js, js/play.js, js/create.js
 import { createGameFromDefinition } from '../../game/index.js'
-import { WIRED_RULES } from './rules.js'
+import { RULES } from './rules.js'
 import { produce } from '../../schema/index.js'
 import { getVariantConfig, hasVariant, getSlugForKey, setVariantSources as _setVariantSources } from './variant-registry.js'
 import { definitionFromVariant, STRUCTURAL_KEYS } from './variant-definition.js'
@@ -199,7 +199,7 @@ export function createGameForFamily(family, opts = {}) {
     topologies: TOPOLOGIES,
     pluginFactories: { [family]: factory },
     components: COMPONENT_FACTORIES,
-    rules: WIRED_RULES,
+    rules: RULES,
     rngSeed: effectiveSeed,
   }
 
@@ -350,7 +350,7 @@ function resolveMeta(family, variant) {
         title: resolved.meta?.label || variant,
         slug: variant,
         parent: family,
-        engine: { players, firstPlayer: resolved.firstPlayer, turnOrder: resolved.turnOrder, plugins: { [family]: pluginConfig } },
+        engine: { players, firstPlayer: resolved.firstPlayer, turnOrder: resolved.turnOrder, rules: resolved.rules, plugins: { [family]: pluginConfig } },
       }
       if (topo.type) def.engine.topology = { ...topo }
       return def
@@ -379,7 +379,7 @@ function resolveMeta(family, variant) {
       title: resolved.meta?.label || variant,
       slug: variant,
       parent: family,
-      engine: { players, firstPlayer: resolved.firstPlayer, turnOrder: resolved.turnOrder, plugins: { [family]: pluginConfig } },
+      engine: { players, firstPlayer: resolved.firstPlayer, turnOrder: resolved.turnOrder, rules: resolved.rules, plugins: { [family]: pluginConfig } },
     }
     if (topo.type) def.engine.topology = { ...topo }
     if (resolved.render) def.engine.render = resolved.render

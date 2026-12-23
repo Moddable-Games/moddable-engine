@@ -1,4 +1,7 @@
-import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
+import { trickWinner as winnerOf, playableCards } from '../tricks.js'
+import { dealAround } from '../../../../component-deck/index.js'
+import { winnerOrDraw } from '../scores.js'
 
 // Calling: a declarer chooses a contract, and in some of them calls a King
 // whose holder becomes a partner without saying so; a talon is taken in
@@ -126,17 +129,13 @@ export function countCards(cards, s) {
 // The seat winning the trick as it stands. In a colour contract tarocks win
 // only a trick that tarocks were led to.
 function trickWinner(ctx, s, trick, colour = false) {
-  const led = suitOf(ctx, trick[0].card)
-  const tarocksCount = !colour || led === TRUMP
-  let best = trick[0]
-  for (const play of trick.slice(1)) {
-    const a = suitOf(ctx, play.card)
-    const b = suitOf(ctx, best.card)
-    if (a === TRUMP && tarocksCount) {
-      if (b !== TRUMP || tarockRank(ctx, s, play.card) > tarockRank(ctx, s, best.card)) best = play
-    } else if (a === led && b === led && suitRank(ctx, s, play.card) > suitRank(ctx, s, best.card)) best = play
-  }
-  return best.seat
+  // In a colour contract tarocks are trumps only when a tarock is led.
+  const tarocksCount = !colour || suitOf(ctx, trick[0].card) === TRUMP
+  return winnerOf(trick, {
+    suitOf: (id) => suitOf(ctx, id),
+    strengthOf: (id) => (suitOf(ctx, id) === TRUMP ? tarockRank(ctx, s, id) : suitRank(ctx, s, id)),
+    isTrump: (id) => tarocksCount && suitOf(ctx, id) === TRUMP,
+  })
 }
 
 // The cards a seat may play. `rules` says what the contract asks: `negative`
@@ -156,9 +155,13 @@ function playable(ctx, s, hand, trick, rules = {}) {
     if (rules.colour && tarocks.length < hand.length) options = hand.filter(id => !isTarock(ctx, id))
     options = pagatLast(options)
   } else {
-    const led = suitOf(ctx, trick[0].card)
-    const following = hand.filter(id => suitOf(ctx, id) === led)
-    options = following.length ? following : tarocks.length ? tarocks : hand
+    // Follow suit; else play a tarock.
+    options = playableCards(hand, trick, {
+      suitOf: (id) => suitOf(ctx, id),
+      strengthOf: () => 0,
+      isTrump: (id) => isTarock(ctx, id),
+      mustTrump: true,
+    })
     if (rules.negative) {
       const beating = options.filter(id => trickWinner(ctx, s, [...trick, { seat: -1, card: id }], rules.colour) === -1)
       if (beating.length) options = beating
@@ -180,14 +183,8 @@ function playable(ctx, s, hand, trick, rules = {}) {
 function dealHand(slice, dealNo, ctx, s) {
   const seats = ctx.seats
   const dealer = (seats - 1 + dealNo) % seats
-  const pool = createRng((slice.seed ^ Math.imul(dealNo + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
-  const hands = Array.from({ length: seats }, () => [])
-  let talon = []
-  let round = 0
-  while (pool.length) {
-    for (let p = 1; p <= seats && pool.length; p++) hands[(dealer + p) % seats].push(...pool.splice(0, s.packet))
-    if (round++ === 0) talon = pool.splice(0, s.talon)
-  }
+  // Packets round the table, the talon after the first round, then packets to the end.
+  const { hands, aside: [talon] } = dealAround(shuffledDeck(slice, ctx, dealNo), { players: seats, dealer, passes: [s.packet, { aside: s.talon }, { repeat: s.packet }] })
   const forehand = (dealer + 1) % seats
   return {
     ...slice,
@@ -624,9 +621,7 @@ function finishDeal(slice, scored, ctx, s) {
   const played = (slice.played || 0) + 1
   const lastDeal = scored
   if (played < s.deals) return dealHand({ ...slice, scores, played, lastDeal }, slice.deal + 1, ctx, s)
-  const best = Math.max(...scores)
-  const leaders = scores.map((v, i) => (v === best ? i : -1)).filter(i => i >= 0)
-  return { ...slice, scores, played, lastDeal, phase: 'over', finished: leaders.length === 1 ? leaders[0] : 'draw', next: null }
+  return { ...slice, scores, played, lastDeal, phase: 'over', finished: winnerOrDraw(scores), next: null }
 }
 
 // --- what a seat may know ------------------------------------------------------------

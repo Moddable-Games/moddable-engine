@@ -1,6 +1,7 @@
 import { concentricRings } from './concentric-rings.js'
 import { starStations } from './star.js'
 import { gridCrossGraph } from './grid-cross.js'
+import { runLayoutOps } from '../../../core/index.js'
 export const schema = {
   type: 'graph',
   required: ['nodes', 'edges'],
@@ -452,12 +453,7 @@ export function createGraphTopology(config) {
 // later.
 
 export function renderGraphLayout(config = {}) {
-  const elements = []
-  const cells = []
-  for (const op of config.ops || []) {
-    GRAPH_OP_HANDLERS[op.op](op, elements, cells)
-  }
-  return { width: config.width || 0, height: config.height || 0, elements, cells, labels: [], defs: [] }
+  return runLayoutOps(config, GRAPH_OP_HANDLERS)
 }
 
 const GRAPH_OP_HANDLERS = {

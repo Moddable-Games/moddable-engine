@@ -203,13 +203,6 @@ export const ultima = {
 
   // "Win by capturing the opponent's King on your turn. There is no check or
   // checkmate." A seat with no King has lost, whoever took it and however.
-  winCondition(state, ctx) {
-    const seats = ctx && ctx.config && ctx.config.playerCount ? ctx.config.playerCount : 2
-    for (let seat = 0; seat < seats; seat++) {
-      if (findKing(state.board, seat) < 0) return 1 - seat
-    }
-    return null
-  },
 }
 
 // One leap, then any further leap from where it landed. Each victim may be

@@ -1,5 +1,6 @@
 import { registerGame } from './game-registry.js';
 import { createSeededRng } from '../../core/index.js';
+import { shuffle } from './hex-board.js';
 import { EndlessSystems } from './data/endless-systems.js';
 import { MongoLayout } from './data/mongo-layout.js';
 
@@ -27,16 +28,6 @@ var classicColors = {
     coalition: '#AD1457',
     wanderers: '#4E342E'
 };
-
-function shuffle(arr, rng) {
-    for (var i = arr.length - 1; i > 0; i--) {
-        var j = rng.integer(0, i);
-        var tmp = arr[i];
-        arr[i] = arr[j];
-        arr[j] = tmp;
-    }
-    return arr;
-}
 
 function hexDistance(q1, r1, q2, r2) {
     return (Math.abs(q1 - q2) + Math.abs(q1 + r1 - q2 - r2) + Math.abs(r1 - r2)) / 2;

@@ -1,125 +1,103 @@
 import { createTurnContinuationRule } from '../src/rules/turn-continuation.js'
 
-describe('turn-continuation rule', () => {
-  describe('state-flag mode (morris pattern)', () => {
-    it('continues when named boolean field is true', () => {
-      const rule = createTurnContinuationRule({ mode: 'state-flag', field: 'awaitingRemoval' })
-      const result = rule.hooks.continueTurn({}, { awaitingRemoval: true }, {})
-      expect(result).toBe(true)
+// A move made from `before` by `seat`: what the rule records, and whether the
+// turn stays open.
+function after(rule, before, { seat = 0, move = 'm' } = {}) {
+  const fragment = rule.hooks.afterMove(move, before, { before, playerIndex: seat })
+  const state = { ...before, ...fragment }
+  return { turn: state._turn, continues: rule.hooks.continueTurn(move, state) }
+}
+
+const at = (number, moves = 0) => ({ _turn: { number, moves } })
+
+describe('turn.continuation', () => {
+  it('starts the count in its own state', () => {
+    expect(createTurnContinuationRule().hooks.init()).toEqual({ _turn: { number: 0, moves: 0 } })
+  })
+
+  it('a fixed number of moves a turn', () => {
+    const rule = createTurnContinuationRule({ moves: 2 })
+    expect(after(rule, at(0))).toEqual({ turn: { number: 0, moves: 1 }, continues: true })
+    expect(after(rule, at(0, 1))).toEqual({ turn: { number: 1, moves: 0 }, continues: false })
+  })
+
+  it('grows: turn n of the game is n + 1 moves', () => {
+    const rule = createTurnContinuationRule({ moves: 'grows' })
+    expect(after(rule, at(0)).continues).toBe(false)
+    expect(after(rule, at(2, 1)).continues).toBe(true)
+    expect(after(rule, at(2, 2)).continues).toBe(false)
+  })
+
+  it('a different count for the opening turn', () => {
+    const rule = createTurnContinuationRule({ moves: 2, firstTurn: 1 })
+    expect(after(rule, at(0)).continues).toBe(false)
+    expect(after(rule, at(1)).continues).toBe(true)
+  })
+
+  it('one count per seat', () => {
+    const rule = createTurnContinuationRule({ moves: [2, 1] })
+    expect(after(rule, at(0), { seat: 0 }).continues).toBe(true)
+    expect(after(rule, at(1), { seat: 1 }).continues).toBe(false)
+  })
+
+  it('early: ends - a move the game says ends a turn ends it there', () => {
+    const rule = createTurnContinuationRule({ moves: 3, early: 'ends', marked: (move) => move === 'check' })
+    expect(after(rule, at(0), { move: 'quiet' }).continues).toBe(true)
+    expect(after(rule, at(0), { move: 'check' })).toEqual({ turn: { number: 1, moves: 0 }, continues: false })
+  })
+
+  it('early: forbidden - such a move may only be the turn\'s last', () => {
+    const rule = createTurnContinuationRule({ moves: 2, early: 'forbidden', marked: (move) => move === 'check' })
+    const legal = ['quiet', 'check']
+    expect(rule.hooks.moveFilter(legal, at(0, 0), { playerIndex: 0 })).toEqual(['quiet'])
+    expect(rule.hooks.moveFilter(legal, at(0, 1), { playerIndex: 0 })).toEqual(legal)
+  })
+
+  describe('earned moves', () => {
+    // Moves name the piece making them; a marked move earns one more, made by
+    // another piece and not itself marked.
+    const earning = { piece: 'a', marked: true }
+    const rule = createTurnContinuationRule({
+      earns: 1, earnedBy: 'other', earnedMarked: 'forbidden',
+      marked: (move) => Boolean(move.marked),
+      earners: (state, earned) => [earned.piece],
+      mover: (move) => move.piece,
+      movesFor: (state) => state.available,
+    })
+    const board = (available) => ({ ...at(0), available })
+
+    it('a marked move earns one more; an earned move earns none', () => {
+      const first = after(rule, board([{ piece: 'b' }]), { move: earning })
+      expect(first).toEqual({ turn: { number: 0, moves: 1, extra: 1, earning }, continues: true })
+      const state = { ...board([]), _turn: first.turn }
+      expect(after(rule, state, { move: { piece: 'b', marked: true } }).continues).toBe(false)
     })
 
-    it('does not continue when field is false', () => {
-      const rule = createTurnContinuationRule({ mode: 'state-flag', field: 'awaitingRemoval' })
-      const result = rule.hooks.continueTurn({}, { awaitingRemoval: false }, {})
-      expect(result).toBe(false)
+    it('an unmarked move earns nothing', () => {
+      expect(after(rule, board([{ piece: 'b' }]), { move: { piece: 'a' } }).continues).toBe(false)
     })
 
-    it('does not continue when field is absent', () => {
-      const rule = createTurnContinuationRule({ mode: 'state-flag', field: 'awaitingRemoval' })
-      const result = rule.hooks.continueTurn({}, {}, {})
-      expect(result).toBe(false)
+    it('offers only moves by another piece, unmarked', () => {
+      const state = { ...board([]), _turn: { number: 0, moves: 1, extra: 1, earning } }
+      const legal = [{ piece: 'a' }, { piece: 'b', marked: true }, { piece: 'b' }]
+      expect(rule.hooks.moveFilter(legal, state, { playerIndex: 0 })).toEqual([{ piece: 'b' }])
     })
 
-    it('returns false if no field configured', () => {
-      const rule = createTurnContinuationRule({ mode: 'state-flag' })
-      const result = rule.hooks.continueTurn({}, { anything: true }, {})
-      expect(result).toBe(false)
+    it('is forfeited when no move can take it', () => {
+      expect(after(rule, board([{ piece: 'a' }, { piece: 'b', marked: true }]), { move: earning }).continues).toBe(false)
     })
   })
 
-  describe('remaining mode (backgammon pattern)', () => {
-    it('continues when array field has items', () => {
-      const rule = createTurnContinuationRule({ mode: 'remaining', field: 'movesRemaining' })
-      const result = rule.hooks.continueTurn({}, { movesRemaining: [3, 5] }, {})
-      expect(result).toBe(true)
-    })
-
-    it('does not continue when array field is empty', () => {
-      const rule = createTurnContinuationRule({ mode: 'remaining', field: 'movesRemaining' })
-      const result = rule.hooks.continueTurn({}, { movesRemaining: [] }, {})
-      expect(result).toBe(false)
-    })
-
-    it('continues when numeric field is positive', () => {
-      const rule = createTurnContinuationRule({ mode: 'remaining', field: 'actionsLeft' })
-      const result = rule.hooks.continueTurn({}, { actionsLeft: 2 }, {})
-      expect(result).toBe(true)
-    })
-
-    it('does not continue when numeric field is zero', () => {
-      const rule = createTurnContinuationRule({ mode: 'remaining', field: 'actionsLeft' })
-      const result = rule.hooks.continueTurn({}, { actionsLeft: 0 }, {})
-      expect(result).toBe(false)
-    })
-
-    it('returns false if field is missing', () => {
-      const rule = createTurnContinuationRule({ mode: 'remaining', field: 'movesRemaining' })
-      const result = rule.hooks.continueTurn({}, {}, {})
-      expect(result).toBe(false)
-    })
-
-    it('returns false if no field configured', () => {
-      const rule = createTurnContinuationRule({ mode: 'remaining' })
-      const result = rule.hooks.continueTurn({}, { movesRemaining: [1] }, {})
-      expect(result).toBe(false)
-    })
+  it('refuses settings it cannot play', () => {
+    expect(() => createTurnContinuationRule({ moves: 0 })).toThrow(/moves must be/)
+    expect(() => createTurnContinuationRule({ moves: [2, 'x'] })).toThrow(/moves must be/)
+    expect(() => createTurnContinuationRule({ early: 'sometimes' })).toThrow(/early must be/)
+    expect(() => createTurnContinuationRule({ earns: -1 })).toThrow(/earns must be/)
+    expect(() => createTurnContinuationRule({ earnedBy: 'same' })).toThrow(/earnedBy must be/)
+    expect(() => createTurnContinuationRule({ earnedMarked: 'maybe' })).toThrow(/earnedMarked must be/)
   })
 
-  describe('predicate mode (mancala last-seed-in-store)', () => {
-    it('calls the predicate function with move, state, ctx', () => {
-      const pred = (move, state) => state.landedInStore
-      const rule = createTurnContinuationRule({ mode: 'predicate', predicate: pred })
-      const result = rule.hooks.continueTurn({ pit: 3 }, { landedInStore: true }, {})
-      expect(result).toBe(true)
-    })
-
-    it('returns false when predicate returns false', () => {
-      const pred = (move, state) => state.landedInStore
-      const rule = createTurnContinuationRule({ mode: 'predicate', predicate: pred })
-      const result = rule.hooks.continueTurn({ pit: 3 }, { landedInStore: false }, {})
-      expect(result).toBe(false)
-    })
-
-    it('returns false if predicate is not a function', () => {
-      const rule = createTurnContinuationRule({ mode: 'predicate', predicate: 'not-a-fn' })
-      const result = rule.hooks.continueTurn({}, {}, {})
-      expect(result).toBe(false)
-    })
-
-    it('returns false if predicate not configured', () => {
-      const rule = createTurnContinuationRule({ mode: 'predicate' })
-      const result = rule.hooks.continueTurn({}, {}, {})
-      expect(result).toBe(false)
-    })
-  })
-
-  describe('default mode', () => {
-    it('defaults to state-flag', () => {
-      const rule = createTurnContinuationRule({ field: 'active' })
-      expect(rule.hooks.continueTurn({}, { active: true }, {})).toBe(true)
-      expect(rule.hooks.continueTurn({}, { active: false }, {})).toBe(false)
-    })
-  })
-
-  describe('composition with composeRules', () => {
-    it('works as a standard rule via compose (OR strategy)', async () => {
-      const { composeRules } = await import('../src/compose.js')
-      const rule = createTurnContinuationRule({ mode: 'state-flag', field: 'waiting' })
-      const other = {
-        id: 'other',
-        requires: [],
-        hooks: { continueTurn: () => false },
-      }
-      const composed = composeRules([other, rule])
-      expect(composed.continueTurn({}, { waiting: true }, {})).toBe(true)
-      expect(composed.continueTurn({}, { waiting: false }, {})).toBe(false)
-    })
-  })
-
-  it('has correct metadata', () => {
-    const rule = createTurnContinuationRule()
-    expect(rule.id).toBe('turn.continuation')
-    expect(rule.category).toBe('turn')
-    expect(rule.requires).toEqual([])
+  it('owns the state it keeps', () => {
+    expect(createTurnContinuationRule().owns).toEqual(['_turn'])
   })
 })

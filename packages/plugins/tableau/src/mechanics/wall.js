@@ -1,6 +1,8 @@
 import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
 import { kindOf, parseKind, isBonus, arrangements, isSevenPairs, isThirteenOrphans, isHalfPairs, waits, placements, doraAfter } from './mahjong-hands.js'
 import { SCORERS } from './mahjong-scoring.js'
+import { topScorers } from '../scores.js'
 
 // Wall: mahjong (engine#184). Four players draw from a wall and discard. A
 // discard may be claimed out of turn: "Win (any player)", then "Kong",
@@ -176,7 +178,7 @@ function winOnFlowers(slice, ctx) {
 
 function deal(slice, ctx) {
   const s = settings(ctx)
-  const wall = createRng((slice.seed ^ Math.imul(slice.deals + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
+  const wall = shuffledDeck(slice, ctx, slice.deals)
   let dead = null
   if (s.deadWall) {
     const tiles = wall.splice(wall.length - s.deadWall)
@@ -313,8 +315,7 @@ function endHand(slice, dealerKeeps, ctx, payment = null, counters = slice.count
   }
   const next = { ...slice, scores, dealer, roundWind, counters, lastHand: slice.lastHand }
   if (roundWind >= s.rounds) {
-    const top = Math.max(...scores)
-    const leaders = scores.map((v, i) => (v === top ? i : -1)).filter(i => i >= 0)
+    const leaders = topScorers(scores)
     for (const i of leaders) scores[i] += slice.pot / leaders.length
     return { ...next, scores, pot: 0, phase: 'over', finished: leaders.length === 1 ? leaders[0] : 'draw', next: null }
   }

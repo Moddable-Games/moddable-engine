@@ -6,7 +6,7 @@ export { produce } from './src/produce.js'
 export { produceLayout } from './src/produce-layout.js'
 export { resolveSurface, effectiveSurface, BUILTIN_SURFACES } from './src/surfaces.js'
 export { resolve as cascadeResolve, deepMerge, deriveDefaults } from './src/cascade-resolver.js'
-export { buildCrossMap } from './src/cross-map.js'
+export { buildCrossMap, zoneCellMap } from './src/cross-map.js'
 export { pieceImageKey, pieceImageKeys, symbolToPiece, drawsAsStandIn } from './src/piece-symbols.js'
 // Node-only exports (loader, rules-dir) are in ./node.js to avoid
 // pulling node:fs/promises into browser bundles via barrel import.

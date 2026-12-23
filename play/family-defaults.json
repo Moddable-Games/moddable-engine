@@ -5176,10 +5176,6 @@
                 }
               }
             },
-            "loseWithout": [
-              null,
-              "king"
-            ],
             "regions": {
               "throne": {
                 "cells": [

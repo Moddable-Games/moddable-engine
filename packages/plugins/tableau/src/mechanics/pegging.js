@@ -1,4 +1,6 @@
-import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
+import { partnerships } from '../partnerships.js'
+import { dealAround } from '../../../../component-deck/index.js'
 
 // Pegging: Cribbage for two, three or four (engine#184). Each hand has
 // three parts, as the page gives them:
@@ -30,17 +32,15 @@ const valueOf = (card) => Math.min(10, rankOf(card))
 
 function settings(ctx) {
   const c = ctx.config
-  const names = ctx.names
-  const seatOf = (n) => (typeof n === 'number' ? n : names.indexOf(n))
-  const teams = (c.partnerships || []).map(t => t.map(seatOf))
+  const { teams, sides, sideOf } = partnerships(ctx)
   return {
     each: Number(c.cardsEach ?? 6),
     toCrib: Number(c.toCrib ?? 2),
     fromDeck: Number(c.cribFromDeck ?? 0),
     target: Number(c.target ?? 121),
     teams,
-    sideOf: (seat) => { const i = teams.findIndex(t => t.includes(seat)); return i >= 0 ? i : seat },
-    sides: teams.length || ctx.seats,
+    sideOf,
+    sides,
   }
 }
 
@@ -110,9 +110,7 @@ function deal(slice, handNo, ctx) {
   const s = settings(ctx)
   const seats = ctx.seats
   const dealer = handNo % seats
-  const pool = createRng((slice.seed ^ Math.imul(handNo + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
-  const hands = Array.from({ length: seats }, () => [])
-  for (let k = 0; k < s.each; k++) for (let p = 1; p <= seats; p++) hands[(dealer + p) % seats].push(pool.shift())
+  const { hands, rest: pool } = dealAround(shuffledDeck(slice, ctx, handNo), { players: seats, dealer, passes: Array(s.each).fill(1) })
   const crib = pool.splice(0, s.fromDeck)
   return {
     ...slice,

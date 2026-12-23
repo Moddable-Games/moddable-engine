@@ -1,107 +1,97 @@
 import { readdirSync, readFileSync, existsSync } from 'fs'
 import { join } from 'path'
 import { RULES } from '../src/rules.js'
+import { getFamilies, getPlugin, createGameForFamily } from '../src/play.js'
+import { parseFrontmatter } from '../../schema/src/parse-frontmatter.js'
+import '../src/bootstrap-plugins.js'
+import '../test-helpers/setup-rules-reader.js'
 
-// engine#88. Eight plugins declare rule ids in a `rules: [...]` array. Until
-// this test, a declared id that no factory implements was discarded in silence:
-// `wrapPluginWithRules` filters the list by `registry.has(id)` and takes an
-// early return when nothing survives, so a plugin could name four rules,
-// implement all four privately, and nothing anywhere said the declaration had
-// no effect.
-//
-// That is the same failure as engine#68 and #139 - config declared and never
-// consumed - one level up, and it is why `packages/rule/` could sit unreachable
-// for three months while eight plugins claimed to use it.
-//
-// This test is the measurement. A declared id either has a factory in the
-// composition root's rule map or the declaration is a lie and should be
-// deleted. Both are cheap fixes; neither is what happens today.
-//
-// Registered is not the same as correct, and this test only checks the first.
-// draughts declares `capture.replacement`, which IS registered, and which
-// describes chess's capture rather than draughts's - a draughts capture is a
-// jump, and the captured piece sits on neither the origin nor the destination.
-// Wiring it removes nothing. Only the family's own tests can catch that, which
-// is why `packages/play/src/rules.js` is not yet passed to the game factory.
+// engine#88. A rule a plugin declares, or a variant switches on, must be one
+// the game actually composes. Until 2026-12-22 nineteen ids were declared
+// across seven plugins with no rule behind any of them, and the wrapper
+// dropped them in silence; a variant naming an unknown rule now fails at game
+// creation (resolveRuleOverrides), and this test holds the static picture.
 
-const PLUGIN_ROOT = join(process.cwd(), 'packages', 'plugins')
+const RULES_ROOT = process.env.MODDABLE_RULES_DIR || join(process.cwd(), '..', 'moddable-rules', 'games')
 
-// Every id currently declared with nothing behind it. Shrink-only: the fix for
-// an entry is either to implement the rule and register it, or to remove the
-// declaration from the plugin. Adding to this list is not a fix.
-const UNIMPLEMENTED = [
-  'capture.custodial',
-  'capture.mancala',
-  'capture.recruit',
-  'capture.screen-jump',
-  'check',
-  'checkmate',
-  'connection',
-  'constraint.facing',
-  'constraint.region',
-  'dice.move',
-  'mill.capture',
-  'mill.formation',
-  'pass.forced',
-  'placement',
-  'promotion.zone',
-  'property.rent',
-  'sowing',
-  'territory.count',
-  'treasury',
-]
-
-function declaredIds() {
-  const found = new Map()
-  for (const entry of readdirSync(PLUGIN_ROOT, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue
-    const srcDir = join(PLUGIN_ROOT, entry.name, 'src')
-    if (!existsSync(srcDir)) continue
-    for (const file of readdirSync(srcDir).filter(f => f.endsWith('.js'))) {
-      const text = readFileSync(join(srcDir, file), 'utf8')
-      const match = text.match(/^\s*rules:\s*\[([^\]]*)\]/m)
-      if (!match) continue
-      for (const raw of match[1].split(',')) {
-        const id = raw.trim().replace(/^['"]|['"]$/g, '')
-        if (id) found.set(id, entry.name)
-      }
-    }
+// Every plugin, built with its defaults, as a game would build it.
+function pluginDeclarations() {
+  const out = []
+  for (const family of getFamilies()) {
+    const factory = getPlugin(family)?.factory
+    if (!factory) continue
+    let plugin
+    try { plugin = factory({}, { definition: { players: ['a', 'b'] } }) } catch { continue }
+    out.push({ family, rules: plugin.rules || [], defaults: Object.keys(plugin.ruleDefaults || {}) })
   }
-  return found
+  return out
 }
 
-describe('declared rule ids (engine#88)', () => {
-  const DECLARED = declaredIds()
+// Every `engine.rules` a variant file in the rules corpus declares.
+function frontmatterRules() {
+  const out = []
+  if (!existsSync(RULES_ROOT)) return out
+  for (const family of readdirSync(RULES_ROOT)) {
+    const dir = join(RULES_ROOT, family, 'content', 'variants')
+    if (!existsSync(dir)) continue
+    for (const file of readdirSync(dir).filter(f => f.endsWith('.md'))) {
+      const parsed = parseFrontmatter(readFileSync(join(dir, file), 'utf8'))
+      const rules = (parsed.meta || parsed).engine?.rules
+      if (!rules) continue
+      const ids = (Array.isArray(rules) ? rules : [rules]).flatMap(r => (typeof r === 'string' ? [r] : Object.keys(r)))
+      out.push({ variant: `${family}/${file}`, ids })
+    }
+  }
+  return out
+}
 
-  // A guard that reads nothing passes. Assert it found the plugins first.
-  it('reads the plugin corpus', () => {
-    expect(DECLARED.size).toBeGreaterThan(15)
+describe('shared rule ids (engine#88)', () => {
+  const plugins = pluginDeclarations()
+  const variants = frontmatterRules()
+
+  // A guard that reads nothing passes. Assert it found something first.
+  it('reads the plugins and the variants that switch rules on', () => {
+    expect(plugins.length).toBeGreaterThan(10)
+    expect(plugins.find(p => p.family === 'draughts').rules).toContain('forced-capture')
+    expect(variants.map(v => v.variant)).toEqual(expect.arrayContaining(['chess/antichess.md']))
   })
 
-  it('names no id that is neither registered nor on the unimplemented list', () => {
-    const stray = [...DECLARED.keys()]
-      .filter(id => !(id in RULES))
-      .filter(id => !UNIMPLEMENTED.includes(id))
-      .sort()
-    expect(stray).toEqual([])
+  it('every rule a plugin declares is registered', () => {
+    const unwired = plugins.flatMap(p => p.rules.filter(id => !(id in RULES)).map(id => `${p.family}: ${id}`))
+    expect(unwired).toEqual([])
   })
 
-  it('the unimplemented list only shrinks', () => {
-    const missing = [...DECLARED.keys()].filter(id => !(id in RULES))
-    expect(missing.length).toBeLessThanOrEqual(UNIMPLEMENTED.length)
+  it('every rule a plugin gives settings for is a registered rule', () => {
+    const unknown = plugins.flatMap(p => p.defaults.filter(id => !(id in RULES)).map(id => `${p.family}: ${id}`))
+    expect(unknown).toEqual([])
   })
 
-  it('lists nothing on the unimplemented list that is now registered', () => {
-    const resolved = UNIMPLEMENTED.filter(id => id in RULES)
-    expect(resolved).toEqual([])
+  it('every rule a variant switches on is registered', () => {
+    const unwired = variants.flatMap(v => v.ids.filter(id => !(id in RULES)).map(id => `${v.variant}: ${id}`))
+    expect(unwired).toEqual([])
   })
 
   it('every registered factory builds a rule carrying its own id', () => {
     for (const [id, factory] of Object.entries(RULES)) {
       const rule = factory({})
-      expect(typeof rule).toBe('object')
       expect(rule.hooks).toBeTruthy()
-      expect(rule.id || id).toBeTruthy()
+      expect(rule.id).toBe(id)
     }
+  })
+
+  // The registry holds rules games play, not rules that might one day be
+  // wanted: building every playable variant must reach each one.
+  it('every registered rule is played by at least one variant', () => {
+    const manifest = JSON.parse(readFileSync(join(process.cwd(), 'play', 'playability-manifest.json'), 'utf8'))
+    const played = new Set()
+    for (const v of manifest.filter(entry => entry.playable)) {
+      const game = createGameForFamily(v.family, { variant: v.key, rngSeed: 1 })
+      for (const plugin of game.raw.registry.getPlugins()) for (const rule of plugin._rules || []) played.add(rule.id)
+    }
+    expect(Object.keys(RULES).filter(id => !played.has(id))).toEqual([])
+  })
+
+  it('every registered rule describes itself, for the docs', () => {
+    for (const [id, factory] of Object.entries(RULES)) expect(`${id}: ${factory({}).description || ''}`).toMatch(/: \S/)
   })
 })

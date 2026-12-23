@@ -567,11 +567,28 @@ export function createDraughtsPlugin(variantConfig = {}, context = {}) {
     pieceTypes: ['man', 'king'],
     vocabulary: VOCABULARY,
     config,
-    rules: ['capture.replacement', 'forced-capture', 'chain-capture', 'promotion.rank-reach'],
-    // Stopping an optional chain is offered alongside the captures that would
-    // continue it, and the forced-capture filter must not take it away.
+    // The shared rules this game composes. A capture is compulsory unless the
+    // variant says otherwise; the rule reads a capture's worth and tiebreaks
+    // through the functions given here.
+    rules: config.forcedCapture ? ['forced-capture'] : [],
     ruleDefaults: {
-      'forced-capture': { captureDetector: (m) => m.action === 'stop' || Boolean(m.captures && m.captures.length > 0) },
+      'forced-capture': {
+        maximalCapture: !!config.maximalCapture,
+        captureValue: (capture, state) => captureValue(state.board)(capture),
+        tiebreaks: [
+          // "With equal captures, a king must capture" (majorityPrefersKing).
+          ...(config.maximalCapture && config.majorityPrefersKing
+            ? [(captures, state) => {
+              const withKing = captures.filter(c => state.board[c.from]?.type === 'king')
+              return withKing.length > 0 ? withKing : captures
+            }]
+            : []),
+          ...(config.maximalCapture ? config.captureTiebreaks || [] : []).map(rule => (captures, state) => breakTie(captures, rule, state.board)),
+        ],
+        // Within a chain, the chain's own rules offer what may follow, an
+        // optional stop included.
+        appliesWhen: (state) => !state._chainActive,
+      },
     },
 
     init(pluginConfig, { request }) {
@@ -717,24 +734,8 @@ export function createDraughtsPlugin(variantConfig = {}, context = {}) {
         if (kingCaptures.length > 0) captures = kingCaptures
       }
 
-      if (config.forcedCapture && captures.length > 0) {
-        if (config.maximalCapture) {
-          const value = captureValue(slice.board)
-          const best = Math.max(...captures.map(value))
-          captures = captures.filter(c => value(c) >= best)
-
-          if (config.majorityPrefersKing) {
-            const withKing = captures.filter(c => {
-              const piece = slice.board[c.from]
-              return piece && piece.type === 'king'
-            })
-            if (withKing.length > 0) captures = withKing
-          }
-          for (const rule of config.captureTiebreaks || []) captures = breakTie(captures, rule, slice.board)
-        }
-        return hooks.moveFilter(captures, slice, full)
-      }
-
+      // Whether a capture must be played, and which, is the shared
+      // `forced-capture` rule's, configured in ruleDefaults below.
       const simpleMoves = applyKingMoveLimit(findSimpleMoves(slice.board, playerIndex), slice, playerIndex)
       const phalanxMoves = findPhalanxMoves(slice.board, playerIndex)
       return hooks.moveFilter([...captures, ...simpleMoves, ...phalanxMoves], slice, full)

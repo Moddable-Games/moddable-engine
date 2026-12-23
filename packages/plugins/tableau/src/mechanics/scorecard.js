@@ -1,4 +1,4 @@
-import { createRng } from '../../../../core/index.js'
+import { roundRng } from '../round-rng.js'
 
 // Scorecard dice: Yahtzee. "Roll all 5 dice. Optionally keep any dice and
 // re-roll the rest (up to 2 more times). After the final roll, choose one
@@ -42,7 +42,7 @@ const indexOf = (id) => +String(id).slice(3).split('-')[0]
 function roll(slice, keep, s) {
   // Each roll from its own generator, seeded from the game's seed and how
   // many rolls came before, so applying a move stays a pure function.
-  const rng = createRng((slice.seed ^ Math.imul(slice.rollCount + 1, 0x9E3779B1)) >>> 0)
+  const rng = roundRng(slice, slice.rollCount)
   const dice = Array.from({ length: s.dice }, (_, i) => (keep.includes(i) ? slice.dice[i] : rng.nextInt(1, 6)))
   return { dice, rollCount: slice.rollCount + 1 }
 }

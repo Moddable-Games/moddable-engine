@@ -149,16 +149,27 @@ describe('terminal-outcome: duckChess', () => {
 })
 
 describe('terminal-outcome: djambi', () => {
-  // Djambi's winCondition runs over raw board state, so we test it directly
-  // rather than through the game factory (which needs 4-player FEN4 parsing)
+  // The last chief standing wins: the shared win.no-pieces rule, switched on
+  // in the page with `piece: chief`. Played on the real board with chiefs
+  // taken off it.
+  function withChiefsOf(seats) {
+    const game = createGame('chess', 'djambi')
+    const slice = game.getState().slice
+    const board = slice.board.map(cell => (cell && cell.type === 'chief' && !seats.includes(cell.owner) ? null : cell))
+    game.loadState({ slice: { ...slice, board }, players: { currentIndex: 0 } })
+    return game
+  }
+
   it('fires: only one chief left', () => {
-    const state = { board: [{ type: 'chief', owner: 0 }, null, null] }
-    expect(djambi.winCondition(state)).toBe(0)
+    expect(withChiefsOf([2]).checkWin()).toBe(2)
   })
 
-  it('continues: multiple chiefs alive', () => {
-    const state = { board: [{ type: 'chief', owner: 0 }, { type: 'chief', owner: 2 }, null] }
-    expect(djambi.winCondition(state)).toBeNull()
+  it('continues: multiple chiefs alive, the seats without one leave the table', () => {
+    expect(withChiefsOf([0, 2]).checkWin()).toEqual({ eliminate: [1, 3] })
+  })
+
+  it('draws: no chief left', () => {
+    expect(withChiefsOf([]).checkWin()).toBe('draw')
   })
 })
 
@@ -270,10 +281,17 @@ describe('terminal-outcome: breakthrough', () => {
 })
 
 describe('terminal-outcome: racingKings', () => {
-  it('fires: white king on rank 8, black cannot reach it -> white wins', () => {
-    // White king on a8(0), black king on h1(63). White wins outright.
-    const game = setupGame('racingKings', 'K7/8/8/8/8/8/8/7k')
+  // The goal is the shared win.zone rule with equalTurns (racing-kings.md):
+  // White's arrival gives Black one reply, and a Black arrival on it draws.
+  // zone-win.test.js plays the cases move by move.
+  it('fires: white king on rank 8 after Black\'s reply -> white wins', () => {
+    const game = setupGame('racingKings', 'K7/8/8/8/8/8/8/7k', 1)
     expect(game.checkWin()).toBe(0)
+  })
+
+  it('waits: white king just arrived -> Black has a reply', () => {
+    const game = setupGame('racingKings', 'K7/8/8/8/8/8/8/7k', 0)
+    expect(game.checkWin()).toBeNull()
   })
 
   it('near-miss: neither king on rank 8 -> game continues', () => {
@@ -281,19 +299,9 @@ describe('terminal-outcome: racingKings', () => {
     expect(game.checkWin()).toBeNull()
   })
 
-  it('known gap: equalising move not implemented (white on rank 8, black could reach)', () => {
-    // Per racing-kings.md: "If White reaches rank 8, Black gets one more move"
-    // Current implementation declares white wins immediately without the equalising move.
-    // This test documents the gap rather than asserting correct behaviour.
-    // Correct: if black can reach rank 8 in one move, result should be draw.
-    // Actual: white wins immediately.
-    const game = setupGame('racingKings', 'K7/8/8/8/8/8/8/6k1')
-    // Black king at g1(62) can reach rank 8 in several moves, not one.
-    // Use: black king at a7(8) which is one move from a8.
-    const game2 = setupGame('racingKings', 'K7/k7/8/8/8/8/8/8')
-    const result = game2.checkWin()
-    // Documents current (incorrect) behaviour: white wins without equalising move
-    expect(result).toBe(0)
+  it('equalised: both kings on rank 8 after Black\'s reply -> draw', () => {
+    const game = setupGame('racingKings', 'K6k/8/8/8/8/8/8/8', 1)
+    expect(game.checkWin()).toBe('draw')
   })
 })
 

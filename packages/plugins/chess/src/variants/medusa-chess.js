@@ -2,30 +2,19 @@ export const medusaChess = {
   key: 'medusaChess',
   slug: 'medusa-chess',
 
+  // A queen that moves turns to stone, for a turn, every enemy piece but a
+  // king that it attacks.
   afterMove(ctx) {
-    const { move, board, effects, topology, playerIdx } = ctx
+    const { move, board } = ctx
     const piece = board[move.to]
     if (!piece || piece.type !== 'queen') return
-    const cols = topology ? topology.cols : 8
-    const rows = board.length / cols
     const owner = piece.owner
     const opponent = 1 - owner
-    const DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]
-    const r = Math.floor(move.to / cols), c = move.to % cols
-    for (const [dr, dc] of DIRS) {
-      let nr = r + dr, nc = c + dc
-      while (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
-        const sq = nr * cols + nc
-        const target = board[sq]
-        if (target) {
-          if (target.owner === opponent && target.type !== 'king') {
-            if (!ctx.hasEffect(sq, 'petrify')) {
-              ctx.addEffect({ sq, type: 'petrify', duration: 2, owner })
-            }
-          }
-          break
-        }
-        nr += dr; nc += dc
+    for (let sq = 0; sq < board.length; sq++) {
+      const target = board[sq]
+      if (!target || target.owner !== opponent || target.type === 'king') continue
+      if (ctx.attacks(move.to, sq) && !ctx.hasEffect(sq, 'petrify')) {
+        ctx.addEffect({ sq, type: 'petrify', duration: 2, owner })
       }
     }
   },

@@ -5,19 +5,21 @@ import { resolveVariantBoard, loadBoardContent } from './variant-frontmatter.js'
 import { defaultState, buildResolvedFromState, buildSetup, parseSetup, stateFromResolved, resolveImported, isGrid, isTableGame,
   frontmatterFromState, exportText, pieceSpecsFromState, familyOf, extendsOf, inlineExtends, stateFromTemplate, slugify, overrideLook, setGridLayout, setTopologyType, emptyExtra,
   setHexShape, paintCell, restoreAllCells,
-  placementKey, setupText, setupFormOf } from './create-state.js'
+  placementKey, setupText, setupFormOf, sharedRulesFrom } from './create-state.js'
 import { FAMILY_RULES, defaultRuleValues, buildRulesPanel, toPluginConfig } from './create-rules.js'
 import { movesForSpec, boardFromPlacement, paintDots, previewTopology, centreCell, cellForKey } from './create-preview.js'
 import { defaultPlayers, buildPlayersPanel, resizePlayers, MAX_PLAYERS } from './create-players.js'
 import { exportSvgFile, exportPngFile } from './svg-export.js'
 import * as drafts from './create-drafts.js'
 import { buildExtrasPanel } from './create-extras.js'
+import { buildSharedRulesPanel } from './create-shared-rules.js'
 import { artUrl, buildArtworkPicker } from './create-artwork.js'
-import { getConfigKeys, getPlugin, createGameForFamily, definitionFromResolved, findFamilyPlugin, settingsFor } from '../packages/play/index.js'
+import { getConfigKeys, getPlugin, createGameForFamily, definitionFromResolved, findFamilyPlugin, settingsFor, availableRules } from '../packages/play/index.js'
 import { getDeckConfig } from '../packages/component-deck/index.js'
 import { buildShapePanel, withValue } from './create-shape.js'
 import { tableLayout } from './card-table.js'
 import { splitCellId, fileNames, intersectionIndex } from '../packages/core/index.js'
+import { downloadText } from './download.js'
 
 let galleryIndex = null
 let state = defaultState('chess')
@@ -299,7 +301,7 @@ function reanchorPlacement(oldRows, oldCols, rows, cols) {
 }
 
 async function loadGallery() {
-  try { galleryIndex = await fetch('../pieces/gallery-index.json?v=1.0.61').then(r => r.json()) }
+  try { galleryIndex = await fetch('../pieces/gallery-index.json?v=1.0.62').then(r => r.json()) }
   catch { galleryIndex = [] }
 }
 
@@ -974,6 +976,35 @@ function renderRules() {
     render()
     updateInfoText()
   })
+  renderSharedRules()
+}
+
+// --- shared rules ---
+
+// The rules the family's plugin can play, asked of the plugin itself: the
+// list follows the registry and what each family explains, not this page.
+function renderSharedRules() {
+  const panel = $('shared-rules-panel')
+  if (!panel) return
+  // A draft saved before this panel holds its rules among the other settings.
+  if (!Array.isArray(state.sharedRules)) {
+    state.sharedRules = sharedRulesFrom(state.extra?.engine?.rules)
+    if (state.extra?.engine) delete state.extra.engine.rules
+  }
+  let available = []
+  try {
+    const entry = getPlugin(state.family)
+    available = entry ? availableRules(entry.factory(toPluginConfig(state.family, state.rules || {}), { definition: {} })) : []
+  } catch {
+    available = []
+  }
+  const entries = state.sharedRules || []
+  $('shared-rules-group').hidden = !available.length && !entries.length
+  buildSharedRulesPanel(panel, available, entries, (next) => {
+    state.sharedRules = next
+    render()
+    updateInfoText()
+  })
 }
 
 // --- other settings ---
@@ -1121,13 +1152,7 @@ async function importYaml(text) {
 function exportYaml() {
   const yaml = exportText(state)
 
-  const blob = new Blob([yaml], { type: 'text/yaml' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${slugify(state.title)}.md`
-  a.click()
-  URL.revokeObjectURL(url)
+  downloadText(yaml, 'text/yaml', `${slugify(state.title)}.md`)
 }
 
 // --- topology visibility ---

@@ -14,10 +14,9 @@ import { reversiEvaluate } from '../../plugins/reversi/index.js'
 import { shogiEvaluate } from '../../plugins/shogi/index.js'
 import { xiangqiEvaluate } from '../../plugins/xiangqi/index.js'
 
-const { longestRun: _goLongestRun, ...goRest } = goVariants
 
 registerVariants('chess', chessVariants)
-registerVariants('go', goRest)
+registerVariants('go', goVariants)
 registerVariants('draughts', {})
 registerVariants('reversi', {})
 registerVariants('shogi', {})

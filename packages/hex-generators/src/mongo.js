@@ -1,5 +1,6 @@
 import { registerGame } from './game-registry.js';
 import { createSeededRng } from '../../core/index.js';
+import { shuffle } from './hex-board.js';
 import { MongoLayout } from './data/mongo-layout.js';
 import { MongoTiles } from './data/mongo-tiles.js';
 
@@ -14,16 +15,6 @@ var classicColors = {
     jungle: '#388E3C',
     market: '#FFD700'
 };
-
-function shuffle(arr, rng) {
-    for (var i = arr.length - 1; i > 0; i--) {
-        var j = rng.integer(0, i);
-        var tmp = arr[i];
-        arr[i] = arr[j];
-        arr[j] = tmp;
-    }
-    return arr;
-}
 
 function buildCommodityStr(tile) {
     var parts = [];

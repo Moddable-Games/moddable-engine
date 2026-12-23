@@ -1,4 +1,7 @@
-import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
+import { partnerships } from '../partnerships.js'
+import { trickWinner as winnerOf, playableCards } from '../tricks.js'
+import { dealAround } from '../../../../component-deck/index.js'
 import { rankName, suitName } from '../cards.js'
 
 // Trump points: partnership trick-taking for card points in which trumps rank
@@ -39,9 +42,7 @@ function settings(ctx) {
   const c = ctx.config
   const order = (list) => new Map((list || []).map((r, i) => [rankName(r), i]))
   const values = (map) => new Map(Object.entries(map || {}).map(([r, v]) => [rankName(r), Number(v)]))
-  const names = ctx.names
-  const seatOf = (n) => (typeof n === 'number' ? n : names.indexOf(n))
-  const teams = (c.partnerships || [[0, 2], [1, 3]]).map(t => t.map(seatOf))
+  const { teams, sideOf } = partnerships(ctx, [[0, 2], [1, 3]])
   const d = c.declarations || null
   return {
     plain: order(c.rankOrder),
@@ -53,7 +54,7 @@ function settings(ctx) {
     before: c.dealBefore || [3, 2],
     after: { taker: Number(c.dealAfter?.taker ?? 2), others: Number(c.dealAfter?.others ?? 3) },
     teams,
-    sideOf: (seat) => teams.findIndex(t => t.includes(seat)),
+    sideOf,
     declarations: d && {
       sequenceOrder: order(d.sequenceOrder),
       sequences: Object.entries(d.sequences || {}).map(([n, v]) => [Number(n), Number(v)]).sort((a, b) => b[0] - a[0]),
@@ -69,36 +70,24 @@ const strength = (ctx, s, id, trump) => (isTrump(ctx, id, trump) ? 100 + s.trump
 const pointsOf = (ctx, s, id, trump) => (isTrump(ctx, id, trump) ? s.trumpValues : s.values).get(ctx.card(id).rank) || 0
 
 function trickWinner(ctx, s, trick, trump) {
-  const led = ctx.card(trick[0].card).suit
-  let best = trick[0]
-  for (const play of trick.slice(1)) {
-    const a = ctx.card(play.card), b = ctx.card(best.card)
-    const aT = a.suit === trump, bT = b.suit === trump
-    if (aT && !bT) best = play
-    else if (aT === bT && a.suit === b.suit && strength(ctx, s, play.card, trump) > strength(ctx, s, best.card, trump)) best = play
-    else if (!aT && !bT && a.suit === led && b.suit !== led) best = play
-  }
-  return best.seat
+  return winnerOf(trick, {
+    suitOf: (id) => ctx.card(id).suit,
+    strengthOf: (id) => strength(ctx, s, id, trump),
+    isTrump: (id) => ctx.card(id).suit === trump,
+  })
 }
 
 // The cards a seat may play to the trick as it stands.
 export function playable(ctx, s, hand, trick, seat, trump) {
-  if (!trick.length) return hand
-  const suit = (id) => ctx.card(id).suit
-  const led = suit(trick[0].card)
-  const trumps = hand.filter(id => suit(id) === trump)
-  const highestTrump = Math.max(-1, ...trick.filter(p => suit(p.card) === trump).map(p => strength(ctx, s, p.card, trump)))
-  const over = trumps.filter(id => strength(ctx, s, id, trump) > highestTrump)
-  if (led === trump) {
-    if (!trumps.length) return hand
-    return over.length ? over : trumps
-  }
-  const following = hand.filter(id => suit(id) === led)
-  if (following.length) return following
-  const winner = trickWinner(ctx, s, trick, trump)
-  if (s.sideOf(winner) === s.sideOf(seat)) return hand
-  if (!trumps.length) return hand
-  return over.length ? over : trumps
+  // Follow suit; else trump and overtrump, unless one's partner holds the trick.
+  return playableCards(hand, trick, {
+    suitOf: (id) => ctx.card(id).suit,
+    strengthOf: (id) => strength(ctx, s, id, trump),
+    isTrump: (id) => ctx.card(id).suit === trump,
+    mustTrump: true,
+    mustOvertrump: true,
+    partnerWinning: () => s.sideOf(trickWinner(ctx, s, trick, trump)) === s.sideOf(seat),
+  })
 }
 
 // --- declarations ---------------------------------------------------------
@@ -202,9 +191,7 @@ const SUITS = ['clubs', 'diamonds', 'hearts', 'spades']
 function dealHand(slice, dealNo, ctx, s) {
   const seats = ctx.seats
   const dealer = (seats - 1 + dealNo) % seats
-  const pool = createRng((slice.seed ^ Math.imul(dealNo + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
-  const hands = Array.from({ length: seats }, () => [])
-  for (const packet of s.before) for (let p = 1; p <= seats; p++) hands[(dealer + p) % seats].push(...pool.splice(0, packet))
+  const { hands, rest: pool } = dealAround(shuffledDeck(slice, ctx, dealNo), { players: seats, dealer, passes: s.before })
   const upcard = pool.shift()
   return {
     ...slice,

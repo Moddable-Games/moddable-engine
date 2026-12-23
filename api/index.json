@@ -25,8 +25,8 @@
     {
       "path": "/api/puzzles/index.json",
       "type": "json",
-      "description": "Puzzles — 1,829 puzzles across 10 game families, with positions, solutions, licences and difficulty measured by the engine's own AI",
-      "count": 1829
+      "description": "Puzzles — 1,823 puzzles across 10 game families, with positions, solutions, licences and difficulty measured by the engine's own AI",
+      "count": 1823
     }
   ],
   "deprecations": [

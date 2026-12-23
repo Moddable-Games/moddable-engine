@@ -1,5 +1,3 @@
-import { pieceAttacksSquare } from '../variant-helpers.js'
-
 export const gridChess = {
   key: 'gridChess',
   slug: 'grid-chess',
@@ -14,7 +12,7 @@ export const gridChess = {
       testBoard[m.to] = testBoard[m.from]
       testBoard[m.from] = null
       if (m.promotion) testBoard[m.to] = { type: m.promotion, owner: player }
-      return !isInGridCheck(testBoard, player, cols)
+      return !isInGridCheck(testBoard, player, cols, ctx)
     })
   },
 }
@@ -25,18 +23,17 @@ function crossesGridLine(from, to, cols) {
   return Math.floor(fr / 2) !== Math.floor(tr / 2) || Math.floor(fc / 2) !== Math.floor(tc / 2)
 }
 
-function isInGridCheck(board, player, cols) {
+function isInGridCheck(board, player, cols, ctx) {
   let kingPos = -1
   for (let i = 0; i < board.length; i++) {
     if (board[i] && board[i].type === 'king' && board[i].owner === player) { kingPos = i; break }
   }
   if (kingPos === -1) return false
   const attacker = 1 - player
-  const rows = board.length / cols
   for (let i = 0; i < board.length; i++) {
     if (!board[i] || board[i].owner !== attacker) continue
     if (!crossesGridLine(i, kingPos, cols)) continue
-    if (pieceAttacksSquare(board[i], i, kingPos, board, cols, rows)) return true
+    if (ctx.attacks(i, kingPos, board)) return true
   }
   return false
 }

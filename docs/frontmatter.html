@@ -7,7 +7,7 @@
 <meta name="description" content="How to write engine: blocks in game variant frontmatter.">
 <meta property="og:title" content="Frontmatter Schema — Moddable Engine">
 <meta property="og:description" content="How to write engine: blocks in game variant frontmatter.">
-<meta property="og:image" content="https://engine.moddable.games/og/docs-frontmatter.png?v=1.0.61">
+<meta property="og:image" content="https://engine.moddable.games/og/docs-frontmatter.png?v=1.0.62">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://engine.moddable.games/docs/frontmatter.html">
@@ -16,11 +16,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Frontmatter Schema — Moddable Engine">
 <meta name="twitter:description" content="How to write engine: blocks in game variant frontmatter.">
-<meta name="twitter:image" content="https://engine.moddable.games/og/docs-frontmatter.png?v=1.0.61">
+<meta name="twitter:image" content="https://engine.moddable.games/og/docs-frontmatter.png?v=1.0.62">
 <meta name="theme-color" content="#0a0d2a">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-<link rel="stylesheet" href="../css/home.css?v=1.0.61">
-<link rel="stylesheet" href="../css/docs.css?v=1.0.61">
+<link rel="stylesheet" href="../css/home.css?v=1.0.62">
+<link rel="stylesheet" href="../css/docs.css?v=1.0.62">
 </head>
 <body>
 
@@ -134,6 +134,81 @@ engine:
 
   <h3 id="pieces">pieces</h3>
   <p>Which piece set to use and optional configuration (borders, vocabulary mapping, FEN overrides).</p>
+
+  <h3 id="rules">rules</h3>
+  <p>Rules from the shared registry the variant plays. A shared rule is written once and works in any family: the family says how its moves read to the rule, and the variant says whether to play it. List rules to switch them on, or give settings, or switch one off with <code>false</code>:</p>
+  <pre><code>engine:
+  rules: [forced-capture]
+
+engine:
+  rules:
+    forced-capture: { maximalCapture: true }
+    win.threshold: false</code></pre>
+  <p>A variant's rules decide the game before the family's own endings do. A rule the engine does not have stops the game being created rather than being ignored. A family may also switch a shared rule on from one of its own settings: draughts' <code>forcedCapture</code> and chess's <code>goal</code> compose <code>forced-capture</code> and <code>win.zone</code>. The shared rules, read from the registry:</p>
+  <!-- shared-rules:start -->
+  <table class="docs-table">
+    <thead><tr><th>Rule</th><th>What it does</th><th>Settings</th><th>The game supplies</th><th>Played by</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>forced-capture</code></td>
+        <td>When a capture can be made, one must be; optionally the one that takes the most.</td>
+        <td><code>maximalCapture</code></td>
+        <td><code>captureDetector</code>, <code>captureValue</code>, <code>tiebreaks</code>, <code>appliesWhen</code></td>
+        <td>24: Antichess, Giveaway, Suicide Chess, Alquerque, Bashni, Brazilian Draughts, Canadian Draughts, Czech Draughts and 16 more</td>
+      </tr>
+      <tr>
+        <td><code>no-check</code></td>
+        <td>A move may not give check; optionally, unless it mates.</td>
+        <td><code>unlessMates</code></td>
+        <td><code>givesCheck</code>, <code>mates</code></td>
+        <td>2: Checkless Chess, Racing Kings</td>
+      </tr>
+      <tr>
+        <td><code>turn.continuation</code></td>
+        <td>A turn is several moves: a fixed number, or one more each turn.</td>
+        <td><code>moves</code>, <code>firstTurn</code>, <code>early</code>, <code>earns</code>, <code>earnedBy</code>, <code>earnedMarked</code></td>
+        <td><code>marked</code>, <code>earners</code>, <code>mover</code>, <code>movesFor</code></td>
+        <td>5: Berserk Chess, Marseillais Chess, Monster Chess, Progressive, Progressive Italian</td>
+      </tr>
+      <tr>
+        <td><code>win.threshold</code></td>
+        <td>A counter the game keeps reaching a figure ends the game.</td>
+        <td><code>threshold</code>, <code>direction</code></td>
+        <td><code>counter</code></td>
+        <td>5: Five-Check, Single-Check, Three-Check, Capture Go, Ninuki-Renju</td>
+      </tr>
+      <tr>
+        <td><code>win.no-pieces</code></td>
+        <td>A player left without pieces, or without a kind of piece, has won or lost.</td>
+        <td><code>outcome</code>, <code>piece</code>, <code>missing</code>, <code>seats</code>, <code>fewerThan</code></td>
+        <td><code>cells</code></td>
+        <td>20: Antichess, Atomic Chess, Benedict Chess, Codrus, Dark Chess, Djambi, Duck Chess, Extinction Chess and 12 more</td>
+      </tr>
+      <tr>
+        <td><code>win.zone</code></td>
+        <td>A player wins by getting a piece into a zone, or filling it.</td>
+        <td><code>in</code>, <code>piece</code>, <code>fill</code>, <code>escort</code>, <code>equalTurns</code></td>
+        <td><code>zone</code>, <code>cells</code>, <code>neighbours</code>, <code>qualifies</code>, <code>canMove</code></td>
+        <td>15: Agon (Standard), Breakthrough, Chak, Hexapawn, Khan's Chess, King of the Hill, Mansindam (Pantheon Tale), Pawns Only and 7 more</td>
+      </tr>
+      <tr>
+        <td><code>win.line</code></td>
+        <td>A player wins with a row of their pieces: exactly so many, or at least.</td>
+        <td><code>length</code>, <code>overline</code></td>
+        <td><code>axes</code>, <code>step</code>, <code>last</code>, <code>cells</code></td>
+        <td>3: Gomoku, Ninuki-Renju, Renju</td>
+      </tr>
+      <tr>
+        <td><code>visibility</code></td>
+        <td>A player sees only some of the board: their own pieces, or those and where they can move.</td>
+        <td><code>sees</code></td>
+        <td><code>everyCell</code>, <code>reach</code>, <code>cells</code></td>
+        <td>4: Dark Chess, Fog of War Chess, Kriegspiel, Phantom Go</td>
+      </tr>
+    </tbody>
+  </table>
+  <!-- shared-rules:end -->
+  <p>Settings are written in frontmatter. What the game supplies, it supplies itself: how its moves read to the rule, where its zones are, whether a seat can move. That is what lets one rule serve every family.</p>
 
   <h2 id="topology-types">Topology types</h2>
 
@@ -376,10 +451,10 @@ engine:
     </div>
     <div class="footer-bottom">
       <span>&copy; 2012&ndash;2026 Moddable Games. MIT License.</span>
-      <span class="footer-version">v1.0.61</span>
+      <span class="footer-version">v1.0.62</span>
     </div>
   </div>
 </footer>
-<script src="../js/site-nav.js?v=1.0.61"></script>
+<script src="../js/site-nav.js?v=1.0.62"></script>
 </body>
 </html>

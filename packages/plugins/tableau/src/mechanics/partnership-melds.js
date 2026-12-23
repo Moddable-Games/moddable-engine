@@ -1,4 +1,6 @@
-import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
+import { partnerships } from '../partnerships.js'
+import { dealAround } from '../../../../component-deck/index.js'
 
 // Partnership melds: Canasta (engine#184), from Pagat. Two partnerships meld
 // cards of a rank together, with wild cards (jokers and twos) standing in, and
@@ -31,12 +33,10 @@ const isRedThree = (card) => card.rank === '3' && (card.suit === 'hearts' || car
 
 function settings(ctx) {
   const c = ctx.config
-  const names = ctx.names
-  const seatOf = (n) => (typeof n === 'number' ? n : names.indexOf(n))
-  const teams = (c.partnerships || [[0, 2], [1, 3]]).map(t => t.map(seatOf))
+  const { teams, sideOf } = partnerships(ctx, [[0, 2], [1, 3]])
   return {
     teams,
-    teamOf: (seat) => teams.findIndex(t => t.includes(seat)),
+    teamOf: sideOf,
     values: { Joker: 50, A: 20, 2: 20, K: 10, Q: 10, J: 10, 10: 10, 9: 10, 8: 10, 7: 5, 6: 5, 5: 5, 4: 5, 3: 5, ...(c.values || {}) },
     initial: c.initialMeld || [{ below: 0, min: 15 }, { below: 1500, min: 50 }, { below: 3000, min: 90 }, { min: 120 }],
     canasta: { size: 7, natural: 500, mixed: 300, ...(c.canasta || {}) },
@@ -103,9 +103,9 @@ function dealHand(slice, handNo, ctx) {
   const s = settings(ctx)
   const seats = ctx.seats
   const dealer = (seats - 1 + handNo) % seats
-  let stock = createRng((slice.seed ^ Math.imul(handNo + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
-  const hands = Array.from({ length: seats }, () => [])
-  for (let k = 0; k < s.each; k++) for (let p = 1; p <= seats; p++) hands[(dealer + p) % seats].push(stock.shift())
+  const dealt = dealAround(shuffledDeck(slice, ctx, handNo), { players: seats, dealer, passes: Array(s.each).fill(1) })
+  const hands = dealt.hands
+  let stock = dealt.rest
   const red = [[], []]
   let next = { ...slice, hands, stock, red }
   // Red threes dealt are laid out and replaced.

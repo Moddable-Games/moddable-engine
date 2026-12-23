@@ -1,4 +1,5 @@
 import { createChessPlugin } from '../index.js'
+import { composeSharedRules } from '../../../play/src/rules.js'
 import { createGridTopology } from '../../../topologies/grid/index.js'
 import { ultima } from '../src/variants/ultima.js'
 import '../../../play/test-helpers/setup-rules-reader.js'
@@ -27,10 +28,11 @@ const PIECES = {
 
 function position(cells) {
   const topology = createGridTopology({ rows: 8, cols: 8 })
-  const plugin = createChessPlugin({
+  // Losing the King loses: the shared rule ultima.md switches on.
+  const plugin = composeSharedRules(createChessPlugin({
     rows: 8, cols: 8, castling: false, enPassant: false, doubleStep: false,
     pieces: PIECES, ...ultima,
-  })
+  }), { rules: [{ 'win.no-pieces': { piece: 'king' } }] })
   plugin.init({}, { request: (key) => (key === 'core.topology' ? topology : null) })
   const board = new Array(64).fill(null)
   for (const [index, piece] of Object.entries(cells)) board[index] = piece

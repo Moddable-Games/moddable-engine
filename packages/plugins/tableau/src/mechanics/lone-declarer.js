@@ -1,4 +1,7 @@
-import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
+import { trickWinner as winnerOf, playableCards } from '../tricks.js'
+import { dealAround } from '../../../../component-deck/index.js'
+import { winnerOrDraw } from '../scores.js'
 
 // Lone declarer: Skat (engine#184). Three players; the auction is in game
 // values, and whoever bids highest plays alone against the other two, with
@@ -73,15 +76,11 @@ function strengthIn(id, game, ctx) {
 }
 
 function trickWinner(trick, game, ctx) {
-  const led = suitIn(trick[0].card, game, ctx)
-  let best = trick[0]
-  for (const play of trick.slice(1)) {
-    const a = suitIn(play.card, game, ctx), b = suitIn(best.card, game, ctx)
-    if (a === b && strengthIn(play.card, game, ctx) > strengthIn(best.card, game, ctx)) best = play
-    else if (a === 'trump' && b !== 'trump') best = play
-    else if (a !== b && b !== 'trump' && b !== led && a === led) best = play
-  }
-  return best.seat
+  return winnerOf(trick, {
+    suitOf: (id) => suitIn(id, game, ctx),
+    strengthOf: (id) => strengthIn(id, game, ctx),
+    isTrump: (id) => suitIn(id, game, ctx) === 'trump',
+  })
 }
 
 function baseOf(game, s) {
@@ -122,13 +121,8 @@ function gameValue(game, declarerCards, result, ctx) {
 
 function deal(slice, handNo, ctx) {
   const dealer = handNo % 3
-  const pool = createRng((slice.seed ^ Math.imul(handNo + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
-  const hands = [[], [], []]
-  const order = [1, 2, 0].map(k => (dealer + k) % 3)
   // "3 cards each, 2 to the skat, 4 each, 3 each."
-  for (const n of [3]) for (const p of order) hands[p].push(...pool.splice(0, n))
-  const skat = pool.splice(0, 2)
-  for (const n of [4, 3]) for (const p of order) hands[p].push(...pool.splice(0, n))
+  const { hands, aside: [skat] } = dealAround(shuffledDeck(slice, ctx, handNo), { players: 3, dealer, passes: [3, { aside: 2 }, 4, 3] })
   const F = (dealer + 1) % 3, M = (dealer + 2) % 3
   return {
     ...slice,
@@ -167,9 +161,7 @@ function nextHand(slice, ctx) {
   const s = settings(ctx)
   const handNo = slice.hand + 1
   if (handNo >= s.rounds * 3) {
-    const top = Math.max(...slice.scores)
-    const leaders = slice.scores.map((v, i) => (v === top ? i : -1)).filter(i => i >= 0)
-    return { ...slice, phase: 'over', finished: leaders.length === 1 ? leaders[0] : 'draw', next: null }
+    return { ...slice, phase: 'over', finished: winnerOrDraw(slice.scores), next: null }
   }
   return deal(slice, handNo, ctx)
 }
@@ -247,9 +239,11 @@ export const loneDeclarer = {
     if (slice.phase !== 'play') return []
     const hand = slice.hands[seat]
     if (!slice.trick.length) return hand.map(id => ({ action: 'play', cards: [id] }))
-    const led = suitIn(slice.trick[0].card, slice.game, ctx)
-    const follow = hand.filter(id => suitIn(id, slice.game, ctx) === led)
-    return (follow.length ? follow : hand).map(id => ({ action: 'play', cards: [id] }))
+    return playableCards(hand, slice.trick, {
+      suitOf: (id) => suitIn(id, slice.game, ctx),
+      strengthOf: (id) => strengthIn(id, slice.game, ctx),
+      isTrump: (id) => suitIn(id, slice.game, ctx) === 'trump',
+    }).map(id => ({ action: 'play', cards: [id] }))
   },
 
   apply(move, slice, seat, ctx) {

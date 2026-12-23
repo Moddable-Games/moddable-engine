@@ -119,6 +119,14 @@ describe('oracle-roll', () => {
     expect(entries[0]._tableName).toBe('Action')
   })
 
+  test('each entry says which table it came from, by name and by id', () => {
+    const data = { oracles: [{ id: 'act', name: 'Action', entries: ['Advance'] }, { id: 'theme', entries: ['Hope'] }] }
+    expect(getOracleEntries(data, 'oracles')).toEqual([
+      { result: 'Advance', min: 1, max: 1, _tableName: 'Action', _tableId: 'act' },
+      { result: 'Hope', min: 1, max: 1, _tableId: 'theme' },
+    ])
+  })
+
   test('rollRecipe rolls multiple tables', () => {
     const multiData = {
       action: [{ name: 'Action', entries: [{ result: 'Advance', min: 1, max: 100 }] }],

@@ -50,7 +50,9 @@ describe('chess config validation (Tier 1: unknown keys)', () => {
   // An it.each over an empty list is a pass that proves nothing. start-position-canon
   // ran that way for weeks after #136 step 8 moved variant registration into
   // bootstrap-plugins, and only its coverage floor made the collapse visible.
-  const VARIANT_FLOOR = 40
+  // Not a target: variant modules shrink as their rules move into the shared
+  // registry (check-duplication check 16 counts them down).
+  const VARIANT_FLOOR = 10
   it('registry coverage meets floor', () => {
     expect(ALL_VARIANTS.length).toBeGreaterThanOrEqual(VARIANT_FLOOR)
   })

@@ -1,4 +1,5 @@
-import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
+import { dealAround } from '../../../../component-deck/index.js'
 import { bestArrangement, extendsMeld, handValue, describeCards } from './meld-sets.js'
 
 // Knocking: Gin Rummy (engine#184). Two players keep their melds in hand.
@@ -42,9 +43,7 @@ function settings(ctx) {
 
 function dealHand(slice, handNo, dealer, ctx) {
   const s = settings(ctx)
-  const pool = createRng((slice.seed ^ Math.imul(handNo + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
-  const hands = [[], []]
-  for (let k = 0; k < s.each; k++) for (const p of [1 - dealer, dealer]) hands[p].push(pool.shift())
+  const { hands, rest: pool } = dealAround(shuffledDeck(slice, ctx, handNo), { players: 2, dealer, passes: Array(s.each).fill(1) })
   const discard = [pool.shift()]
   return {
     ...slice,

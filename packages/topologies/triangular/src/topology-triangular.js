@@ -1,4 +1,4 @@
-import { parseRankRuns } from '../../../core/index.js'
+import { parseRankRuns, layoutFromElements } from '../../../core/index.js'
 
 // A board of triangles (engine#173). Sankaku Shogi is the corpus's only one:
 // forty-four triangles, "in a diamond pattern with the four extreme corners
@@ -287,11 +287,5 @@ export function readTriangularSymbols(notation, ranks) {
 // schema/produce-layout-triangular.js builds the whole program; this hands it
 // on in the shape every layout has, reading the hit targets back off it.
 export function renderTriangularLayout(config = {}) {
-  const elements = config.elements || []
-  const cells = []
-  for (const el of elements) {
-    const key = el.attrs && el.attrs['data-sq']
-    if (key !== undefined) cells.push({ id: key, element: el })
-  }
-  return { width: config.width || 0, height: config.height || 0, elements, cells, labels: config.labels || [], defs: [] }
+  return layoutFromElements(config, { labels: config.labels || [] })
 }

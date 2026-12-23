@@ -4,23 +4,14 @@
 
 import { readFileSync, readdirSync, existsSync } from 'fs'
 import { resolve, join } from 'path'
+import { findSimilarFunctions } from './lib/similar-functions.mjs'
+import { walkFiles } from './lib/walk-files.mjs'
 
 const ROOT = import.meta.dirname ? resolve(import.meta.dirname, '..') : process.cwd()
 const errors = []
 
 function scanFiles(dir, ext = '.js') {
-  const results = []
-  if (!existsSync(dir)) return results
-  const walk = (d) => {
-    for (const entry of readdirSync(d, { withFileTypes: true })) {
-      if (entry.name === 'node_modules' || entry.name === '.git') continue
-      const full = join(d, entry.name)
-      if (entry.isDirectory()) walk(full)
-      else if (entry.name.endsWith(ext) || entry.name.endsWith('.mjs')) results.push(full)
-    }
-  }
-  walk(dir)
-  return results
+  return walkFiles(dir, { keep: name => name.endsWith(ext) || name.endsWith('.mjs') })
 }
 
 const isMain = import.meta.dirname && process.argv[1]?.endsWith('check-duplication.mjs')
@@ -233,13 +224,76 @@ if (seatDeciders.length > 0) {
   )
 }
 
+// 15. Table games mix their seed with the round in ONE place.
+//     Twenty-five shapes once wrote `slice.seed ^ Math.imul(n + 1, 0x9E3779B1)`
+//     out by hand; roundRng() and shuffledDeck() in tableau's round-rng.js
+//     are the one copy. A one-line formula is too short for check 14 to see.
+const seedMixers = sourceFiles.filter(f => {
+  const rel = f.replace(ROOT + '/', '')
+  if (rel.includes('__tests__') || rel.includes('check-duplication')) return false
+  if (rel === 'packages/plugins/tableau/src/round-rng.js') return false
+  return /0x9E3779B1/i.test(readFileSync(f, 'utf8'))
+})
+if (seedMixers.length > 0) {
+  errors.push(`round seed mixed outside tableau's round-rng.js: ${seedMixers.map(f => f.replace(ROOT + '/', '')).join(', ')} — use roundRng() or shuffledDeck()`)
+}
+
+// 14. Functions written more than once, whatever they are called.
+//
+//     Checks 1 to 13 guard things already consolidated. This one counts every
+//     top-level function whose shape, with names, strings and numbers
+//     ignored, matches a function in another file (scripts/lib/similar-functions.mjs).
+//     The count is a ratchet: it may only fall. A new copy fails the build;
+//     removing one fails it too, until the ceiling is lowered to match, so
+//     the slack never hides the next copy.
+//
+//     `node scripts/check-duplication.mjs --list` prints every cluster.
+const COPIES_CEILING = 6
+const similar = findSimilarFunctions(ROOT, ['packages', 'js', 'scripts'])
+const listClusters = () => similar.clusters
+  .map(g => '      ' + g.map(m => `${m.file}:${m.line} ${m.name}`).join('\n        ~ '))
+  .join('\n')
+if (process.argv.includes('--list')) {
+  console.log(`${similar.copies} copies in ${similar.clusters.length} clusters (of ${similar.functions} functions):`)
+  console.log(listClusters())
+}
+if (similar.copies > COPIES_CEILING) {
+  errors.push(
+    `${similar.copies} functions are copies of a function in another file (ceiling ${COPIES_CEILING}).` +
+    ` Call or share the existing one rather than writing it again. Clusters:\n${listClusters()}`
+  )
+} else if (similar.copies < COPIES_CEILING) {
+  errors.push(`copied functions fell to ${similar.copies}: lower COPIES_CEILING in scripts/check-duplication.mjs from ${COPIES_CEILING} to ${similar.copies}`)
+}
+
+// 16. Hooks hand-written for one variant, shrink-only (engine#88).
+//
+//     A function in a variant module (packages/plugins/*/src/variants/) is
+//     behaviour one variant owns, and no other game can switch it on. Five
+//     win conditions and three move filters went in December 2026: they were
+//     copies of each other, and are now shared rules a variant names in its
+//     frontmatter (`engine.rules`) or plugin settings that compose one. The
+//     count may only fall. Before adding a hook, look for the shared rule in
+//     packages/rule/src/rules/ - or write one there, so the next variant
+//     that wants it is configuration.
+const VARIANT_HOOKS_CEILING = 46
+const variantHooks = countVariantHooks(ROOT)
+if (variantHooks.total > VARIANT_HOOKS_CEILING) {
+  errors.push(
+    `variant modules hold ${variantHooks.total} hand-written hooks (ceiling ${VARIANT_HOOKS_CEILING}).` +
+    ' Use or add a shared rule in packages/rule/src/rules/ and switch it on in the variant\'s frontmatter (engine.rules).'
+  )
+} else if (variantHooks.total < VARIANT_HOOKS_CEILING) {
+  errors.push(`variant hooks fell to ${variantHooks.total}: lower VARIANT_HOOKS_CEILING in scripts/check-duplication.mjs from ${VARIANT_HOOKS_CEILING} to ${variantHooks.total}`)
+}
+
 if (errors.length > 0) {
   console.error('Duplication guard FAILED:')
   for (const e of errors) console.error('  - ' + e)
   process.exit(1)
 }
 
-console.log(`Duplication guard: OK (${sourceFiles.length} files scanned, no prohibited patterns found)`)
+console.log(`Duplication guard: OK (${sourceFiles.length} files scanned, no prohibited patterns found, ${similar.copies} copied functions and ${variantHooks.total} variant hooks at their ceilings)`)
 }
 
 // Names that a name-matching duplication audit will keep reporting but that are
@@ -260,4 +314,32 @@ export function checkAxialDups(content, filePath) {
   if (filePath.includes('hex-math.js')) return false
   return (content.includes('Math.sqrt(3) * q') || content.includes('Math.sqrt(3)/2 * q') || content.includes('Math.sqrt(3) / 2 * q'))
     && (content.includes('3 / 2 * q') || content.includes('3/2 * q'))
+}
+
+// The hooks written in variant modules: each top-level method or function
+// property of a variant object (`  winCondition(state, ctx) {` or
+// `  winCondition: (state) => ...`). Counted per file, so the guard can say
+// where they are.
+export function countVariantHooks(root) {
+  const pluginsDir = join(root, 'packages', 'plugins')
+  const byFile = {}
+  for (const plugin of readdirSync(pluginsDir, { withFileTypes: true })) {
+    const dir = join(pluginsDir, plugin.name, 'src', 'variants')
+    if (!plugin.isDirectory() || !existsSync(dir)) continue
+    for (const file of readdirSync(dir)) {
+      if (!file.endsWith('.js')) continue
+      const hooks = countHooksIn(readFileSync(join(dir, file), 'utf8'))
+      if (hooks) byFile[`packages/plugins/${plugin.name}/src/variants/${file}`] = hooks
+    }
+  }
+  return { total: Object.values(byFile).reduce((a, b) => a + b, 0), byFile }
+}
+
+export function countHooksIn(content) {
+  // Declared in here: the guard runs at import, above a module-level const.
+  const NOT_A_HOOK = new Set(['if', 'for', 'while', 'switch', 'catch', 'return', 'function'])
+  return content.split('\n').filter(line =>
+    (/^  [A-Za-z_$][\w$]*\s*\([^)]*\)\s*\{/.test(line) && !NOT_A_HOOK.has(line.trim().split(/[\s(]/)[0])) ||
+    /^  [A-Za-z_$][\w$]*\s*:\s*(function\b|\([^)]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>)/.test(line)
+  ).length
 }

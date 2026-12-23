@@ -129,7 +129,6 @@ export function createHexPlugin(variantConfig = {}, context = {}) {
     pieceTypes: ['stone'],
     vocabulary: VOCABULARY,
     config,
-    rules: ['placement', 'connection'],
 
     init(pluginConfig, { request } = {}) {
       buildBoard(request ? request('core.topology') : null)

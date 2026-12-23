@@ -1,4 +1,4 @@
-import { createRng } from '../../../../core/index.js'
+import { shuffledDeck } from '../round-rng.js'
 
 // What the domino games that run a hand per double share (engine#184):
 // Mexican Train and Chickenfoot open each hand on a double, the highest in the
@@ -33,7 +33,7 @@ export function dealRound(slice, handNo, ctx) {
   const seats = ctx.seats
   const top = highest(ctx) - handNo
   const double = `${top}_${top}`
-  let pool = createRng((slice.seed ^ Math.imul(handNo + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(t => t.id))
+  let pool = shuffledDeck(slice, ctx, handNo)
   const each = tilesEach(ctx)
   const hands = Array.from({ length: seats }, () => [])
   for (let k = 0; k < each; k++) for (let p = 0; p < seats; p++) if (pool.length) hands[p].push(pool.shift())

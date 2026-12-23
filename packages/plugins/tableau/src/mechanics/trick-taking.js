@@ -1,11 +1,14 @@
 import { deal } from '../../../../component-deck/index.js'
-import { createRng } from '../../../../core/index.js'
+import { partnerships } from '../partnerships.js'
+import { trickWinner as winnerOf } from '../tricks.js'
+import { shuffledDeck } from '../round-rng.js'
 import { ordering, cardIdOf, suitName, rankName } from '../cards.js'
 import {
   orderUpDeal, orderUpMoves, orderUpApply, bowerSuit, bowerRank, scoreMakers,
   contractDeal, contractMoves, contractApply, scoreRubber, suitLabel,
 } from './auctions.js'
 import { pitchDeal, pitchMoves, pitchApply, pitchPolicy, scoreAllFours, allFoursWinner, bidName } from './all-fours.js'
+import { winnerOrDraw } from '../scores.js'
 
 // Trick-taking: Whist, Hearts, Spades. "Each player must follow suit if
 // possible. If unable to follow suit, a player may play any card. The highest
@@ -81,12 +84,7 @@ const DIRECTIONS = { left: 1, right: -1, across: 2 }
 
 function settings(ctx) {
   const c = ctx.config
-  const names = ctx.names
-  const seatOf = (name) => (typeof name === 'number' ? name : names.indexOf(name))
-  // A partnership naming a seat not at the table (two playing a game for two
-  // or four) is not played.
-  const named = (c.partnerships || []).map(team => team.map(seatOf))
-  const teams = named.length && named.flat().every(i => i >= 0 && i < ctx.seats) ? named : []
+  const { teams, sides, sideOf } = partnerships(ctx)
   const scoring = c.scoring || { type: 'over-book', book: 6 }
   const values = new Map(Object.entries(scoring.type === 'card-points' ? scoring.values || {} : {}).map(([rank, pts]) => [rankName(rank), Number(pts)]))
   const penalties = new Map()
@@ -94,8 +92,8 @@ function settings(ctx) {
   for (const [key, pts] of Object.entries(scoring.points || {})) penalties.set(key.includes('-') ? cardIdOf(key) : suitName(key), pts)
   return {
     teams,
-    teamOf: (seat) => { const i = teams.findIndex(t => t.includes(seat)); return i >= 0 ? i : seat },
-    sides: teams.length ? teams.length : ctx.seats,
+    teamOf: sideOf,
+    sides,
     scoring,
     penaltyOf: (id) => {
       const card = ctx.card(id)
@@ -171,7 +169,7 @@ function dealHand(slice, handNo, ctx) {
   const s = settings(ctx)
   const seats = ctx.seats
   const dealer = (seats - 1 + handNo) % seats
-  const ids = createRng((slice.seed ^ Math.imul(handNo + 1, 0x9E3779B1)) >>> 0).shuffle(ctx.deck.map(c => c.id))
+  const ids = shuffledDeck(slice, ctx, handNo)
   const perPlayer = s.hands ? s.hands[handNo] : ctx.config.deal?.perPlayer
   const dealt = deal(ids, { ...(ctx.config.deal || {}), perPlayer, players: seats })
   const hands = Array.from({ length: seats }, () => [])
@@ -273,18 +271,11 @@ function playable(slice, seat, ctx) {
 }
 
 function trickWinner(trick, trump, ctx) {
-  const suit = (id) => suitIn(ctx, id, trump)
-  const rank = (id) => rankIn(ctx, id, trump)
-  const led = suit(trick[0].card)
-  let best = trick[0]
-  for (const play of trick.slice(1)) {
-    const a = suit(play.card), b = suit(best.card)
-    const aTrump = trump && a === trump, bTrump = trump && b === trump
-    if (aTrump && !bTrump) best = play
-    else if (aTrump === bTrump && a === b && rank(play.card) > rank(best.card)) best = play
-    else if (!aTrump && !bTrump && a === led && b !== led) best = play
-  }
-  return best.seat
+  return winnerOf(trick, {
+    suitOf: (id) => suitIn(ctx, id, trump),
+    strengthOf: (id) => rankIn(ctx, id, trump),
+    isTrump: (id) => !!trump && suitIn(ctx, id, trump) === trump,
+  })
 }
 
 // A hand's score, per side: a partnership when the game has them, else a seat.
@@ -363,12 +354,6 @@ function scoreHand(slice, ctx) {
 }
 
 // After the last hand of a fixed number, the highest score wins.
-function finalLeader(scores) {
-  const best = Math.max(...scores)
-  const leaders = scores.map((v, i) => (v === best ? i : -1)).filter(i => i >= 0)
-  return leaders.length === 1 ? leaders[0] : 'draw'
-}
-
 function gameOver(scores, s) {
   if (s.target === null) return null
   if (!scores.some(v => v >= s.target)) return null
@@ -508,7 +493,7 @@ export const trickTaking = {
     const oneDeal = s.scoring.type === 'card-points' && s.target === null
     const decided = s.scoring.type === 'all-fours'
       ? allFoursWinner(lastHand, scores, s)
-      : lastOfSequence || oneDeal ? finalLeader(scores) : gameOver(scores, s)
+      : lastOfSequence || oneDeal ? winnerOrDraw(scores) : gameOver(scores, s)
     if (decided === 'draw') return { ...after, scores, bags, lastHand, phase: 'over', finished: 'draw', winningSide: null, next: null }
     if (decided !== null) {
       const winnerSeat = s.teams.length ? s.teams[decided][0] : decided

@@ -7,7 +7,7 @@
 <meta name="description" content="15 plugins playing 35 families, from chess and go to race, hopping and card games.">
 <meta property="og:title" content="Plugins — Moddable Engine">
 <meta property="og:description" content="15 plugins playing 35 families, from chess and go to race, hopping and card games.">
-<meta property="og:image" content="https://engine.moddable.games/og/docs-plugins.png?v=1.0.61">
+<meta property="og:image" content="https://engine.moddable.games/og/docs-plugins.png?v=1.0.62">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://engine.moddable.games/docs/plugins.html">
@@ -16,11 +16,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Plugins — Moddable Engine">
 <meta name="twitter:description" content="15 plugins playing 35 families, from chess and go to race, hopping and card games.">
-<meta name="twitter:image" content="https://engine.moddable.games/og/docs-plugins.png?v=1.0.61">
+<meta name="twitter:image" content="https://engine.moddable.games/og/docs-plugins.png?v=1.0.62">
 <meta name="theme-color" content="#0a0d2a">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-<link rel="stylesheet" href="../css/home.css?v=1.0.61">
-<link rel="stylesheet" href="../css/docs.css?v=1.0.61">
+<link rel="stylesheet" href="../css/home.css?v=1.0.62">
+<link rel="stylesheet" href="../css/docs.css?v=1.0.62">
 </head>
 <body>
 <header class="site-header">
@@ -89,6 +89,7 @@
     <li><a href="#structure">Plugin structure</a></li>
     <li><a href="#hooks">Universal hooks</a></li>
     <li><a href="#state">State ownership</a></li>
+    <li><a href="#shared-rules">Shared rules</a></li>
     <li><a href="#registry">Registry</a></li>
     <li><a href="#adding">Adding a plugin</a></li>
   </ul>
@@ -154,6 +155,18 @@
   <p>Each plugin owns a named state slice (its <code>sliceName</code>). Any plugin can read any slice, but only the owner can write to it. State must be JSON-serialisable.</p>
   <p>The <code>continueTurn</code> mechanism allows compound turns: Morris mill removal, Backgammon multi-dice moves, Draughts forced capture chains.</p>
 
+  <h2 id="shared-rules">Shared rules</h2>
+  <p>Behaviour more than one game wants is a rule in <code>packages/rule/src/rules/</code>, not a hook in a plugin or a variant module: compulsory capture, a counter reaching a figure, losing every piece, arriving in a zone, a row of pieces, a move that may not give check, a turn of several moves, what a player can see. A rule is written once and every family can play it. The <a href="frontmatter.html#rules">frontmatter docs</a> list them, with their settings and the games that play each.</p>
+  <p>A rule is a factory returning an object with an <code>id</code>, a one-line <code>description</code>, the state keys it <code>owns</code>, a <code>configSchema</code> and <code>hooks</code> (<code>init</code>, <code>moveFilter</code>, <code>afterMove</code>, <code>continueTurn</code>, <code>checkWin</code>, ...). Three things keep it shared:</p>
+  <ul>
+    <li><strong>It assumes nothing about the board or the pieces.</strong> What only the game knows, the game supplies through the rule's function settings: how a capture reads, where a zone is, whether a seat can move. A plugin gives these in its <code>ruleDefaults</code>, keyed by rule id</li>
+    <li><strong>It owns its state.</strong> A rule writes only the keys in its <code>owns</code>, and a plugin composing it must not write them. Either breach fails at the move that makes it, naming both, so two writers can never quietly disagree</li>
+    <li><strong>It is switched on by configuration.</strong> A variant names it in <code>engine.rules</code>; a plugin may also compose it from one of its own settings (draughts' <code>forcedCapture</code>, chess's <code>goal</code>). A rule the engine does not have stops the game being created</li>
+  </ul>
+  <p><strong>A rule that ends the game also teaches the AI.</strong> Its <code>evaluate</code> hook scores how near a seat is to that ending (checks toward a threshold, pieces still to shed, steps from a zone), and the engine adds every rule's score to the family's evaluator. A variant built from shared rules gets a search that chases its ending without writing an evaluator.</p>
+  <p><strong>Hidden information</strong> works the same way. The <code>visibility</code> rule says which cells a seat sees; what the seat is then shown, and what it may try, stay with the family, because each hides more than cells (chess hides castling rights and the en passant square as well). A plugin that can hide information offers <code>withVisibility(knowledge, settings)</code>. When a variant switches the rule on, the engine calls it with the rule's answer and installs the seat methods it returns (<code>projectForSeat</code>, <code>legalMovesForSeat</code>, <code>matchMove</code>), which sessions, the referee and the AI read. A plugin without it refuses such a variant rather than showing the whole board.</p>
+  <p>Register a new rule in <code>packages/play/src/rules.js</code> together with the first family that plays it, never ahead of one: a test fails if any registered rule is played by no variant. Prove the move by replaying that family's variants before and after, and add a test that fails when the rule is taken away. The duplication check holds a shrink-only count of hooks written in variant modules, so reaching for a new one fails CI with a pointer back here.</p>
+
   <h2 id="registry">Registry</h2>
   <p>Plugins register at <code>packages/plugins/registry.js</code>:</p>
   <pre><code>import { register, get, has, createFactory } from 'packages/plugins/registry.js'
@@ -164,7 +177,7 @@ register('myGame', { factory: createMyPlugin })
 // Retrieve a factory
 const factory = createFactory('chess')
 const plugin = factory(variantConfig, context)</code></pre>
-  <p>All 13 built-ins auto-register when <code>packages/plugins/index.js</code> is imported.</p>
+  <p>Every built-in auto-registers when <code>packages/plugins/index.js</code> is imported.</p>
 
   <h2 id="adding">Adding a plugin</h2>
   <ol>
@@ -206,9 +219,9 @@ const plugin = factory(variantConfig, context)</code></pre>
     </div>
     <div class="footer-bottom">
       <span>&copy; 2012&ndash;2026 Moddable Games. MIT License.</span>
-      <span class="footer-version">v1.0.61</span>
+      <span class="footer-version">v1.0.62</span>
     </div>
   </div>
-</footer><script src="../js/site-nav.js?v=1.0.61"></script>
+</footer><script src="../js/site-nav.js?v=1.0.62"></script>
 </body>
 </html>

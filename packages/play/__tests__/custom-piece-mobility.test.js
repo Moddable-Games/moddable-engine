@@ -10,7 +10,7 @@
  * 12 random plies to open the position before declaring them inert.
  */
 
-import { createGameForFamily, setRulesReader, resolveFromDisk } from '../src/play.js'
+import { createGameForFamily, setRulesReader, resolveFromDisk, STRUCTURAL_KEYS } from '../src/play.js'
 import { readFileSync, readdirSync } from 'fs'
 import { join } from 'path'
 
@@ -62,6 +62,11 @@ describeIfRules('Custom piece mobility (engine#89)', () => {
     return moves.some(m => customCells.has(m.from))
   }
 
+  // Seeded: some variants open with a roll or a random deal (Four-Handed
+  // Chess's opening moves differ by seed), and a clock seed made this test
+  // pass or fail from run to run.
+  const SEED = 1
+
   function hasCustomMoveAfterDevelopment(game, maxPlies = 12) {
     if (hasCustomMove(game)) return true
     for (let ply = 0; ply < maxPlies; ply++) {
@@ -88,7 +93,7 @@ describeIfRules('Custom piece mobility (engine#89)', () => {
       if (!content.match(/^playable:\s*true/m)) return false
       const resolved = resolveFromDisk('chess', slug)
       if (!resolved) return false
-      const game = createGameForFamily('chess', { variant: slug, definition: buildDef(resolved, slug) })
+      const game = createGameForFamily('chess', { variant: slug, definition: buildDef(resolved, slug), rngSeed: SEED })
       const board = game.getState().slice.board
       return getCustomCells(board).size > 0
     } catch { return false }
@@ -99,9 +104,8 @@ describeIfRules('Custom piece mobility (engine#89)', () => {
     const players = resolved.players || ['white', 'black']
     const pluginConfig = {}
     if (resolved.plugins?.chess) Object.assign(pluginConfig, resolved.plugins.chess)
-    const STRUCTURAL = new Set(['topology', 'players', 'meta', 'surface', 'render', 'components', 'plugins', 'pieces'])
     for (const [k, v] of Object.entries(resolved)) {
-      if (STRUCTURAL.has(k)) continue
+      if (STRUCTURAL_KEYS.has(k)) continue
       if (v !== undefined) pluginConfig[k] = v
     }
     if (resolved.pieces && (resolved.pieces.set || resolved.pieces.vocabulary)) {
@@ -112,6 +116,7 @@ describeIfRules('Custom piece mobility (engine#89)', () => {
     }
     const def = { title: slug, slug, parent: 'chess', engine: { players, plugins: { chess: pluginConfig } } }
     if (topo.type) def.engine.topology = { ...topo }
+    if (resolved.rules) def.engine.rules = resolved.rules
     return def
   }
 
@@ -121,7 +126,7 @@ describeIfRules('Custom piece mobility (engine#89)', () => {
       const resolved = resolveFromDisk('chess', slug)
       if (!resolved) continue
       try {
-        const game = createGameForFamily('chess', { variant: slug, definition: buildDef(resolved, slug) })
+        const game = createGameForFamily('chess', { variant: slug, definition: buildDef(resolved, slug), rngSeed: SEED })
         if (!hasCustomMoveAfterDevelopment(game)) {
           inert.push(slug)
         }

@@ -3,7 +3,7 @@ export const immunizationChess = {
   slug: 'immunization-chess',
 
   afterMove(ctx) {
-    const { move, captured, board, effects, topology, playerIdx } = ctx
+    const { move, captured, board, effects, playerIdx } = ctx
     if (move.from !== move.to) {
       for (const eff of effects) {
         if (eff.type === 'immune' && eff.sq === move.from && eff.owner === playerIdx) {
@@ -13,21 +13,12 @@ export const immunizationChess = {
       }
     }
     if (!captured) return
-    const cols = topology ? topology.cols : 8
-    const rows = board.length / cols
-    const capR = Math.floor(move.to / cols), capC = move.to % cols
-    for (let dr = -1; dr <= 1; dr++) {
-      for (let dc = -1; dc <= 1; dc++) {
-        if (dr === 0 && dc === 0) continue
-        const nr = capR + dr, nc = capC + dc
-        if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue
-        const sq = nr * cols + nc
-        const piece = board[sq]
-        if (!piece) continue
-        if (piece.owner !== playerIdx && piece.type !== 'king') {
-          if (!ctx.hasEffect(sq, 'immune')) {
-            ctx.addEffect({ sq, type: 'immune', duration: 4, owner: piece.owner })
-          }
+    for (const sq of ctx.around(move.to)) {
+      const piece = board[sq]
+      if (!piece) continue
+      if (piece.owner !== playerIdx && piece.type !== 'king') {
+        if (!ctx.hasEffect(sq, 'immune')) {
+          ctx.addEffect({ sq, type: 'immune', duration: 4, owner: piece.owner })
         }
       }
     }

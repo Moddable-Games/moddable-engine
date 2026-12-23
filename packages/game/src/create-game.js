@@ -48,10 +48,12 @@ export function createGameFromDefinition(definition, opts = {}) {
     ruleRegistry.register(id, factory)
   }
 
+  // Every plugin can compose shared rules: those it declares, and any its
+  // variant switches on in frontmatter.
   for (const plugin of allPlugins) {
-    if (!plugin.rules) continue
     const overrides = definition.rules || []
-    wrapPluginWithRules(plugin, ruleRegistry, overrides)
+    const playerCount = definition.players?.names?.length || 2
+    wrapPluginWithRules(plugin, ruleRegistry, overrides, { playerCount })
   }
 
   return createGame(definition, { plugins: allPlugins, topologyFactory, rngSeed, boardTheme, pieceResolver, components: createdComponents })

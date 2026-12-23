@@ -167,7 +167,6 @@ export function createLandlordsPlugin(variantConfig = {}, context = {}) {
     pieceTypes: ['checker'],
     vocabulary: { checker: { symbols: { 0: 'r', 1: 'b', 2: 'g', 3: 'y' } } },
     config,
-    rules: ['dice.move', 'property.rent', 'treasury'],
 
     init(pluginConfig, { request } = {}) {
       rng = request ? request('core.rng') : null

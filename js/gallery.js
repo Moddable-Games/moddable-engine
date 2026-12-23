@@ -1,7 +1,9 @@
 import { createSurfaceDOM, getSurfaceRatios, FEN4_OWNERS, recolourSvgText } from '../packages/render/index.js'
+import { downloadText, downloadPng } from './download.js'
+import { addFamilyOptions, addSetOptions } from './gallery-filters.js'
 
 const base = document.querySelector('meta[name="base-path"]')?.content || ''
-const GALLERY_INDEX_PATH = `${base}/pieces/gallery-index.json?v=1.0.61`
+const GALLERY_INDEX_PATH = `${base}/pieces/gallery-index.json?v=1.0.62`
 const SETS_BASE = `${base}/pieces/sets`
 
 let SETS = []
@@ -61,24 +63,8 @@ function renderIntro() {
 }
 
 function populateFilters() {
-  const familyFilter = document.getElementById('family-filter')
-  const setFilter = document.getElementById('set-filter')
-  const families = [...new Set(SETS.map(s => s.family))].sort()
-
-  families.forEach(f => {
-    const count = SETS.filter(s => s.family === f).length
-    const opt = document.createElement('option')
-    opt.value = f
-    opt.textContent = `${capitalise(f)} (${count})`
-    familyFilter.appendChild(opt)
-  })
-
-  SETS.forEach(s => {
-    const opt = document.createElement('option')
-    opt.value = s.id
-    opt.textContent = `${s.name} (${getPieceCount(s)})`
-    setFilter.appendChild(opt)
-  })
+  addFamilyOptions(document.getElementById('family-filter'), SETS)
+  addSetOptions(document.getElementById('set-filter'), SETS, getPieceCount)
 }
 
 function getOptions() {
@@ -340,45 +326,15 @@ function bindControls() {
 }
 
 async function downloadPieceSvg(src, filename) {
-  if (src.startsWith('data:')) {
-    const svg = decodeURIComponent(src.replace('data:image/svg+xml,', ''))
-    const blob = new Blob([svg], { type: 'image/svg+xml' })
-    triggerDownload(blob, `${filename}.svg`)
-  } else {
-    const res = await fetch(src)
-    const svg = await res.text()
-    const blob = new Blob([svg], { type: 'image/svg+xml' })
-    triggerDownload(blob, `${filename}.svg`)
-  }
+  const svg = src.startsWith('data:')
+    ? decodeURIComponent(src.replace('data:image/svg+xml,', ''))
+    : await (await fetch(src)).text()
+  downloadText(svg, 'image/svg+xml', `${filename}.svg`)
 }
 
-async function downloadPiecePng(src, filename) {
+function downloadPiecePng(src, filename) {
   const size = parseInt(document.getElementById('size-select').value) || 56
-  const scale = 2
-  const canvas = document.createElement('canvas')
-  canvas.width = size * scale
-  canvas.height = size * scale
-  const ctx = canvas.getContext('2d')
-  const img = new Image()
-  img.crossOrigin = 'anonymous'
-  img.onload = () => {
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-    canvas.toBlob(blob => triggerDownload(blob, `${filename}.png`), 'image/png')
-  }
-  img.src = src
-}
-
-function triggerDownload(blob, filename) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
-}
-
-function capitalise(str) {
-  return str.charAt(0).toUpperCase() + str.slice(1)
+  return downloadPng({ src, width: size, height: size }, `${filename}.png`)
 }
 
 init()
