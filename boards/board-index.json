@@ -12,6 +12,16 @@
   {
     "family": "asalto",
     "familyTitle": "Asalto",
+    "variant": "fox-and-geese",
+    "variantTitle": "Fox and Geese",
+    "topology": "graph",
+    "svg": "svgs/asalto--fox-and-geese.svg",
+    "rulesUrl": "asalto/variants/fox-and-geese/index.html",
+    "playable": false
+  },
+  {
+    "family": "asalto",
+    "familyTitle": "Asalto",
     "variant": "royal-garrison",
     "variantTitle": "Royal Garrison",
     "topology": "graph",
@@ -607,6 +617,16 @@
     "topology": "grid",
     "svg": "svgs/chess--einstein-chess.svg",
     "rulesUrl": "chess/variants/einstein-chess/index.html",
+    "playable": true
+  },
+  {
+    "family": "chess",
+    "familyTitle": "Chess — Official Rulebook",
+    "variant": "embassy",
+    "variantTitle": "Embassy Chess",
+    "topology": "grid",
+    "svg": "svgs/chess--embassy.svg",
+    "rulesUrl": "chess/variants/embassy/index.html",
     "playable": true
   },
   {

@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { depictionMismatches, buildPieceImages } from '../src/render-engine.js'
+import { depictionMismatches, buildPieceImages, attachPieceImages } from '../src/render-engine.js'
 
 // engine#180. Gygax Chess's Dragon is `R`, and in a chess set `R` is a Rook.
 // The letter resolved to a real image, so nothing fell back and the stand-in
@@ -73,5 +73,50 @@ describe('a piece drawn with an image of another piece', () => {
       const set = gallery.find(s => s.id === id)
       expect(Object.keys(set.depicts)).toHaveLength(15)
     }
+  })
+})
+
+// engine#257. A letter means different pieces in different games: in a chess
+// set `C` is Capablanca's Chancellor (rook and knight), and Grand Chess writes
+// its Cardinal (bishop and knight) as `C`. The board followed the letter, so
+// the Cardinal was drawn as a Chancellor and the Marshal (`M`) as an Amazon.
+describe('a piece is drawn with the image the set says shows it', () => {
+  const GRAND = {
+    marshal: { symbols: { 0: 'M', 1: 'm' } },
+    cardinal: { symbols: { 0: 'C', 1: 'c' } },
+    queen: { symbols: { 0: 'Q', 1: 'q' } },
+  }
+  const images = (vocabulary, set = 'mce-chess') => attachPieceImages({ pieces: { set }, vocabulary }, gallery).images
+  const file = (path) => path.split('/').pop()
+
+  test('Grand Chess: the Cardinal draws as the bishop-knight, the Marshal as the rook-knight', () => {
+    const drawn = images(GRAND)
+    expect(file(drawn.C)).toBe('wA.svg')
+    expect(file(drawn.c)).toBe('bA.svg')
+    expect(file(drawn.M)).toBe('wC.svg')
+    expect(file(drawn.m)).toBe('bC.svg')
+    expect(file(drawn.Q)).toBe('wQ.svg')
+  })
+
+  test('and nothing on the board is reported as another piece', () => {
+    expect(depictionMismatches({ pieces: { set: 'mce-chess' }, vocabulary: GRAND }, gallery, images(GRAND))).toEqual([])
+  })
+
+  test('Capablanca, whose letters already match, is unchanged', () => {
+    const capablanca = { archbishop: { symbols: { 0: 'A', 1: 'a' } }, chancellor: { symbols: { 0: 'C', 1: 'c' } } }
+    const drawn = images(capablanca)
+    expect(file(drawn.A)).toBe('wA.svg')
+    expect(file(drawn.C)).toBe('wC.svg')
+  })
+
+  test('a piece the set names nowhere keeps its letter, and is still reported', () => {
+    const camel = { camel: { symbols: { 0: 'C', 1: 'c' } } }
+    expect(file(images(camel).C)).toBe('wC.svg')
+    expect(mismatches('mce-chess', camel)).toEqual(expect.arrayContaining([expect.stringContaining('(chancellor)')]))
+  })
+
+  test('a fenMap the variant gives still wins', () => {
+    const drawn = attachPieceImages({ pieces: { set: 'mce-chess', fenMap: { C: 'wC', c: 'bC' } }, vocabulary: GRAND }, gallery).images
+    expect(file(drawn.C)).toBe('wC.svg')
   })
 })

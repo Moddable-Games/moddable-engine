@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-22",
+  "generated": "2026-12-23",
   "pieces": 134,
   "boards": 344,
   "boardFamilies": 38,
@@ -9,7 +9,7 @@
     "standard": 1116,
     "variants": 707
   },
-  "playableVariants": 331,
+  "playableVariants": 332,
   "playableFamilies": 35,
   "playableByFamily": {
     "agon": 1,
@@ -17,7 +17,7 @@
     "backgammon": 8,
     "bavarian-32": 2,
     "chaupar": 1,
-    "chess": 150,
+    "chess": 151,
     "dou-shou-qi": 1,
     "double-six-dominoes": 4,
     "draughts": 20,
@@ -102,7 +102,7 @@
     "backgammon": 8,
     "bavarian-32": 2,
     "chaupar": 1,
-    "chess": 123,
+    "chess": 124,
     "dou-shou-qi": 1,
     "double-six-dominoes": 4,
     "draughts": 20,

@@ -596,6 +596,16 @@
   {
     "family": "chess",
     "familyLabel": "Chess",
+    "variant": "embassy",
+    "key": "embassy",
+    "label": "Embassy Chess",
+    "group": "Other",
+    "playable": true,
+    "creatable": true
+  },
+  {
+    "family": "chess",
+    "familyLabel": "Chess",
     "variant": "empire",
     "key": "empire",
     "label": "Empire Chess",

@@ -101,18 +101,52 @@ export function buildPieceImages(pieceSetId, gallery, fenOverrides, skipFenMap) 
   return { images, surfaceMap, surface }
 }
 
-function buildFenMapFromVocabulary(vocabulary) {
+function buildFenMapFromVocabulary(vocabulary, setId, gallery) {
   if (!vocabulary) return null
+  const depicts = setId && gallery ? setDepicts(setId, gallery) : null
+  const set = depicts ? gallery.find(s => s.id === setId) : null
   const map = {}
   for (const [type, def] of Object.entries(vocabulary)) {
     for (const [owner, symbol] of Object.entries(def.symbols || {})) {
       if (!symbol || symbol.length === 0) continue
       const ownerIdx = typeof owner === 'number' ? owner : parseInt(owner, 10)
       const prefix = ownerIdx === 0 ? 'w' : 'b'
-      map[symbol] = `${prefix}${symbol.toUpperCase()}`
+      map[symbol] = depictedKey(type, prefix, symbol, depicts, set, gallery) || `${prefix}${symbol.toUpperCase()}`
     }
   }
   return Object.keys(map).length > 0 ? map : null
+}
+
+// A letter means different pieces in different games. In a chess set `C` is
+// Capablanca's Chancellor, rook and knight; Grand Chess writes its Cardinal,
+// bishop and knight, as `C` too, and drew it as a Chancellor (engine#257).
+// Where the set says what its images show, a piece is drawn with the image of
+// itself: the letter's own image if that shows this piece or the set says
+// nothing about it, otherwise the image the set names for it.
+function depictedKey(type, prefix, symbol, depicts, set, gallery) {
+  if (!depicts) return null
+  const own = depicts[symbol.toUpperCase()]
+  if (!own || depictedNames(own).includes(type)) return null
+  for (const [letter, shows] of Object.entries(depicts)) {
+    if (!depictedNames(shows).includes(type)) continue
+    const key = `${prefix}${letter}`
+    if (setHasPiece(set, key, gallery)) return key
+  }
+  return null
+}
+
+function setHasPiece(set, key, gallery, seen = new Set()) {
+  if (!set || seen.has(set.id)) return false
+  seen.add(set.id)
+  if (set.pieces && set.pieces[key]) return true
+  return set.extends ? setHasPiece(gallery.find(s => s.id === set.extends), key, gallery, seen) : false
+}
+
+// What an image shows: one name, or every name the piece goes by. The
+// bishop-knight compound is an Archbishop to Capablanca and a Cardinal to
+// Grand Chess, and one image draws both.
+function depictedNames(shows) {
+  return Array.isArray(shows) ? shows : [shows]
 }
 
 export function attachPieceImages(resolved, gallery) {
@@ -121,7 +155,7 @@ export function attachPieceImages(resolved, gallery) {
   const topo = resolved.topology || {}
   const skipFenMap = topo.type === 'pit'
   const vocabulary = resolved.pieces?.vocabulary || resolved.vocabulary || resolved.plugins?.[Object.keys(resolved.plugins || {})[0]]?.vocabulary
-  const fenOverrides = resolved.pieces.fenMap || buildFenMapFromVocabulary(vocabulary)
+  const fenOverrides = resolved.pieces.fenMap || buildFenMapFromVocabulary(vocabulary, resolved.pieces.set, gallery)
   const built = resolved.pieces.set
     ? buildPieceImages(resolved.pieces.set, gallery, fenOverrides, skipFenMap)
     : { images: {}, surfaceMap: {}, surface: null }
@@ -198,7 +232,7 @@ export function pieceSetGaps(resolved, setId, gallery, opts = {}) {
   const trial = { ...resolved, pieces: { ...(resolved.pieces || {}), set: setId } }
   const topo = trial.topology || {}
   const pluginVocabulary = trial.pieces.vocabulary || trial.vocabulary || trial.plugins?.[Object.keys(trial.plugins || {})[0]]?.vocabulary
-  const fenOverrides = trial.pieces.fenMap || buildFenMapFromVocabulary(pluginVocabulary)
+  const fenOverrides = trial.pieces.fenMap || buildFenMapFromVocabulary(pluginVocabulary, setId, gallery)
   const { images, surface, surfaceMap } = buildPieceImages(setId, gallery, fenOverrides, topo.type === 'pit')
   if (trial.pieces.art) Object.assign(images, pieceArt(trial.pieces.art, gallery))
 
@@ -310,6 +344,7 @@ export function depictionMismatches(resolved, gallery, images) {
   const depicts = setDepicts(resolved.pieces.set, gallery)
   if (!depicts) return []
   const vocabulary = resolved.vocabulary || resolved.plugins?.[Object.keys(resolved.plugins || {})[0]]?.vocabulary || {}
+  const fenMap = resolved.pieces.fenMap || buildFenMapFromVocabulary(vocabulary, resolved.pieces.set, gallery)
   const out = []
   for (const [type, def] of Object.entries(vocabulary)) {
     for (const [owner, symbol] of Object.entries(def.symbols || {})) {
@@ -318,12 +353,15 @@ export function depictionMismatches(resolved, gallery, images) {
       if (!key || !images[key]) continue
       // A `fenMap` points the letter at another image: what it shows is what
       // that image shows. Chak's Q is the Quetzal, drawn from `wQuetzal`.
-      const mapped = resolved.pieces.fenMap && resolved.pieces.fenMap[key]
+      // Without one, the letter is pointed where the set's own `depicts` says.
+      const mapped = fenMap && fenMap[key]
       const shows = depicts[depictedLetter(mapped || key)]
+      if (!shows) continue
+      const names = depictedNames(shows)
       // `drawnAs` says a type is drawn as another piece on purpose: Byzantine
       // Chess's pawn_down is a Pawn heading the other way round the ring.
       const intended = resolved.pieces.drawnAs && resolved.pieces.drawnAs[piece.type]
-      if (shows && shows !== piece.type && shows !== intended) out.push(`${symbol} as ${key} (${shows})`)
+      if (!names.includes(piece.type) && !names.includes(intended)) out.push(`${symbol} as ${mapped || key} (${names[0]})`)
     }
   }
   return out

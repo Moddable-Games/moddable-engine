@@ -87,6 +87,18 @@
     "B": "bishop",
     "N": "knight",
     "P": "pawn",
+    "A": [
+      "archbishop",
+      "cardinal"
+    ],
+    "C": [
+      "chancellor",
+      "marshal"
+    ],
+    "M": [
+      "amazon",
+      "angel"
+    ],
     "BerolinaPawn": "berolina",
     "Prince": "prince",
     "Urdabegini": "urdabegini",
