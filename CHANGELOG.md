@@ -3,6 +3,8 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-23
+- A roleplaying campaign plays as a session: one hexcrawl map the table shares and a character for each seat that only that seat sees. `campaignDefinition(game, { seats })` reads the hub's declared hexcrawl and character generation from the rules site once, and `startGame`, `applyMove` and `seatView` carry the campaign from there like any other game. The party travels hex by hex in turn, and a hex is shown to the table when the party reaches it. Any hub that declares a hexcrawl or a character generator can be played this way; Mausritter declares both
+- A character is plain data (`rollCharacter`): rolled once, kept as a seat's state, and drawn into the same sheet the play page rolls from the same seed
 - Every RPG tool reads a game's rules data through one store, which fetches each file once a page: the reference browser, character generation, the sheet and the hexcrawl map. A character generator's tables name the category (or the shared names table) whose file they read instead of repeating its path, so a file moved in the rules repo is moved once
 - The Mausritter hexcrawl is declared in the Mausritter manifest: its procedure, tables, terrain colours and licence credit are read from the rules site, and the engine keeps no copy. Any RPG hub can declare one (`generators.hexcrawl`) and register it with `registerHexcrawl`; the Mausritter constants are no longer exported from hex-generators
 - The rules repo's blank character sheets are written by the sheet gallery script (`node scripts/snapshot-sheets.mjs --rules`), so the sheet printed in a rulebook is the one the play page draws; the separate export script is gone

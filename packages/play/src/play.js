@@ -33,6 +33,7 @@ import { createTableauPluginFor } from '../../plugins/tableau/index.js'
 import { createRacePlugin } from '../../plugins/race/index.js'
 import { createHopPlugin } from '../../plugins/hop/index.js'
 import { createCombatPlugin } from '../../plugins/combat/index.js'
+import { createCampaignPlugin } from '../../plugins/campaign/index.js'
 import { createStandard52Deck } from '../../component-deck/index.js'
 import GENERATED_DEFAULTS from '../../../play/family-defaults.json' with { type: 'json' }
 import { applySettings } from './game-settings.js'
@@ -83,7 +84,9 @@ const PLUGIN_FACTORIES = {
 // Some plugins play only the families that name them and are no family of
 // their own: the race games share one, and the hopping games (Halma,
 // Stern-Halma) another, and the hidden-rank combat games (L'Attaque) a third.
-const HOSTED_PLUGINS = { race: createRacePlugin, hop: createHopPlugin, combat: createCombatPlugin }
+// A roleplaying campaign is a fourth, named by the definition a server builds
+// for it (campaignDefinition) rather than by a rulebook.
+const HOSTED_PLUGINS = { race: createRacePlugin, hop: createHopPlugin, combat: createCombatPlugin, campaign: createCampaignPlugin }
 for (const [family, entry] of Object.entries(GENERATED_DEFAULTS)) {
   const host = PLUGIN_FACTORIES[entry.plugin] || HOSTED_PLUGINS[entry.plugin]
   if (!entry.plugin || PLUGIN_FACTORIES[family] || !host) continue
@@ -181,7 +184,9 @@ export function asMover(game, turn, loadedAt = null) {
 export function createGameForFamily(family, opts = {}) {
   const { variant, definition: userDefinition, rngSeed, settings } = opts
 
-  const factory = PLUGIN_FACTORIES[family]
+  // A definition handed in may name the plugin that plays it, as a rulebook's
+  // `engine.plugin` does for a family with none of its own.
+  const factory = PLUGIN_FACTORIES[family] || HOSTED_PLUGINS[userDefinition?.plugin]
   if (!factory) {
     throw new Error(`Unknown game family: "${family}". Available: ${Object.keys(PLUGIN_FACTORIES).join(', ')}`)
   }

@@ -1,6 +1,6 @@
 import { registerGame } from './game-registry.js'
 import { runHexcrawl, squareOfHexes } from './hexcrawl.js'
-import { rulesDataStore, resolveTableRef, readPath } from '../../rpg/index.js'
+import { rulesDataStore, readManifest, resolveTableRef, readPath } from '../../rpg/index.js'
 
 // A hexcrawl whose procedure an RPG's manifest declares (engine#255). The
 // manifest's `generators.hexcrawl` block names the category holding the hex
@@ -11,6 +11,18 @@ import { rulesDataStore, resolveTableRef, readPath } from '../../rpg/index.js'
 // there reaches every map and nothing about the game is written here.
 
 const DEFAULT_RULES_BASE = 'https://rules.moddable.games/'
+
+// A hub's hexcrawl as its manifest declares it: the recipe, the tables of the
+// category it names, and the credit the tables file carries. A campaign
+// reads it here too (plugins/campaign).
+export async function loadHexcrawl(store, gameKey, manifest = null) {
+  const declared = manifest || await readManifest(store, gameKey)
+  const recipe = declared?.generators?.hexcrawl
+  if (!recipe) throw new Error(`${gameKey} declares no hexcrawl`)
+  const { path, arrayKey } = await resolveTableRef(store, gameKey, declared, recipe)
+  const data = await store.json(path)
+  return { recipe, tables: arrayKey ? readPath(data, arrayKey) : data, attribution: data.attribution || null }
+}
 const NOT_ROLLED = { name: 'Not yet rolled', colour: '#37474F' }
 
 export function registerHexcrawl(gameKey, { label, description, size = 5, sizeLabel = `${size}×${size} hexes` }) {
@@ -29,15 +41,8 @@ export function registerHexcrawl(gameKey, { label, description, size = 5, sizeLa
     if (crawl) return Promise.resolve(crawl)
     if (!loading) {
       const store = rulesDataStore({ rulesBase: rulesBase.replace(/\/$/, ''), fetcher })
-      loading = (async () => {
-        const manifest = await store.json(`games/${gameKey}/rpg-manifest.json`)
-        const recipe = manifest?.generators?.hexcrawl
-        if (!recipe) throw new Error(`${gameKey} declares no hexcrawl`)
-        const { path, arrayKey } = await resolveTableRef(store, gameKey, manifest, recipe)
-        const data = await store.json(path)
-        use({ recipe, tables: arrayKey ? readPath(data, arrayKey) : data, attribution: data.attribution })
-        return crawl
-      })()
+      loading = loadHexcrawl(store, gameKey)
+        .then(data => { use(data); return crawl })
         .catch(err => { failure = err.message; throw err })
         .finally(() => { loading = null })
     }

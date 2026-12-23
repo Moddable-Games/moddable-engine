@@ -387,6 +387,26 @@ export function resolveValues(section, chargen, tables, rng, mode, userValues = 
 // A fresh pick for one sidebar field that draws from table `gen`: from the
 // table's full rows, from every row of its named tables together, or from
 // what it rolled. Null when there is nothing to pick from.
+// A character: each section's values, in the order of the chargen block's
+// sections (null for one a rolled sheet leaves out). Plain data, so a session
+// can keep it as a seat's state and a sheet can be drawn from it anywhere.
+export function characterValues(chargen, { tables = {}, rng, mode = 'blank', userValues = null, rawData = null } = {}) {
+  return {
+    sections: (chargen.sections || []).map(section =>
+      section.condition && mode === 'seeded'
+        ? null
+        : resolveValues(section, chargen, tables, rng, mode, userValues, rawData)),
+  }
+}
+
+// A rolled character from loaded tables (loadChargenTables): the tables are
+// rolled first, then each section, all from `rng`.
+export function rollCharacter(chargen, loaded, rng) {
+  const tables = rollChargenTables(chargen.tables || {}, loaded, rng)
+  const rawData = chargenTableOptions(chargen.tables || {}, loaded)
+  return characterValues(chargen, { tables, rng, mode: 'seeded', rawData })
+}
+
 export function rerollTableValue(gen, options, resolved, rng) {
   const text = pick => (pick && typeof pick === 'object' ? (pick.name || pick.result || '') : pick)
   const rows = options?.[gen]

@@ -51,6 +51,11 @@ export function rulesDataStore({ rulesBase = 'https://rules.moddable.games', fet
 }
 
 // The path from the rules root to a category's file.
+// A hub's rpg-manifest.json, through the store
+export function readManifest(store, gameKey) {
+  return store.json(`games/${gameKey}/rpg-manifest.json`)
+}
+
 export function categoryPath(manifest, category) {
   return `${manifest.dataPath || ''}${category.file}`
 }

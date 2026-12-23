@@ -2,7 +2,7 @@ import { elementToSvg } from '../../../render/index.js'
 import { createRng } from '../../../core/index.js'
 import { PAGE_W, PAGE_H, MARGIN, CONTENT_H, FONT, el, sheetTheme, sheetPalette } from './draw.js'
 import { sheetSection } from './sections.js'
-import { resolveValues, loadChargenTables, rollChargenTables, chargenTableOptions } from '../chargen.js'
+import { characterValues, loadChargenTables, rollCharacter } from '../chargen.js'
 
 // A character sheet as A4 pages. Each section of the chargen block is drawn
 // by the section registered for its type; sections flow down the page and
@@ -11,17 +11,21 @@ import { resolveValues, loadChargenTables, rollChargenTables, chargenTableOption
 // mode: 'blank'        empty fields
 //       'seeded'       rolled: tables, dice and picks from the seed
 //       'interactive'  what a player typed (userValues)
+//
+// or drawn from a character already made (`character`, from rollCharacter or
+// characterValues): a session's seat state draws the same sheet.
 
 // Pages of drawn sections: [[{ elements, y, height }]]
-export function buildSheetPages(chargen, { tables = {}, rng, mode = 'blank', userValues = null, rawData = null } = {}) {
+export function buildSheetPages(chargen, { character = null, ...opts } = {}) {
   const theme = sheetTheme(chargen)
   const ctx = { theme, palette: sheetPalette(theme) }
+  const { sections } = character || characterValues(chargen, opts)
   const pages = []
   let page = []
   let y = 0
-  for (const section of chargen.sections || []) {
-    if (section.condition && mode === 'seeded') continue
-    const values = resolveValues(section, chargen, tables, rng, mode, userValues, rawData)
+  for (const [i, section] of (chargen.sections || []).entries()) {
+    const values = sections[i]
+    if (!values) continue
     const draw = sheetSection(section.type)
     if (!draw) continue
     const drawn = draw(section, values, 0, ctx)
@@ -84,8 +88,9 @@ export async function characterSheet(gameKey, manifest, { mode = 'blank', seed =
   const chargen = manifest?.chargen
   if (!chargen) return null
   const rng = createRng(seed)
-  const loaded = mode === 'seeded' ? await loadChargenTables(gameKey, chargen.tables || {}, { manifest, rulesBase, fetcher }) : null
-  const tables = loaded ? rollChargenTables(chargen.tables || {}, loaded, rng) : {}
-  const rawData = loaded ? chargenTableOptions(chargen.tables || {}, loaded) : null
-  return renderSheet(chargen, { tables, rng, mode, userValues, rawData })
+  if (mode === 'seeded') {
+    const loaded = await loadChargenTables(gameKey, chargen.tables || {}, { manifest, rulesBase, fetcher })
+    return renderSheet(chargen, { character: rollCharacter(chargen, loaded, rng) })
+  }
+  return renderSheet(chargen, { rng, mode, userValues })
 }
