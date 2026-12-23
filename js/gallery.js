@@ -3,7 +3,7 @@ import { downloadText, downloadPng } from './download.js'
 import { addFamilyOptions, addSetOptions } from './gallery-filters.js'
 
 const base = document.querySelector('meta[name="base-path"]')?.content || ''
-const GALLERY_INDEX_PATH = `${base}/pieces/gallery-index.json?v=1.0.61`
+const GALLERY_INDEX_PATH = `${base}/pieces/gallery-index.json?v=1.0.62`
 const SETS_BASE = `${base}/pieces/sets`
 
 let SETS = []
