@@ -1,13 +1,18 @@
 {
   "meta": {
-    "count": 344,
-    "generated": "2026-12-17"
+    "count": 346,
+    "generated": "2026-12-23"
   },
   "boards": [
     {
       "id": "agon--standard",
       "file": "agon--standard.svg",
       "url": "/boards/svgs/agon--standard.svg"
+    },
+    {
+      "id": "asalto--fox-and-geese",
+      "file": "asalto--fox-and-geese.svg",
+      "url": "/boards/svgs/asalto--fox-and-geese.svg"
     },
     {
       "id": "asalto--royal-garrison",
@@ -308,6 +313,11 @@
       "id": "chess--einstein-chess",
       "file": "chess--einstein-chess.svg",
       "url": "/boards/svgs/chess--einstein-chess.svg"
+    },
+    {
+      "id": "chess--embassy",
+      "file": "chess--embassy.svg",
+      "url": "/boards/svgs/chess--embassy.svg"
     },
     {
       "id": "chess--empire",

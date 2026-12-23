@@ -1,5 +1,5 @@
 import { warnUnknownConfigKeys } from '../../../core/index.js'
-import { rider, leaper, compose, divergent, confine, positional, reboundRider, targeted, warp, cross, inwardOnly, fromConfig, OFFSETS } from '../../../piece-behaviour/index.js'
+import { rider, leaper, compose, divergent, confine, positional, reboundRider, targeted, warp, cross, inwardOnly, fromConfig, OFFSETS, orientSpec } from '../../../piece-behaviour/index.js'
 import { randomBackRank } from './variants/chess960.js'
 // Every config key this plugin reads. Exported so the corpus guard and the
 // authoring docs share one source of truth, and kept separate from `defaults`,
@@ -680,23 +680,14 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return primitive
   }
 
-  function flipSpec(spec) {
-    if (!spec || typeof spec !== 'object') return spec
-    const out = { ...spec }
-    // Only the row turns round. A level is up or down for both players, so a
-    // third component passes through untouched - dropping it put Scarlet's
-    // Sylph on its own board when it should have dived to the one below.
-    if (Array.isArray(out.offsets)) out.offsets = out.offsets.map(([dr, dc, ...level]) => [-dr, dc, ...level])
-    if (Array.isArray(out.dirs)) out.dirs = out.dirs.map(([dr, dc, ...level]) => [-dr, dc, ...level])
-    if (out.divergent) out.divergent = { move: flipSpec(out.divergent.move), capture: flipSpec(out.divergent.capture) }
-    if (out.type === 'compose' && Array.isArray(out.parts)) out.parts = out.parts.map(p => flipSpec(p))
-    // A positional piece keeps its movement inside its cases, so the flip has
-    // to reach in there too. The regions themselves are not flipped: they are
-    // declared per seat where they differ.
-    if (Array.isArray(out.cases)) {
-      out.cases = out.cases.map(c => ({ ...c, move: flipSpec(c.move || c.spec) }))
-    }
-    return out
+  // A seat's forward step as [dr, dc]. A directional piece is written from
+  // the first seat's side and turned to face this way (orientSpec): mirrored
+  // for the seat opposite, a quarter turn for a seat on a side.
+  function seatAdvance(seat) {
+    const advDir = config.advancement || { 0: -1, 1: 1 }
+    const advancement = typeof advDir === 'function' ? advDir(seat) : advDir[seat]
+    if (Array.isArray(advancement)) return advancement
+    return [advancement ?? (seat === 0 ? -1 : 1), 0]
   }
 
   // Named regions of the board, declared once in frontmatter and referred to by
@@ -922,7 +913,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
 
     const key = `${name}__p${playerIdx}`
     if (builtPieces.has(key)) return builtPieces.get(key)
-    const spec = pConfig.directional && playerIdx === 1 ? flipSpec(pConfig) : pConfig
+    const spec = pConfig.directional ? orientSpec(pConfig, seatAdvance(playerIdx), 'reflect') : pConfig
     const built = buildSpec(spec, playerIdx)
     builtPieces.set(key, built)
     return built

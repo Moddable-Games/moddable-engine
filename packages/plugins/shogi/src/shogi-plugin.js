@@ -1,5 +1,5 @@
 import { warnUnknownConfigKeys, readPosition } from '../../../core/index.js'
-import { fromConfig, betzaToSpec } from '../../../piece-behaviour/index.js'
+import { fromConfig, betzaToSpec, orientSpec } from '../../../piece-behaviour/index.js'
 // Every config key this plugin reads. Exported so the corpus guard and the
 // authoring docs share one source of truth, and kept separate from `defaults`,
 // which only lists the keys that carry a default value.
@@ -125,31 +125,6 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
   // Cache of built primitives keyed by "type__playerIndex"
   const builtPieces = new Map()
 
-  function rotateOffset(offset, advVec) {
-    // An axial hex vector is {q, r} rather than [dr, dc]. The only turn a seat
-    // needs on a hex board is a half turn, and that negates both components
-    // exactly as it does on a grid - so the hex case is the same arithmetic in
-    // a different shape, not a different rule.
-    if (offset && !Array.isArray(offset) && typeof offset === 'object') {
-      return (advVec[0] === 1 && advVec[1] === 0) ? { q: -offset.q, r: -offset.r } : offset
-    }
-    const [dr, dc] = offset
-    if (advVec[0] === -1 && advVec[1] === 0) return [dr, dc]
-    if (advVec[0] === 1 && advVec[1] === 0) return [-dr, -dc]
-    if (advVec[0] === 0 && advVec[1] === 1) return [dc, -dr]
-    if (advVec[0] === 0 && advVec[1] === -1) return [-dc, dr]
-    return [dr, dc]
-  }
-
-  function rotateSpec(spec, advVec) {
-    if (!spec || typeof spec !== 'object') return spec
-    const out = { ...spec }
-    if (Array.isArray(out.offsets)) out.offsets = out.offsets.map(o => rotateOffset(o, advVec))
-    if (Array.isArray(out.dirs)) out.dirs = out.dirs.map(o => rotateOffset(o, advVec))
-    if (out.type === 'compose' && Array.isArray(out.parts)) out.parts = out.parts.map(p => rotateSpec(p, advVec))
-    return out
-  }
-
   function advancementFor(playerIndex) {
     const raw = config.advancement ? config.advancement[playerIndex] : (playerIndex === 0 ? -1 : 1)
     return Array.isArray(raw) ? raw : [raw || -1, 0]
@@ -190,7 +165,7 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
     // legs of which only some face a direction - `FAvWvD` is a symmetric ferz
     // and alfil beside a vertical wazir and dabbaba - and rotating the
     // symmetric ones would map them onto themselves for no reason.
-    const orient = (spec) => (!forwardIsUp && spec && spec.directional) ? rotateSpec(spec, advVec) : spec
+    const orient = (spec) => (!forwardIsUp && spec && spec.directional) ? orientSpec(spec, advVec) : spec
     const spec = Array.isArray(pConfig) ? pConfig.map(orient) : orient(pConfig)
     const primitive = fromConfig(spec)
     builtPieces.set(key, primitive)

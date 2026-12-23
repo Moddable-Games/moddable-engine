@@ -203,6 +203,8 @@ Knights are replaced by zebras, which leap (2,3) instead of (1,2).
 
   <p>Offsets are <code>[row, col]</code>, row first, with row increasing down the board as printed in the setup string.</p>
 
+  <p>A piece that moves differently forward and back (a pawn-like piece, a Shogi lance) says <code>directional: true</code>, and is written from the first player's side: forward is row <code>-1</code>. Every other player's copy is turned to face the way that player advances, as declared in <code>advancement</code>. Chess and xiangqi mirror the army opposite; Shogi turns it round. A player advancing sideways gets a quarter turn. Everything inside the piece turns with it: the parts of a <code>compose</code>, a <code>divergent</code> move and capture, each case of a positional piece. On a board of stacked levels a third offset component moves between levels and is never turned.</p>
+
   <h2 id="vocabulary">Symbols and vocabulary</h2>
   <p>The <code>setup</code> string is FEN-like: one rank per <code>/</code>, digits for runs of empty squares, a character per piece. <code>vocabulary</code> maps piece types to the characters that represent them, keyed by <em>owner index</em>:</p>
 
@@ -217,6 +219,8 @@ Knights are replaced by zebras, which leap (2,3) instead of (1,2).
       symbols: { 0: rR, 1: yR, 2: gR, 3: bR }</code></pre>
 
   <p>Symbols may be more than one character. When they are, the setup string is comma-separated per rank rather than character-per-square. Artwork is resolved from the symbol by convention (<code>Z</code> looks for <code>wZ</code> in the chosen set), so a piece with no matching file renders as an empty square.</p>
+
+  <p>A set may say what each of its images shows, as <code>depicts</code> in its manifest: <code>"C": ["chancellor", "marshal"]</code>. Where it does, a piece is drawn with the image that shows it rather than the one its letter keys. Grand Chess writes its Cardinal as <code>C</code>, and the chess set's <code>C</code> is the Chancellor, so the Cardinal is drawn with the <code>A</code> image (<code>["archbishop", "cardinal"]</code>). A <code>fenMap</code> under <code>pieces</code> overrides both.</p>
 
   <h2 id="precedence">Precedence</h2>
   <p>A non-structural key written at <code>engine.&lt;key&gt;</code> is copied into the plugin config, and it <strong>overwrites</strong> the same key written at <code>engine.plugins.&lt;family&gt;.&lt;key&gt;</code>. The less specific location wins. This is the opposite of what most authors expect, so prefer to write rule keys in the plugin block only, and never in both places.</p>

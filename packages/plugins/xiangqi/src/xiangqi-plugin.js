@@ -1,5 +1,5 @@
 import { warnUnknownConfigKeys } from '../../../core/index.js'
-import { fromConfig } from '../../../piece-behaviour/index.js'
+import { fromConfig, orientSpec } from '../../../piece-behaviour/index.js'
 // Every config key this plugin reads. Exported so the corpus guard and the
 // authoring docs share one source of truth, and kept separate from `defaults`,
 // which only lists the keys that carry a default value.
@@ -90,20 +90,9 @@ export function createXiangqiPlugin(variantConfig = {}, context = {}) {
   // pieces were not, so a variant could describe a piece that advances - and
   // both armies advanced the same way up the board.
   //
-  // Same shape as the chess plugin's: the variant says `directional: true` and
-  // the row component of every offset is mirrored for seat 1.
-  function flipSpec(spec) {
-    if (!spec || typeof spec !== 'object') return spec
-    const out = { ...spec }
-    if (Array.isArray(out.offsets)) out.offsets = out.offsets.map(([dr, dc]) => [-dr, dc])
-    if (Array.isArray(out.dirs)) out.dirs = out.dirs.map(([dr, dc]) => [-dr, dc])
-    if (out.divergent) {
-      out.divergent = { move: flipSpec(out.divergent.move), capture: flipSpec(out.divergent.capture) }
-    }
-    if (out.firstMove) out.firstMove = flipSpec(out.firstMove)
-    if (out.type === 'compose' && Array.isArray(out.parts)) out.parts = out.parts.map(flipSpec)
-    return out
-  }
+  // Same as the chess plugin: the variant says `directional: true` and seat 1,
+  // the seat opposite, reads the spec mirrored (orientSpec's `reflect`).
+  const SEAT_OPPOSITE = [1, 0]
 
   function buildPieceForType(type, playerIndex = 0) {
     const spec = PIECE_MOVES[type]
@@ -111,7 +100,7 @@ export function createXiangqiPlugin(variantConfig = {}, context = {}) {
     const seatMatters = spec.directional === true
     const key = seatMatters ? `${type}__p${playerIndex}` : type
     if (builtPieces.has(key)) return builtPieces.get(key)
-    const oriented = seatMatters && playerIndex === 1 ? flipSpec(spec) : spec
+    const oriented = seatMatters && playerIndex === 1 ? orientSpec(spec, SEAT_OPPOSITE, 'reflect') : spec
     const { constraint, directional, firstMove, ...pureSpec } = oriented
     const primitive = fromConfig(pureSpec)
     builtPieces.set(key, primitive)
@@ -361,7 +350,7 @@ export function createXiangqiPlugin(variantConfig = {}, context = {}) {
     const [r] = rowCol(pos)
     if (r !== config.firstMoveRows[playerIndex]) return []
     const oriented = spec.directional === true && playerIndex === 1
-      ? flipSpec(spec.firstMove)
+      ? orientSpec(spec.firstMove, SEAT_OPPOSITE, 'reflect')
       : spec.firstMove
     const primitive = fromConfig(oriented)
     if (!primitive) return []
