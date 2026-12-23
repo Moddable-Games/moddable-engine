@@ -5,3 +5,6 @@ export { loadChargenTables, rollChargenTables, rollChargenRow, chargenTableOptio
 export { getCardData, getCardFields, interpolate, getField, TRANSFORMS } from './src/card-data.js'
 export { resolveLink } from './src/link-resolver.js'
 export { loadManifest, loadCategoryData, resolveDataUrl } from './src/manifest.js'
+export { renderSheet, characterSheet, buildSheetPages, sheetPageElements, sheetPageSvg } from './src/sheet/sheet.js'
+export { registerSection, sheetSection, sheetSectionTypes } from './src/sheet/sections.js'
+export { sheetTheme, sheetPalette, DEFAULT_THEME } from './src/sheet/draw.js'

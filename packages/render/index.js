@@ -1,5 +1,5 @@
 export { createBoardRenderer } from './src/board-renderer.js'
-export { serializeLayout } from './src/serialize-layout.js'
+export { serializeLayout, elementToSvg, elementsToFragment } from './src/serialize-layout.js'
 export { renderTableState } from './src/render-tableau.js'
 export { buildPieceImages, attachPieceImages, pieceArt, renderFromEngine, validatePieceVocabulary, pieceSetGaps, fenToPosition, pieceIdToFenChar } from './src/render-engine.js'
 export { OWNER_PREFIXES, FEN4_OWNERS, getOwnerFromPrefix, fen4GetOwner, ownerForPrefix, recolourSvgText, recolourPieceSet } from './src/recolour.js'
