@@ -99,3 +99,45 @@ describe('Three Musketeers', () => {
     expect(g.checkWin()).toBe(MUSKETEERS)
   })
 })
+
+// rules#328: Fox and Hounds on the dark squares, from Wikipedia's Fox games and
+// BoardGameGeek. The fox (seat 0) starts on e1 and moves first; hounds on b8,
+// d8, f8, h8 step diagonally forward only; nothing captures.
+describe('Fox and Hounds', () => {
+  const at = (name) => (8 - Number(name[1])) * 8 + (name.charCodeAt(0) - 97)
+  const place = (pieces, toMove) => position('fox-and-hounds', pieces.map(([sq, type, owner]) => [at(sq), type, owner]), toMove)
+  const targets = (g, from) => g.getLegalMoves().filter(m => m.from === at(from)).map(m => m.to).sort((a, b) => a - b)
+
+  it('starts with four hounds on the far row and the fox on e1, the fox to move', () => {
+    const g = createGameForFamily('square-grid', { variant: 'fox-and-hounds', rngSeed: 1 })
+    const board = g.getState().slice.board
+    expect(['b8', 'd8', 'f8', 'h8'].map(s => board[at(s)]?.type)).toEqual(['hound', 'hound', 'hound', 'hound'])
+    expect(board[at('e1')]).toMatchObject({ type: 'fox', owner: 0 })
+    expect(g.getState().players.currentIndex).toBe(0)
+  })
+
+  it('the fox steps diagonally either way; a hound only forward', () => {
+    const fox = place([['e5', 'fox', 0], ['b8', 'hound', 1]], 0)
+    expect(targets(fox, 'e5')).toEqual(['d6', 'f6', 'd4', 'f4'].map(at).sort((a, b) => a - b))
+    const hound = place([['e1', 'fox', 0], ['d6', 'hound', 1]], 1)
+    expect(targets(hound, 'd6')).toEqual(['c5', 'e5'].map(at).sort((a, b) => a - b))
+  })
+
+  it('nothing is captured: a fox beside a hound cannot take it', () => {
+    const g = place([['e5', 'fox', 0], ['d6', 'hound', 1], ['f6', 'hound', 1], ['d4', 'hound', 1], ['f4', 'hound', 1]], 0)
+    expect(g.getLegalMoves()).toEqual([])
+  })
+
+  it('the fox wins on reaching the hounds\' row', () => {
+    const g = place([['c7', 'fox', 0], ['h8', 'hound', 1], ['a2', 'hound', 1]], 0)
+    g.applyMove(g.getLegalMoves().find(m => m.to === at('d8')))
+    expect(g.checkWin()).toBe(0)
+  })
+
+  it('the hounds win by trapping the fox', () => {
+    // Fox on a1, hound on c3 steps to b2: the fox has no square left.
+    const g = place([['a1', 'fox', 0], ['c3', 'hound', 1], ['h8', 'hound', 1]], 1)
+    g.applyMove(g.getLegalMoves().find(m => m.from === at('c3') && m.to === at('b2')))
+    expect(g.checkWin()).toBe(1)
+  })
+})

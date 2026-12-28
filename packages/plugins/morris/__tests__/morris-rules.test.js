@@ -206,3 +206,33 @@ describe('Picaria', () => {
     expect(targets).toEqual(['n6', 'n8', 'n9'])
   })
 })
+
+// Nine Holes (rules: morris/nine-holes): the same 3x3 points with no diagonal
+// lines, rows across or down only, and a boxed-in player draws. n1 top left,
+// n2 top right, n3 bottom right, n4 bottom left; n5-n8 the side midpoints.
+describe('Nine Holes', () => {
+  const NINE_HOLES = { rings: 1, midpoints: true, piecesPerPlayer: 3, movement: 'adjacent', winOnMill: true, flying: false, stalemateMeaning: 'draw' }
+
+  it('has the three rows and three columns, and no diagonal line', () => {
+    const g = concentricRings(NINE_HOLES)
+    expect(g.mills).toHaveLength(6)
+    expect(g.edges.some(e => e.includes('n1') && e.includes('n9'))).toBe(false)
+  })
+
+  // White on n2, n9, n4 (no row); Black on n1, n5, n8, every neighbour taken.
+  const boxedIn = (config) => {
+    const { plugin, slice } = board(config)
+    occupy(slice, { n2: 0, n9: 0, n4: 0, n1: 1, n5: 1, n8: 1 })
+    slice.placed = [3, 3]
+    return plugin.checkWin(slice, turn(0))
+  }
+
+  it('a player with no move draws', () => {
+    expect(boxedIn(NINE_HOLES)).toBe('draw')
+  })
+
+  it('where every other morris game calls it a loss', () => {
+    const { stalemateMeaning, ...rest } = NINE_HOLES
+    expect(boxedIn(rest)).toBe(0)
+  })
+})

@@ -168,7 +168,8 @@ iframe.contentWindow.postMessage({ type: 'game:requestState' }, '*')</code></pre
       <tr><td><code>millProtection</code></td><td>A man in a mill is safe while the opponent has men that are not</td></tr>
       <tr><td><code>millRemovesDuringPlacement</code></td><td><code>false</code> makes placement peaceful (Shax)</td></tr>
       <tr><td><code>interleavedPlacement</code></td><td>Place or move on any turn (Lasker Morris)</td></tr>
-      <tr><td><code>winOnMill</code></td><td>A line of three wins at once instead of removing (Three Men's Morris, Picaria)</td></tr>
+      <tr><td><code>winOnMill</code></td><td>A line of three wins at once instead of removing (Three Men's Morris, Picaria, Nine Holes)</td></tr>
+      <tr><td><code>stalemateMeaning</code></td><td>What a player with no move on their turn means: <code>loss</code> (the default) or <code>draw</code> (Nine Holes). The same key and values as in chess</td></tr>
       <tr><td><code>barred</code></td><td>Points closed to placement until every player has placed <code>untilPlaced</code> men: Picaria's <code>{ points: [n9], untilPlaced: 1 }</code></td></tr>
       <tr><td><code>fullBoardRemovesLast</code></td><td>A board filled by placement frees the point placed last (Shax)</td></tr>
       <tr><td><code>repetitionDraw</code>, <code>quietDraw</code></td><td>Morabaraba's draws: a position seen so many times, or so many moves each with no capture while a side is down to a few men</td></tr>

@@ -1672,6 +1672,16 @@
   {
     "family": "chess",
     "familyTitle": "Chess — Official Rulebook",
+    "variant": "wolf-chess",
+    "variantTitle": "Wolf Chess",
+    "topology": "grid",
+    "svg": "svgs/chess--wolf-chess.svg",
+    "rulesUrl": "",
+    "playable": true
+  },
+  {
+    "family": "chess",
+    "familyTitle": "Chess — Official Rulebook",
     "variant": "xiang-fu",
     "variantTitle": "Xiang Fu",
     "topology": "grid",
@@ -2542,6 +2552,16 @@
   {
     "family": "morris",
     "familyTitle": "Nine Men's Morris — Official Rulebook",
+    "variant": "nine-holes",
+    "variantTitle": "Nine Holes",
+    "topology": "graph",
+    "svg": "svgs/morris--nine-holes.svg",
+    "rulesUrl": "",
+    "playable": true
+  },
+  {
+    "family": "morris",
+    "familyTitle": "Nine Men's Morris — Official Rulebook",
     "variant": "nine-mens-morris",
     "variantTitle": "Nine Men's Morris",
     "topology": "graph",
@@ -2987,6 +3007,16 @@
     "topology": "grid",
     "svg": "svgs/square-grid--clobber.svg",
     "rulesUrl": "square-grid/games/clobber/index.html",
+    "playable": true
+  },
+  {
+    "family": "square-grid",
+    "familyTitle": "Square Grid & Counters",
+    "variant": "fox-and-hounds",
+    "variantTitle": "Fox and Hounds",
+    "topology": "grid",
+    "svg": "svgs/square-grid--fox-and-hounds.svg",
+    "rulesUrl": "",
     "playable": true
   },
   {

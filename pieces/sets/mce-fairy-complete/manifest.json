@@ -249,6 +249,30 @@
       "source": "playstrategy-mono",
       "file": "eagle.svg",
       "surface": "disc"
+    },
+    "wNightrider": {
+      "source": "mce-lettered",
+      "file": "wNightrider.svg"
+    },
+    "bNightrider": {
+      "source": "mce-lettered",
+      "file": "bNightrider.svg"
+    },
+    "wSergeant": {
+      "source": "mce-lettered",
+      "file": "wSergeant.svg"
+    },
+    "bSergeant": {
+      "source": "mce-lettered",
+      "file": "bSergeant.svg"
+    },
+    "wQueenNightrider": {
+      "source": "mce-lettered",
+      "file": "wQueenNightrider.svg"
+    },
+    "bQueenNightrider": {
+      "source": "mce-lettered",
+      "file": "bQueenNightrider.svg"
     }
   },
   "depicts": {
@@ -272,6 +296,8 @@
     "Centurion": "centurion",
     "Coordinator": "coordinator",
     "QueenCardinal": "cardinal",
-    "KnightArcher": "archer"
+    "KnightArcher": "archer",
+    "Nightrider": "nightrider",
+    "Sergeant": "sergeant"
   }
 }

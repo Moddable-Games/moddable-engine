@@ -24,7 +24,7 @@ const MINIMUM_PLAYABLE = {
   // phase did nothing at all. 134 to 135 when djambi became playable for
   // real: corpses, all six pieces, the centre cell and control transfer
   // (engine#131).
-  chess: 135,
+  chess: 136,
   // The tables games from frontmatter keys alone (engine#150), Chouette as a
   // session of games between the box and a rotating team.
   // A queen and six guards on the hex board, custodial capture and pieces
@@ -88,10 +88,10 @@ const MINIMUM_PLAYABLE = {
   'tarot-78': 1,
   mahjong: 5,
   // Picaria: short diagonals between the side midpoints, the centre barred at first.
-  morris: 8,
+  morris: 9,
   // Clobber and Three Musketeers on the chess plugin, from a hub that keeps
   // its games one directory each (engine#260).
-  'square-grid': 2,
+  'square-grid': 3,
   // 13 until hasami-shogi was measured capturing 11 times by displacement
   // against 2 custodially - it was playing shogi capture on a hasami board -
   // and marked playable: false (engine#143). A floor going down should always

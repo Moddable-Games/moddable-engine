@@ -9,7 +9,7 @@ export const CONFIG_KEYS = new Set([
   'gating', 'initialHands', 'matedArmy',
   'dropFirst', 'dropMayNotCheck', 'dropRegion', 'dropRegions', 'dropZone', 'drops', 'custodial', 'dropsCompulsory', 'dropsFor', 'enPassant', 'hexPawnConfig', 'initState', 'moveApply', 'moveFilter', 'noCheck',
   'dropNoDoubled', 'repetition', 'antiRoyal', 'pull', 'captureBy', 'kingFirstLeap', 'enPassantAlso', 'teamRoyal', 'enPassantLasts', 'hostage', 'throws', 'captureValues', 'victories', 'fileMasterPromotion', 'squareCapture', 'arrangement', 'pawnOfPawns', 'kingSwap', 'citadels',
-  'onTurnEnd', 'pawnCaptureDirections', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
+  'onTurnEnd', 'pawnCaptureDirections', 'pawnStartCells', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
   'castlingFree', 'castlingKingSteps', 'castlingRank', 'facingPairsRemoved', 'flip', 'kingLeap', 'mateRequires', 'initialSteps', 'noDoubleStepPastPawnInCheck', 'promotion', 'promotionChoices', 'promotionChoicesIn', 'promotionRegion', 'promotionsKept', 'promotionRow', 'quietLimit', 'regions',
   'faceoff', 'freeze', 'goal', 'matchEnds', 'promotionZone', 'randomSetup', 'rookType', 'rows', 'royalType', 'setup', 'transfer',
@@ -1102,6 +1102,14 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       if (config.promotionRegion) {
         const inRegion = regionPredicate(config.promotionRegion, player)
         promotionCells[player] = new Set(allPositions().filter(inRegion))
+      }
+      // `pawnStartCells: setup`: a pawn may make its first-move double step
+      // from wherever the opening position puts one, on more than one rank.
+      // Wolf Chess: "All pawns, also those starting on the third rank has the
+      // possibility to make a double move when it has not been moved yet."
+      if (config.pawnStartCells === 'setup' && Array.isArray(board)) {
+        const pawnType = config.pawnType || 'pawn'
+        startCells[player] = new Set(board.flatMap((cell, idx) => (cell && cell.type === pawnType && cell.owner === player ? [idx] : [])))
       }
       if (isVertical) {
         captureDirections[player] = [[dr, -1], [dr, 1]]

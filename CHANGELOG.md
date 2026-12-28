@@ -3,6 +3,10 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-28
+- Fox and Hounds, Nine Holes and Wolf Chess play. Fox and Hounds is a Square Grid game on the chess plugin (four hounds stepping only forward, a fox that wins by breaking through, nothing captured); Nine Holes is a morris game with no diagonal lines; Wolf Chess (von Wilpert, 1943) adds the Wolf, Fox, Nightrider, Sergeant and Elephant to an 8×10 board
+- Morris takes `stalemateMeaning` as chess does: a blocked player loses, or draws where the game says so (Nine Holes)
+- `pawnStartCells: setup` lets a pawn double-step from wherever the opening position puts pawns, on more than one rank
+- Lettered discs for the Nightrider, Sergeant and Wolf Chess's Elephant
 - `stalemateMeaning: fewer-pieces`: the player with fewer pieces left wins a stalemate, and equal numbers draw (the FICS losing-chess rule, which Giveaway now plays). The Create page offers it
 - Fox and Geese plays on Asalto's cross: one Fox in the centre, fifteen Geese, no fortress. A variant replaces the family's seats and goals, so the Fox may pass up a capture without being huffed and the Geese lose when reduced to two. `fortressRows: 0` now means no fortress; it had meant two rows
 - Picaria plays in the Morris family. The concentric-rings board takes `midpointDiagonals` for the four short diagonals between the side midpoints, which the game walks and the board draws from one list, and the morris plugin takes `barred` for points closed to placement until each player has placed a piece

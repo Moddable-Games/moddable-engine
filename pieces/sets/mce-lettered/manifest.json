@@ -16,7 +16,9 @@
     "Centurion": "centurion",
     "Coordinator": "coordinator",
     "QueenCardinal": "cardinal",
-    "KnightArcher": "archer"
+    "KnightArcher": "archer",
+    "Nightrider": "nightrider",
+    "Sergeant": "sergeant"
   },
   "pieces": {
     "wMann": "wMann.svg",
@@ -32,6 +34,12 @@
     "wQueenCardinal": "wQueenCardinal.svg",
     "bQueenCardinal": "bQueenCardinal.svg",
     "wKnightArcher": "wKnightArcher.svg",
-    "bKnightArcher": "bKnightArcher.svg"
+    "bKnightArcher": "bKnightArcher.svg",
+    "wNightrider": "wNightrider.svg",
+    "bNightrider": "bNightrider.svg",
+    "wSergeant": "wSergeant.svg",
+    "bSergeant": "bSergeant.svg",
+    "wQueenNightrider": "wQueenNightrider.svg",
+    "bQueenNightrider": "bQueenNightrider.svg"
   }
 }

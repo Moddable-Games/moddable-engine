@@ -1646,6 +1646,16 @@
   {
     "family": "chess",
     "familyLabel": "Chess",
+    "variant": "wolf-chess",
+    "key": "wolf-chess",
+    "label": "Wolf Chess",
+    "group": "Other",
+    "playable": true,
+    "creatable": true
+  },
+  {
+    "family": "chess",
+    "familyLabel": "Chess",
     "variant": "xiang-fu",
     "key": "xiang-fu",
     "label": "Xiang Fu",
@@ -2488,6 +2498,16 @@
   {
     "family": "morris",
     "familyLabel": "Nine Men's Morris",
+    "variant": "nine-holes",
+    "key": "nine-holes",
+    "label": "Nine Holes",
+    "group": "Other",
+    "playable": true,
+    "creatable": true
+  },
+  {
+    "family": "morris",
+    "familyLabel": "Nine Men's Morris",
     "variant": "nine-mens-morris",
     "key": "nine-mens-morris",
     "label": "Nine Men's Morris",
@@ -2896,6 +2916,17 @@
     "group": "Other",
     "playable": true,
     "path": "content/games/clobber/standard.md",
+    "creatable": true
+  },
+  {
+    "family": "square-grid",
+    "familyLabel": "Square Grid & Counters",
+    "variant": "fox-and-hounds",
+    "key": "fox-and-hounds",
+    "label": "Fox and Hounds",
+    "group": "Other",
+    "playable": true,
+    "path": "content/games/fox-and-hounds/standard.md",
     "creatable": true
   },
   {

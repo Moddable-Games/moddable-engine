@@ -5,7 +5,7 @@ export const CONFIG_KEYS = new Set([
   'barred', 'diagonals', 'flying', 'flyingAt', 'fullBoardRemovesLast',
   'interleavedPlacement', 'loseAt', 'midpointDiagonals', 'midpoints', 'millProtection',
   'millRemovesDuringPlacement', 'movement', 'piecesPerPlayer', 'playerCount',
-  'quietDraw', 'repetitionDraw', 'rings', 'setup', 'winOnMill',
+  'quietDraw', 'repetitionDraw', 'rings', 'setup', 'stalemateMeaning', 'winOnMill',
 ])
 
 const VOCABULARY = { man: { symbols: { 0: 'w', 1: 'b' } } }
@@ -51,6 +51,9 @@ export function createMorrisPlugin(variantConfig = {}, context = {}) {
     //   quietDraw: { pieces: 3, moves: 10 } either side down to three, and ten
     //                                        moves EACH with no piece taken
     repetitionDraw: null,
+    // What a player with no move on their turn means, as in chess: 'loss'
+    // (the morris default) or 'draw' (Nine Holes).
+    stalemateMeaning: 'loss',
     quietDraw: null,
   }
 
@@ -312,7 +315,7 @@ export function createMorrisPlugin(variantConfig = {}, context = {}) {
     const toMove = 1 - player
     if (movesFor(slice, toMove).length === 0) {
       if (config.fullBoardRemovesLast && slice.lastPlaced && boardIsFull(slice)) return null
-      return player
+      return config.stalemateMeaning === 'draw' ? 'draw' : player
     }
     return null
   }

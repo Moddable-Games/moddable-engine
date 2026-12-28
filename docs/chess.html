@@ -222,6 +222,7 @@ game.applyMove(moves[0])</code></pre>
       <tr><td><code>promotionChoices</code></td><td>Q R B N</td><td>Piece types a pawn may promote to.</td></tr>
       <tr><td><code>promotionRow</code></td><td>derived</td><td>Override the promotion rank when it is not the far edge.</td></tr>
       <tr><td><code>pawnStartRow</code></td><td>derived</td><td>Override the double-step rank. Derived from the setup when absent.</td></tr>
+      <tr><td><code>pawnStartCells</code></td><td>none</td><td><code>setup</code>: a pawn may double-step from any square a pawn starts on, on more than one rank (Wolf Chess, whose pawns start on the second and third ranks).</td></tr>
       <tr><td><code>royalType</code></td><td><code>king</code></td><td>Which piece type is royal. <code>none</code> removes check and checkmate entirely.</td></tr>
       <tr><td><code>rookType</code></td><td><code>rook</code></td><td>Which piece type castles with the royal.</td></tr>
       <tr><td><code>pawnType</code></td><td><code>pawn</code></td><td>Which piece type follows pawn rules.</td></tr>

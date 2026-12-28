@@ -34,6 +34,12 @@ const PIECES = [
   // shares its name with a different piece that has art of its own.
   { key: 'QueenCardinal', letters: 'Ca', shows: ['cardinal'] },
   { key: 'KnightArcher', letters: 'Ar', shows: ['archer'] },
+  // Wolf Chess (von Wilpert, 1943). Its Elephant moves as a Queen and a
+  // Nightrider, and the name already belongs to Shatranj's alfil, so the disc
+  // names no piece and Wolf Chess points at it with a fenMap.
+  { key: 'Nightrider', letters: 'Nr', shows: ['nightrider'] },
+  { key: 'Sergeant', letters: 'Sg', shows: ['sergeant'] },
+  { key: 'QueenNightrider', letters: 'El', shows: [] },
 ]
 
 const SIDES = {
@@ -64,7 +70,7 @@ for (const { key, letters, shows } of PIECES) {
     fs.writeFileSync(path.join(OUT, `${side}${key}.svg`), toSvg(discParts(letters, colours)))
     pieces[`${side}${key}`] = `${side}${key}.svg`
   }
-  depicts[key] = shows.length === 1 ? shows[0] : shows
+  if (shows.length) depicts[key] = shows.length === 1 ? shows[0] : shows
 }
 
 const entry = {
