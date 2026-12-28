@@ -605,14 +605,16 @@ export function divergent(movePrimitive, capturePrimitive) {
       for (const m of mMoves) {
         if (!m.capture) moves.push(m)
       }
-      const cMoves = capturePrimitive.genMoves(topology, from, board)
+      // And a piece may move a way and never capture at all (Three
+      // Musketeers' enemies), with no capture half.
+      const cMoves = capturePrimitive ? capturePrimitive.genMoves(topology, from, board) : []
       for (const m of cMoves) {
         if (m.capture) moves.push(m)
       }
       return moves
     },
     attacks(topology, from, target, board) {
-      return capturePrimitive.attacks(topology, from, target, board)
+      return capturePrimitive ? capturePrimitive.attacks(topology, from, target, board) : false
     },
   }
 }
@@ -1233,7 +1235,7 @@ export function fromConfig(config, resolve) {
   if (config.divergent) {
     return divergent(
       config.divergent.move ? buildPrimitive(config.divergent.move, resolve) : null,
-      buildPrimitive(config.divergent.capture, resolve)
+      config.divergent.capture ? buildPrimitive(config.divergent.capture, resolve) : null
     )
   }
   if (Array.isArray(config)) {
@@ -1249,7 +1251,7 @@ function buildPrimitive(spec, resolve) {
   if (spec && spec.divergent) {
     return divergent(
       spec.divergent.move ? buildPrimitive(spec.divergent.move, resolve) : null,
-      buildPrimitive(spec.divergent.capture, resolve)
+      spec.divergent.capture ? buildPrimitive(spec.divergent.capture, resolve) : null
     )
   }
   if (spec.type === 'toward') return toward(buildPrimitive(spec.move, resolve), { target: spec.target, measure: spec.measure })

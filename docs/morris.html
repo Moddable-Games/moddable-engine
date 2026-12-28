@@ -161,14 +161,21 @@ iframe.contentWindow.postMessage({ type: 'game:requestState' }, '*')</code></pre
   <table class="docs-table">
     <thead><tr><th>Config key</th><th>Effect</th></tr></thead>
     <tbody>
-      <tr><td><code>piecesPerPlayer</code></td><td>How many men each player places (3, 6, 9, 10, or 12)</td></tr>
-      <tr><td><code>allowHop</code></td><td>Whether a man may hop over an adjacent man (Lasker)</td></tr>
-      <tr><td><code>diagonals</code></td><td>Whether diagonal edges exist on the graph</td></tr>
-      <tr><td><code>flyingWhenThree</code></td><td>A player reduced to 3 men may move to any empty node</td></tr>
+      <tr><td><code>piecesPerPlayer</code></td><td>How many men each player places (3, 6, 9, 10 or 12)</td></tr>
+      <tr><td><code>movement</code></td><td><code>adjacent</code> (along a line, the default) or <code>anywhere</code> (Three Men's Morris)</td></tr>
+      <tr><td><code>flying</code>, <code>flyingAt</code></td><td>A player down to <code>flyingAt</code> men (default 3) may move to any empty point</td></tr>
+      <tr><td><code>loseAt</code></td><td>A player reduced to this many men, once all are placed, loses (default 2)</td></tr>
+      <tr><td><code>millProtection</code></td><td>A man in a mill is safe while the opponent has men that are not</td></tr>
+      <tr><td><code>millRemovesDuringPlacement</code></td><td><code>false</code> makes placement peaceful (Shax)</td></tr>
+      <tr><td><code>interleavedPlacement</code></td><td>Place or move on any turn (Lasker Morris)</td></tr>
+      <tr><td><code>winOnMill</code></td><td>A line of three wins at once instead of removing (Three Men's Morris, Picaria)</td></tr>
+      <tr><td><code>barred</code></td><td>Points closed to placement until every player has placed <code>untilPlaced</code> men: Picaria's <code>{ points: [n9], untilPlaced: 1 }</code></td></tr>
+      <tr><td><code>fullBoardRemovesLast</code></td><td>A board filled by placement frees the point placed last (Shax)</td></tr>
+      <tr><td><code>repetitionDraw</code>, <code>quietDraw</code></td><td>Morabaraba's draws: a position seen so many times, or so many moves each with no capture while a side is down to a few men</td></tr>
     </tbody>
   </table>
 
-  <p>The game has two phases: placement (alternating until all men are down) and movement (slide along edges). Forming a mill (three in a row along an edge) lets the player remove one opponent piece. A player with fewer than 3 pieces or no legal moves loses.</p>
+  <p>The board comes from the topology: <code>rings</code>, <code>midpoints</code>, <code>diagonals</code> and <code>midpointDiagonals</code> under <code>engine.topology.params</code> give the points, the lines and which triples are mills. The game has two phases: placement (alternating until all men are down) and movement (slide along edges). Forming a mill (three in a row along an edge) lets the player remove one opponent piece. A player with fewer than 3 pieces or no legal moves loses.</p>
 
   <h2 id="sdk">SDK</h2>
   <pre><code>import { createGame, createAI, listVariants } from 'moddable-engine/play'

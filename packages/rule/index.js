@@ -10,3 +10,4 @@ export { createNoPiecesWinRule, piecesOutcome } from './src/rules/win-no-pieces.
 export { createZoneWinRule, reachedZone } from './src/rules/win-zone.js'
 export { createVisibilityRule } from './src/rules/visibility.js'
 export { createLineWinRule } from './src/rules/win-line.js'
+export { createAlignedWinRule } from './src/rules/win-aligned.js'

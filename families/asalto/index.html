@@ -5,16 +5,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Asalto — Moddable Engine</title>
-<meta name="description" content="Asalto: 2 playable variants from one engine. Officers defend a fortress against a siege of soldiers.">
+<meta name="description" content="Asalto: 3 playable variants from one engine. Officers defend a fortress against a siege of soldiers.">
 <meta property="og:title" content="Asalto — Moddable Engine">
-<meta property="og:description" content="Asalto: 2 playable variants from one engine. Officers defend a fortress against a siege of soldiers.">
+<meta property="og:description" content="Asalto: 3 playable variants from one engine. Officers defend a fortress against a siege of soldiers.">
 <meta property="og:image" content="https://engine.moddable.games/og/homepage.png?v=1.0.64">
 <meta property="og:url" content="https://engine.moddable.games/families/asalto/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Moddable Engine">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Asalto — Moddable Engine">
-<meta name="twitter:description" content="Asalto: 2 playable variants from one engine. Officers defend a fortress against a siege of soldiers.">
+<meta name="twitter:description" content="Asalto: 3 playable variants from one engine. Officers defend a fortress against a siege of soldiers.">
 <meta name="twitter:image" content="https://engine.moddable.games/og/homepage.png?v=1.0.64">
 <meta name="theme-color" content="#0a0d2a">
 <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
@@ -50,7 +50,7 @@
     <p class="hero-lede">Officers defend a fortress against a siege of soldiers. Asymmetric Victorian-era game where a small defending force (the Officers) holds off a larger attacking force (the Soldiers) on a fortress-and-plain board.</p>
     <div class="hero-meta">
       <div class="hero-meta-item">
-        <span class="hero-meta-value" data-stat="variants">2</span>
+        <span class="hero-meta-value" data-stat="variants">3</span>
         <span class="hero-meta-label">Variants</span>
       </div>
       <div class="hero-meta-item">
@@ -111,45 +111,45 @@
 
   <div class="showcase-pair">
     <div class="showcase-code">
-      <h3>Royal Garrison <a href="https://rules.moddable.games/asalto/variants/royal-garrison/" class="rules-link" target="_blank" rel="noopener">Rules</a></h3>
-      <p class="showcase-desc">Extended Asalto variant. Three Officers defend a larger fortress against 50 Soldiers. Mechanics identical to Standard Asalto; scale increases strategic complexity.</p>
+      <h3>Fox and Geese <a href="https://rules.moddable.games/asalto/variants/fox-and-geese/" class="rules-link" target="_blank" rel="noopener">Rules</a></h3>
+      <p class="showcase-desc">The game Asalto grew from. One Fox against fifteen Geese on the 33-point cross. The Fox jumps to capture; the Geese never capture and may not move backwards.</p>
       <pre><code>engine:
   topology:
     type: graph
     structure: grid-cross
     params:
       rows:
-        - [2, 3, 4, 5, 6]
-        - [2, 3, 4, 5, 6]
-        - [0, 1, 2, 3, 4, 5, 6, 7, 8]
-        - [0, 1, 2, 3, 4, 5, 6, 7, 8]
-        - [0, 1, 2, 3, 4, 5, 6, 7, 8]
-        - [0, 1, 2, 3, 4, 5, 6, 7, 8]
-        - [0, 1, 2, 3, 4, 5, 6, 7, 8]
-        - [2, 3, 4, 5, 6]
-        - [2, 3, 4, 5, 6]
-      fortressRows: 2
-      fortressCols: [2, 3, 4, 5, 6]
-      fortressExtraRow: 2
-      extraNodes:
-        - row: 0
-          col: 1
-          fortress: true
-          connectsTo:
-            - [0, 2]
-            - [1, 2]
-        - row: 0
+        - [2, 3, 4]
+        - [2, 3, 4]
+        - [0, 1, 2, 3, 4, 5, 6]
+        - [0, 1, 2, 3, 4, 5, 6]
+        - [0, 1, 2, 3, 4, 5, 6]
+        - [2, 3, 4]
+        - [2, 3, 4]
+      fortressRows: 0
+      diagonals: true
+  players: [fox, geese]
+  plugin: hop
+  plugins:
+    asalto:
+      goals: []
+      seats:
+        - steps: all
+          hops: capture
+        - steps:
+            rows: [-1, 0]
+          hops: none
   # …</code></pre>
     </div>
     <div class="showcase-board">
-      <iframe src="../../play/?embed=1&amp;family=asalto&amp;variant=royal-garrison" loading="lazy" title="Royal Garrison"></iframe>
-      <p class="board-caption">Royal Garrison</p>
+      <iframe src="../../play/?embed=1&amp;family=asalto&amp;variant=fox-and-geese" loading="lazy" title="Fox and Geese"></iframe>
+      <p class="board-caption">Fox and Geese</p>
     </div>
   </div>
 </section>
 
 <section class="family-cta">
-  <h2>Play All <span data-stat="variants">2</span> Variants</h2>
+  <h2>Play All <span data-stat="variants">3</span> Variants</h2>
   <p>Every Asalto variant is playable against the AI or another player.</p>
   <div class="cta-actions">
     <a href="../../play/?family=asalto" class="btn btn--primary">Play Asalto</a>
@@ -181,7 +181,7 @@
         <a href="../xiangqi/">Xiangqi</a>
         <a href="../backgammon/">Backgammon</a>
         <a href="../hex/">Hex</a>
-        <a href="../">All 35 families</a>
+        <a href="../">All 36 families</a>
       </div>
       <div class="footer-col">
         <h4 class="footer-heading">Source</h4>

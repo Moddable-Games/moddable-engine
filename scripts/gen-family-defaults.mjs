@@ -13,6 +13,7 @@
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseFrontmatter } from '../packages/schema/src/parse-frontmatter.js'
+import { corpusFiles } from '../packages/play/test-helpers/corpus-files.js'
 
 const RULES_ROOT = process.env.MODDABLE_RULES_DIR || join(process.cwd(), '..', 'moddable-rules', 'games')
 const OUT = process.env.DEFAULTS_OUT || join(process.cwd(), 'play', 'family-defaults.json')
@@ -28,9 +29,23 @@ const FAMILIES = readdirSync(PLUGINS_DIR, { withFileTypes: true })
   .filter(name => existsSync(join(PLUGINS_DIR, name, 'index.js')))
   .sort()
 
+// A hub that keeps its games one directory each (content/games/<game>/, the
+// Square Grid hub) has no variants directory: its default is the game ordered
+// first, or the first by name.
+function firstGame(family) {
+  const games = [...corpusFiles(RULES_ROOT, family)].sort(([a], [b]) => a.localeCompare(b))
+  let best = null
+  for (const [slug, path] of games) {
+    const { meta } = parseFrontmatter(readFileSync(path, 'utf8'))
+    const order = meta.order !== undefined ? Number(meta.order) : 999
+    if (!best || order < best.order) best = { file: `${slug}.md`, meta, order }
+  }
+  return best && { file: best.file, meta: best.meta }
+}
+
 function findDefaultVariant(family) {
   const variantsDir = join(RULES_ROOT, family, 'content', 'variants')
-  if (!existsSync(variantsDir)) return null
+  if (!existsSync(variantsDir)) return firstGame(family)
 
   const standardPath = join(variantsDir, 'standard.md')
   if (existsSync(standardPath)) {

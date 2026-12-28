@@ -30,11 +30,14 @@ const BOARDS = {
   'morabaraba': { points: 24, mills: 20 },
   'six-mens-morris': { points: 16, mills: 8 },
   'three-mens-morris': { points: 9, mills: 6 },
+  // Rows, columns and the two long diagonals; the four short diagonals between
+  // the midpoints join two points each and hold no line of three.
+  'picaria': { points: 9, mills: 8 },
 }
 
 describe('morris corpus', () => {
   it('finds every variant', () => {
-    expect(VARIANTS.length).toBe(7)
+    expect(VARIANTS.length).toBe(8)
     expect(Object.keys(BOARDS).sort()).toEqual([...VARIANTS].sort())
   })
 

@@ -1428,6 +1428,13 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (undo.checkCount !== undefined) state.checkCount = undo.checkCount
   }
 
+  // The board's orthogonal directions as axes: one of each opposite pair.
+  function lineAxes() {
+    const dirs = (topology && topology.getDirections ? topology.getDirections('orthogonal') : null) || []
+    const arrays = dirs.filter(Array.isArray)
+    return arrays.filter((d, i) => !arrays.slice(0, i).some(e => e.length === d.length && e.every((v, k) => v === -d[k])))
+  }
+
   let _cachedPositions = null
   function allPositions() {
     if (_cachedPositions) return _cachedPositions
@@ -3538,22 +3545,25 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     const oppMoves = getLegalMoves(slice, oppFull)
 
     if (oppMoves.length === 0) {
-      if (config.noCheck) {
-        if (config.stalemateMeaning === 'win') return opponent
-        if (config.stalemateMeaning === 'loss') return playerIdx
-        return 'draw'
-      }
-      if (isInCheck(slice.board, opponent)) {
+      if (!config.noCheck && isInCheck(slice.board, opponent)) {
         return settleMate(slice, playerIdx)
       }
-      if (config.stalemateMeaning === 'win') return opponent
-      if (config.stalemateMeaning === 'loss') return playerIdx
-      return 'draw'
+      return stalemateOutcome(opponent, playerIdx)
     }
 
     if (quietPlies > 0 && slice.halfmoveClock >= quietPlies) return quietOutcome(slice)
 
     return null
+  }
+
+  // A side with no move and not in check. `stalemateMeaning` says what that is
+  // for the stalemated side - 'win', 'loss' or a draw - or one for each seat
+  // (Three Musketeers: the musketeers win when they cannot move).
+  function stalemateOutcome(stalemated, mover) {
+    const meaning = Array.isArray(config.stalemateMeaning) ? config.stalemateMeaning[stalemated] : config.stalemateMeaning
+    if (meaning === 'win') return stalemated
+    if (meaning === 'loss') return mover
+    return 'draw'
   }
 
   // Whose hand a captured piece goes to. Normally the capturer's; in Tandem
@@ -3953,6 +3963,14 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   }
   // A side's pieces are read off the board as it stands.
   composedRuleDefaults['win.no-pieces'] = {}
+  // A side's pieces all on one line (`engine.rules: win.aligned`, Three
+  // Musketeers): the lines run along the board's orthogonal directions, each
+  // direction and its opposite one axis.
+  composedRuleDefaults['win.aligned'] = {
+    axes: () => lineAxes(),
+    step: (cell, axis, sign) => topology.step(cell, sign > 0 ? axis : axis.map(v => -v)),
+    cells: (state) => allPositions().map(pos => [pos, getCell(state.board, pos)]),
+  }
   // A move that checks (`engine.rules: no-check`), and one that mates: it
   // checks, and the side checked has no legal reply. The replies are this
   // plugin's own, so the rule does not judge them again.

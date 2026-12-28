@@ -192,7 +192,7 @@ Knights are replaced by zebras, which leap (2,3) instead of (1,2).
       <tr><td><code>hopper</code></td><td><code>dirs</code></td><td>Must jump exactly one piece to move or capture. The xiangqi cannon.</td></tr>
       <tr><td><code>locust</code></td><td><code>dirs</code></td><td>Captures the piece it jumps over and lands beyond it.</td></tr>
       <tr><td><code>bent</code></td><td><code>first</code>, <code>firstSteps</code>, <code>minSecondLeg</code></td><td>Moves in one direction then turns. Bent riders and crooked bishops.</td></tr>
-      <tr><td><code>divergent</code></td><td><code>move</code>, <code>capture</code></td><td>Different movement and capture patterns, each itself a primitive.</td></tr>
+      <tr><td><code>divergent</code></td><td><code>move</code>, <code>capture</code></td><td>Different movement and capture patterns, each itself a primitive. Either half may be left out: a piece with no <code>move</code> only captures (a Clobber stone), one with no <code>capture</code> never does (a Three Musketeers enemy).</td></tr>
       <tr><td><code>compose</code></td><td><code>parts</code></td><td>The union of several primitives. An amazon is a queen composed with a knight.</td></tr>
     </tbody>
   </table>

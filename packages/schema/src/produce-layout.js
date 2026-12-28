@@ -547,7 +547,7 @@ function produceHexDirect(topo, colors, render) {
 const HEX_EDGE_NEIGHBOURS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]]
 
 import { HexMath } from '../../topologies/hex/index.js'
-import { gridCrossPoints, DEFAULT_GRID_CROSS } from '../../topologies/graph/index.js'
+import { gridCrossPoints, DEFAULT_GRID_CROSS, MIDPOINT_DIAMOND } from '../../topologies/graph/index.js'
 import { buildCrossMap, zoneCellMap } from './cross-map.js'
 
 function axialToPixelPointy(q, r, size) {
@@ -1093,6 +1093,14 @@ function concentricRingOps(size, ox, oy, colors, pointRadius, params, render) {
     }
   }
   const points = concentricRingPoints(ringRects, midpoints, cx, cy, rings)
+  if (midpoints && params.midpointDiagonals) {
+    for (let ring = 0; ring < rings; ring++) {
+      for (const [a, b] of MIDPOINT_DIAMOND) {
+        const from = points[ring * 8 + a], to = points[ring * 8 + b]
+        structure.push({ tag: 'line', attrs: { x1: from.x, y1: from.y, x2: to.x, y2: to.y } })
+      }
+    }
+  }
   return [
     { op: 'rect', attrs: { x: ox, y: oy, width: size, height: size, fill: colors.background, rx: 4 } },
     { op: 'group', attrs: { fill: 'none', stroke: colors.line, 'stroke-width': 2.5, 'stroke-linecap': 'square' }, children: structure },

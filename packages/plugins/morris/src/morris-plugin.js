@@ -2,8 +2,8 @@ import { warnUnknownConfigKeys } from '../../../core/index.js'
 import { concentricRings } from '../../../topologies/graph/index.js'
 
 export const CONFIG_KEYS = new Set([
-  'diagonals', 'flying', 'flyingAt', 'fullBoardRemovesLast',
-  'interleavedPlacement', 'loseAt', 'midpoints', 'millProtection',
+  'barred', 'diagonals', 'flying', 'flyingAt', 'fullBoardRemovesLast',
+  'interleavedPlacement', 'loseAt', 'midpointDiagonals', 'midpoints', 'millProtection',
   'millRemovesDuringPlacement', 'movement', 'piecesPerPlayer', 'playerCount',
   'quietDraw', 'repetitionDraw', 'rings', 'setup', 'winOnMill',
 ])
@@ -21,6 +21,8 @@ const VOCABULARY = { man: { symbols: { 0: 'w', 1: 'b' } } }
 //   lasker morris       10 pieces, place OR move on any turn
 //   shax                12 pieces, placement is peaceful, mills unprotected
 //   three men's morris  3 pieces, move anywhere, a line wins outright
+//   picaria             3 pieces, step along the lines, the centre barred
+//                       until each player has placed one
 export function createMorrisPlugin(variantConfig = {}, context = {}) {
   const defaults = {
     playerCount: 2,
@@ -36,6 +38,10 @@ export function createMorrisPlugin(variantConfig = {}, context = {}) {
     millRemovesDuringPlacement: true, // false in shax: placement is peaceful
     interleavedPlacement: false,     // true in lasker: place or move, any turn
     winOnMill: false,                // true in three men's morris
+    // Points no one may place on until every player has placed `untilPlaced`
+    // pieces: Picaria's centre, closed to each player's first piece.
+    //   barred: { points: [n9], untilPlaced: 1 }
+    barred: null,
     // Shax puts 24 pieces on a 24-point board, so placement fills it and the
     // next player has nowhere to go. Its rules cover this: the player who
     // placed last gives up the piece they just placed.
@@ -106,6 +112,12 @@ export function createMorrisPlugin(variantConfig = {}, context = {}) {
     return slice.placed.every(n => n >= config.piecesPerPlayer)
   }
 
+  function barredNow(slice) {
+    const rule = config.barred
+    if (!rule || !slice.placed.some(n => n < (rule.untilPlaced ?? 1))) return new Set()
+    return new Set(rule.points || [])
+  }
+
   function mayFly(slice, player) {
     return config.flying && piecesOf(slice, player).length <= config.flyingAt
   }
@@ -135,7 +147,8 @@ export function createMorrisPlugin(variantConfig = {}, context = {}) {
     const stillToPlace = slice.placed[player] < config.piecesPerPlayer
 
     if (stillToPlace) {
-      for (const n of board.nodes) if (isEmpty(slice, n)) out.push({ action: 'place', to: n })
+      const closed = barredNow(slice)
+      for (const n of board.nodes) if (isEmpty(slice, n) && !closed.has(n)) out.push({ action: 'place', to: n })
     }
 
     const mayMove = config.interleavedPlacement || !stillToPlace

@@ -200,6 +200,13 @@ engine:
         <td>3: Gomoku, Ninuki-Renju, Renju</td>
       </tr>
       <tr>
+        <td><code>win.aligned</code></td>
+        <td>A side whose pieces all stand on one line, however far apart, has lost (or won).</td>
+        <td><code>seats</code>, <code>piece</code>, <code>outcome</code>, <code>atLeast</code></td>
+        <td><code>axes</code>, <code>step</code>, <code>cells</code></td>
+        <td>1: Three Musketeers</td>
+      </tr>
+      <tr>
         <td><code>visibility</code></td>
         <td>A player sees only some of the board: their own pieces, or those and where they can move.</td>
         <td><code>sees</code></td>
@@ -273,7 +280,7 @@ engine:
     <tbody>
       <tr><td><code>type</code></td><td>Yes</td><td>Must be <code>graph</code></td></tr>
       <tr><td><code>structure</code></td><td>Yes</td><td><code>concentric-rings</code>, <code>perimeter-cross</code>, <code>grid-cross</code>, or <code>star</code></td></tr>
-      <tr><td><code>params</code></td><td>No</td><td>Structure-specific: <code>rings</code>, <code>midpoints</code>, <code>diagonals</code></td></tr>
+      <tr><td><code>params</code></td><td>No</td><td>Structure-specific: <code>rings</code>, <code>midpoints</code>, <code>diagonals</code>, <code>midpointDiagonals</code> (concentric rings: the four short diagonals joining the side midpoints, Picaria); <code>rows</code>, <code>fortressRows</code> (0 for no fortress, Fox and Geese), <code>fortressCols</code> (grid cross)</td></tr>
       <tr><td><code>nodes</code></td><td>No</td><td>Explicit node definitions (for custom graphs)</td></tr>
       <tr><td><code>edges</code></td><td>No</td><td>Explicit edge definitions</td></tr>
     </tbody>

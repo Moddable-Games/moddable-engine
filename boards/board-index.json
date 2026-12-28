@@ -17,7 +17,7 @@
     "topology": "graph",
     "svg": "svgs/asalto--fox-and-geese.svg",
     "rulesUrl": "asalto/variants/fox-and-geese/index.html",
-    "playable": false
+    "playable": true
   },
   {
     "family": "asalto",
@@ -2552,6 +2552,16 @@
   {
     "family": "morris",
     "familyTitle": "Nine Men's Morris — Official Rulebook",
+    "variant": "picaria",
+    "variantTitle": "Picaria",
+    "topology": "graph",
+    "svg": "svgs/morris--picaria.svg",
+    "rulesUrl": "morris/variants/picaria/index.html",
+    "playable": true
+  },
+  {
+    "family": "morris",
+    "familyTitle": "Nine Men's Morris — Official Rulebook",
     "variant": "shax",
     "variantTitle": "Shax",
     "topology": "graph",
@@ -2967,6 +2977,26 @@
     "topology": "grid",
     "svg": "svgs/shogi--yari-shogi.svg",
     "rulesUrl": "shogi/variants/yari-shogi/index.html",
+    "playable": true
+  },
+  {
+    "family": "square-grid",
+    "familyTitle": "Square Grid & Counters",
+    "variant": "clobber",
+    "variantTitle": "Clobber",
+    "topology": "grid",
+    "svg": "svgs/square-grid--clobber.svg",
+    "rulesUrl": "square-grid/games/clobber/index.html",
+    "playable": true
+  },
+  {
+    "family": "square-grid",
+    "familyTitle": "Square Grid & Counters",
+    "variant": "three-musketeers",
+    "variantTitle": "Three Musketeers",
+    "topology": "grid",
+    "svg": "svgs/square-grid--three-musketeers.svg",
+    "rulesUrl": "square-grid/games/three-musketeers/index.html",
     "playable": true
   },
   {

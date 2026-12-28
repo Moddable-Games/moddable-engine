@@ -174,3 +174,35 @@ describe('lasker morris', () => {
     expect(moves.some(m => m.action === 'move')).toBe(true)
   })
 })
+
+// Picaria (rules: morris/picaria): a 3x3 board whose side midpoints are joined
+// by four short diagonals, steps along the lines, and a centre closed to each
+// player's first piece. n5 top, n6 right, n7 bottom, n8 left, n9 the centre.
+describe('Picaria', () => {
+  const PICARIA = { rings: 1, midpoints: true, diagonals: true, midpointDiagonals: true, piecesPerPlayer: 3, movement: 'adjacent', winOnMill: true, flying: false, barred: { points: ['n9'], untilPlaced: 1 } }
+  const neighbours = (g, node) => g.edges.filter(e => e.includes(node)).map(e => (e[0] === node ? e[1] : e[0])).sort()
+
+  it('joins each side midpoint to the next, without adding a line of three', () => {
+    const g = concentricRings(PICARIA)
+    expect(neighbours(g, 'n5')).toEqual(['n1', 'n2', 'n6', 'n8', 'n9'])
+    expect(g.mills).toHaveLength(8)
+  })
+
+  it('closes the centre to each player\'s first placement, then opens it', () => {
+    const { plugin, slice } = board(PICARIA)
+    const places = (s, p) => plugin.getLegalMoves(s, turn(p)).map(m => m.to)
+    expect(places(slice, 0)).not.toContain('n9')
+    const afterWhite = plugin.applyMove({ action: 'place', to: 'n1' }, slice, turn(0))
+    expect(places(afterWhite, 1)).not.toContain('n9')
+    const afterBlack = plugin.applyMove({ action: 'place', to: 'n2' }, afterWhite, turn(1))
+    expect(places(afterBlack, 0)).toContain('n9')
+  })
+
+  it('moves a piece along the short diagonals', () => {
+    const { plugin, slice } = board(PICARIA)
+    occupy(slice, { n5: 0, n3: 0, n4: 0, n1: 1, n2: 1, n7: 1 })
+    slice.placed = [3, 3]
+    const targets = plugin.getLegalMoves(slice, turn(0)).filter(m => m.from === 'n5').map(m => m.to).sort()
+    expect(targets).toEqual(['n6', 'n8', 'n9'])
+  })
+})

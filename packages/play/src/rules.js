@@ -23,6 +23,7 @@ import {
   createTurnContinuationRule,
   createVisibilityRule,
   createLineWinRule,
+  createAlignedWinRule,
 } from '../../rule/index.js'
 import { createRuleRegistry, wrapPluginWithRules } from '../../game/index.js'
 
@@ -34,6 +35,7 @@ export const RULES = {
   'win.no-pieces': createNoPiecesWinRule,
   'win.zone': createZoneWinRule,
   'win.line': createLineWinRule,
+  'win.aligned': createAlignedWinRule,
   visibility: createVisibilityRule,
 }
 

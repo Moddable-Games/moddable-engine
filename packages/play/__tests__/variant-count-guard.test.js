@@ -50,7 +50,8 @@ const MINIMUM_PLAYABLE = {
   // Two seats that are not mirror images (engine#154): Tafl on the chess
   // plugin, Asalto on the hop plugin.
   tafl: 4,
-  asalto: 2,
+  // Standard, Royal Garrison, and Fox and Geese with no fortress (engine#258).
+  asalto: 3,
   // Alquerque's board with capture by approach and withdrawal, played by the
   // draughts plugin its rulebook names (engine#157).
   fanorona: 1,
@@ -86,7 +87,11 @@ const MINIMUM_PLAYABLE = {
   'french-32': 1,
   'tarot-78': 1,
   mahjong: 5,
-  morris: 7,
+  // Picaria: short diagonals between the side midpoints, the centre barred at first.
+  morris: 8,
+  // Clobber and Three Musketeers on the chess plugin, from a hub that keeps
+  // its games one directory each (engine#260).
+  'square-grid': 2,
   // 13 until hasami-shogi was measured capturing 11 times by displacement
   // against 2 custodially - it was playing shogi capture on a hasami board -
   // and marked playable: false (engine#143). A floor going down should always

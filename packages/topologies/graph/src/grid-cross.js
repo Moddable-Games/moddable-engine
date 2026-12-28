@@ -18,7 +18,7 @@ export function gridCrossPoints(params = {}) {
   const gridDef = params.rows ? params : DEFAULT_GRID_CROSS
   const points = [], edges = []
   const rowDefs = gridDef.rows.map((cols, y) => ({ cols, y }))
-  const fortressRowCount = gridDef.fortressRows || 2
+  const fortressRowCount = gridDef.fortressRows ?? 2
   const fortressExtraRow = gridDef.fortressExtraRow
   const fortressCols = gridDef.fortressCols || null
   const at = {}

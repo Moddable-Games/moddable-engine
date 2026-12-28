@@ -5013,6 +5013,62 @@
       }
     }
   },
+  "square-grid": {
+    "plugin": "chess",
+    "default": {
+      "title": "Clobber",
+      "slug": "clobber",
+      "parent": "square-grid",
+      "engine": {
+        "topology": {
+          "type": "grid",
+          "rows": 5,
+          "cols": 6
+        },
+        "players": [
+          "white",
+          "black"
+        ],
+        "plugins": {
+          "square-grid": {
+            "noCheck": true,
+            "stalemateMeaning": "loss",
+            "castling": false,
+            "enPassant": false,
+            "pieces": {
+              "stone": {
+                "type": "divergent",
+                "divergent": {
+                  "capture": {
+                    "type": "leaper",
+                    "offsets": [
+                      [
+                        -1,
+                        0
+                      ],
+                      [
+                        1,
+                        0
+                      ],
+                      [
+                        0,
+                        -1
+                      ],
+                      [
+                        0,
+                        1
+                      ]
+                    ]
+                  }
+                }
+              }
+            },
+            "setup": "SsSsSs/sSsSsS/SsSsSs/sSsSsS/SsSsSs"
+          }
+        }
+      }
+    }
+  },
   "stern-halma": {
     "plugin": "hop",
     "default": {

@@ -2,17 +2,24 @@ import { concentricRings } from './concentric-rings.js'
 import { starStations } from './star.js'
 import { gridCrossGraph } from './grid-cross.js'
 import { runLayoutOps } from '../../../core/index.js'
+// A graph board may be given its points and lines outright, or it may name a
+// structure and let the structure generate them. `structure:
+// concentric-rings` existed only as a rendering instruction, so every morris
+// variant carried a complete engine block and still had no board to play on.
+const GENERATORS = { 'concentric-rings': concentricRings, star: starStations, 'grid-cross': gridCrossGraph }
+
+// Either shape is a board: points and lines, or a structure that makes them.
+// Requiring `nodes` and `edges` outright rejected every Asalto board, which
+// names its cross and lets the structure draw it.
 export const schema = {
   type: 'graph',
-  required: ['nodes', 'edges'],
+  required: [],
+  validate(config) {
+    return Boolean(config.nodes && config.edges) || Boolean(GENERATORS[config.structure])
+  },
 }
 
 export function createGraphTopology(config) {
-  // A graph board may be given its points and lines outright, or it may name a
-  // structure and let the structure generate them. `structure:
-  // concentric-rings` existed only as a rendering instruction, so every morris
-  // variant carried a complete engine block and still had no board to play on.
-  const GENERATORS = { 'concentric-rings': concentricRings, star: starStations, 'grid-cross': gridCrossGraph }
   const generated = !config.nodes && GENERATORS[config.structure]
     ? GENERATORS[config.structure](config.params || {})
     : null

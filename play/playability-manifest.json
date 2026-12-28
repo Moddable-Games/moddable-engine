@@ -12,6 +12,16 @@
   {
     "family": "asalto",
     "familyLabel": "Asalto",
+    "variant": "fox-and-geese",
+    "key": "fox-and-geese",
+    "label": "Fox and Geese",
+    "group": "Other",
+    "playable": true,
+    "creatable": true
+  },
+  {
+    "family": "asalto",
+    "familyLabel": "Asalto",
     "variant": "royal-garrison",
     "key": "royal-garrison",
     "label": "Royal Garrison",
@@ -2488,6 +2498,16 @@
   {
     "family": "morris",
     "familyLabel": "Nine Men's Morris",
+    "variant": "picaria",
+    "key": "picaria",
+    "label": "Picaria",
+    "group": "Other",
+    "playable": true,
+    "creatable": true
+  },
+  {
+    "family": "morris",
+    "familyLabel": "Nine Men's Morris",
     "variant": "shax",
     "key": "shax",
     "label": "Shax",
@@ -2865,6 +2885,28 @@
     "label": "Yari Shogi",
     "group": "Other",
     "playable": true,
+    "creatable": true
+  },
+  {
+    "family": "square-grid",
+    "familyLabel": "Square Grid & Counters",
+    "variant": "clobber",
+    "key": "clobber",
+    "label": "Clobber",
+    "group": "Other",
+    "playable": true,
+    "path": "content/games/clobber/standard.md",
+    "creatable": true
+  },
+  {
+    "family": "square-grid",
+    "familyLabel": "Square Grid & Counters",
+    "variant": "three-musketeers",
+    "key": "three-musketeers",
+    "label": "Three Musketeers",
+    "group": "Other",
+    "playable": true,
+    "path": "content/games/three-musketeers/standard.md",
     "creatable": true
   },
   {

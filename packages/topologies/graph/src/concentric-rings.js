@@ -23,6 +23,12 @@
 const TL = 0, TR = 1, BR = 2, BL = 3, TOP = 4, RIGHT = 5, BOTTOM = 6, LEFT = 7
 const PER_RING = 8
 
+// The short diagonals that join each side's midpoint to the next (Picaria's
+// board). They make a diamond inside the square and are never part of a line of
+// three. The renderer draws the same pairs, so it cannot draw a line the game
+// does not walk.
+export const MIDPOINT_DIAMOND = [[TOP, RIGHT], [RIGHT, BOTTOM], [BOTTOM, LEFT], [LEFT, TOP]]
+
 // The four sides of a ring, each as (corner, midpoint, corner). Each is a mill.
 const SIDES = [
   [TL, TOP, TR],
@@ -35,6 +41,7 @@ export function concentricRings(params = {}) {
   const rings = params.rings || 3
   const midpoints = params.midpoints !== false
   const diagonals = params.diagonals || false
+  const midpointDiagonals = Boolean(params.midpointDiagonals) && midpoints
 
   const id = (ring, slot) => `n${ring * PER_RING + slot + 1}`
   const centre = `n${rings * PER_RING + 1}`
@@ -96,6 +103,12 @@ export function concentricRings(params = {}) {
       edge(id(0, TR), centre); edge(id(0, BL), centre)
       mills.push([id(0, TL), centre, id(0, BR)])
       mills.push([id(0, TR), centre, id(0, BL)])
+    }
+  }
+
+  if (midpointDiagonals) {
+    for (let ring = 0; ring < rings; ring++) {
+      for (const [a, b] of MIDPOINT_DIAMOND) edge(id(ring, a), id(ring, b))
     }
   }
 

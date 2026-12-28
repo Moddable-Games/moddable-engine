@@ -1,7 +1,7 @@
 {
   "meta": {
-    "count": 346,
-    "generated": "2026-12-23"
+    "count": 349,
+    "generated": "2026-12-28"
   },
   "boards": [
     {
@@ -1280,6 +1280,11 @@
       "url": "/boards/svgs/morris--nine-mens-morris.svg"
     },
     {
+      "id": "morris--picaria",
+      "file": "morris--picaria.svg",
+      "url": "/boards/svgs/morris--picaria.svg"
+    },
+    {
       "id": "morris--shax",
       "file": "morris--shax.svg",
       "url": "/boards/svgs/morris--shax.svg"
@@ -1488,6 +1493,16 @@
       "id": "shogi--yari-shogi",
       "file": "shogi--yari-shogi.svg",
       "url": "/boards/svgs/shogi--yari-shogi.svg"
+    },
+    {
+      "id": "square-grid--clobber",
+      "file": "square-grid--clobber.svg",
+      "url": "/boards/svgs/square-grid--clobber.svg"
+    },
+    {
+      "id": "square-grid--three-musketeers",
+      "file": "square-grid--three-musketeers.svg",
+      "url": "/boards/svgs/square-grid--three-musketeers.svg"
     },
     {
       "id": "standard-52--big2",

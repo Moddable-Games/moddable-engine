@@ -51,10 +51,11 @@ const allFiles = getAllVariantFiles()
 // (topology.type "none", used by every boardless hub, is valid: the cascade
 //  resolver categorises it, and counting it here hid the real failures)
 // - 21 files missing rows/cols for grid topology
-// - 6 files missing nodes/edges for graph topology
+// (a graph that names a structure - Asalto's cross, the morris rings - needs no
+//  nodes or edges of its own: the structure makes them)
 // - 14 files have other topology config issues (hex, track)
 // Fix these in moddable-rules and drop this ceiling accordingly.
-const FAILURE_CEILING = 37
+const FAILURE_CEILING = 36
 
 describe('validate.js over moddable-rules corpus', () => {
   if (allFiles.length === 0) {
