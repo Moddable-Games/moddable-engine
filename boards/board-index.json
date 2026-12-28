@@ -1676,7 +1676,7 @@
     "variantTitle": "Wolf Chess",
     "topology": "grid",
     "svg": "svgs/chess--wolf-chess.svg",
-    "rulesUrl": "",
+    "rulesUrl": "chess/variants/wolf-chess/index.html",
     "playable": true
   },
   {
@@ -2556,7 +2556,7 @@
     "variantTitle": "Nine Holes",
     "topology": "graph",
     "svg": "svgs/morris--nine-holes.svg",
-    "rulesUrl": "",
+    "rulesUrl": "morris/variants/nine-holes/index.html",
     "playable": true
   },
   {
@@ -3016,7 +3016,7 @@
     "variantTitle": "Fox and Hounds",
     "topology": "grid",
     "svg": "svgs/square-grid--fox-and-hounds.svg",
-    "rulesUrl": "",
+    "rulesUrl": "square-grid/games/fox-and-hounds/index.html",
     "playable": true
   },
   {
