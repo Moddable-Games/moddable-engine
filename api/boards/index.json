@@ -1,6 +1,6 @@
 {
   "meta": {
-    "count": 349,
+    "count": 352,
     "generated": "2026-12-28"
   },
   "boards": [
@@ -840,6 +840,11 @@
       "url": "/boards/svgs/chess--wildebeest.svg"
     },
     {
+      "id": "chess--wolf-chess",
+      "file": "chess--wolf-chess.svg",
+      "url": "/boards/svgs/chess--wolf-chess.svg"
+    },
+    {
       "id": "chess--xiang-fu",
       "file": "chess--xiang-fu.svg",
       "url": "/boards/svgs/chess--xiang-fu.svg"
@@ -1275,6 +1280,11 @@
       "url": "/boards/svgs/morris--morabaraba.svg"
     },
     {
+      "id": "morris--nine-holes",
+      "file": "morris--nine-holes.svg",
+      "url": "/boards/svgs/morris--nine-holes.svg"
+    },
+    {
       "id": "morris--nine-mens-morris",
       "file": "morris--nine-mens-morris.svg",
       "url": "/boards/svgs/morris--nine-mens-morris.svg"
@@ -1498,6 +1508,11 @@
       "id": "square-grid--clobber",
       "file": "square-grid--clobber.svg",
       "url": "/boards/svgs/square-grid--clobber.svg"
+    },
+    {
+      "id": "square-grid--fox-and-hounds",
+      "file": "square-grid--fox-and-hounds.svg",
+      "url": "/boards/svgs/square-grid--fox-and-hounds.svg"
     },
     {
       "id": "square-grid--three-musketeers",
