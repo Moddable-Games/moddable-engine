@@ -90,9 +90,12 @@ async function makeHumanMove(page) {
     }
     await page.waitForTimeout(200)
 
-    const indicators = await page.locator('#game-play-root svg circle').count()
+    // A move dot is a circle in the highlights overlay. A piece drawn on a
+    // disc is a circle too, so counting every circle clicked pieces.
+    const DOTS = '#game-play-root svg g.highlights circle'
+    const indicators = await page.locator(DOTS).count()
     if (indicators > 0) {
-      const indicator = page.locator('#game-play-root svg circle').first()
+      const indicator = page.locator(DOTS).first()
       await indicator.scrollIntoViewIfNeeded({ timeout: 5000 })
       // The indicator is an overlay circle that deliberately carries
       // `pointer-events: none` so the click reaches the cell underneath it, so
