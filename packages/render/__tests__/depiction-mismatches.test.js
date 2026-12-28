@@ -120,3 +120,33 @@ describe('a piece is drawn with the image the set says shows it', () => {
     expect(file(drawn.C)).toBe('wC.svg')
   })
 })
+
+// engine#259: the fairy set says what its added images show, so a camel or a
+// kheshig finds its own picture by name, and a variant's fenMap settles only
+// the letters it names.
+describe('fairy pieces find the image that shows them', () => {
+  const images = (pieces, vocabulary) => attachPieceImages({ pieces, vocabulary }, gallery).images
+  const file = (path) => path.split('/').pop()
+  const METAMACHY = {
+    eagle: { symbols: { 0: 'A', 1: 'a' } },
+    camel: { symbols: { 0: 'M', 1: 'm' } },
+    cannon: { symbols: { 0: 'C', 1: 'c' } },
+  }
+
+  test('a Camel and an Eagle are drawn as themselves, not as the Amazon and Archbishop their letters key', () => {
+    const drawn = images({ set: 'mce-fairy-complete' }, METAMACHY)
+    expect(file(drawn.M)).toBe('White_chess_camel.svg')
+    expect(file(drawn.a)).toBe('eagle.svg')
+    expect(file(drawn.C)).toBe('wCannon.svg')
+    expect(depictionMismatches({ pieces: { set: 'mce-fairy-complete' }, vocabulary: METAMACHY }, gallery, drawn)).toEqual([])
+  })
+
+  test('a fenMap for one letter leaves the others where the set sends them', () => {
+    const drawn = images({ set: 'mce-fairy-complete', fenMap: { A: 'wKnightArcher', a: 'bKnightArcher' } }, METAMACHY)
+    expect(file(drawn.A)).toBe('wKnightArcher.svg')
+    // Without the set's word under the fenMap, the Cannon fell back to its
+    // letter's image, the Chancellor.
+    expect(file(drawn.C)).toBe('wCannon.svg')
+    expect(file(drawn.m)).toBe('Black_chess_camel.svg')
+  })
+})

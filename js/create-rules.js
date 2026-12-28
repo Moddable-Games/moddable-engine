@@ -23,6 +23,7 @@ export const FAMILY_RULES = {
         { value: 'draw', label: 'Draw' },
         { value: 'win', label: 'Stalemated player wins' },
         { value: 'loss', label: 'Stalemated player loses' },
+        { value: 'fewer-pieces', label: 'Fewer pieces left wins' },
       ] },
     { key: 'castling', label: 'Castling', type: 'bool', default: true },
     { key: 'enPassant', label: 'En passant', type: 'bool', default: true },

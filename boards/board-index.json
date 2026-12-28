@@ -723,7 +723,7 @@
     "family": "chess",
     "familyTitle": "Chess — Official Rulebook",
     "variant": "giveaway",
-    "variantTitle": "Giveaway",
+    "variantTitle": "Giveaway (FICS rules)",
     "topology": "grid",
     "svg": "svgs/chess--giveaway.svg",
     "rulesUrl": "chess/variants/giveaway/index.html",

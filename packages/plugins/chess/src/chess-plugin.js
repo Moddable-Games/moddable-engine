@@ -3548,7 +3548,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       if (!config.noCheck && isInCheck(slice.board, opponent)) {
         return settleMate(slice, playerIdx)
       }
-      return stalemateOutcome(opponent, playerIdx)
+      return stalemateOutcome(opponent, playerIdx, slice.board)
     }
 
     if (quietPlies > 0 && slice.halfmoveClock >= quietPlies) return quietOutcome(slice)
@@ -3559,10 +3559,18 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // A side with no move and not in check. `stalemateMeaning` says what that is
   // for the stalemated side - 'win', 'loss' or a draw - or one for each seat
   // (Three Musketeers: the musketeers win when they cannot move).
-  function stalemateOutcome(stalemated, mover) {
+  // 'fewer-pieces' is the FICS losing-chess rule: whoever has fewer pieces
+  // left wins, and equal numbers draw.
+  function stalemateOutcome(stalemated, mover, board) {
     const meaning = Array.isArray(config.stalemateMeaning) ? config.stalemateMeaning[stalemated] : config.stalemateMeaning
     if (meaning === 'win') return stalemated
     if (meaning === 'loss') return mover
+    if (meaning === 'fewer-pieces') {
+      const count = (seat) => allPositions().filter(pos => getCell(board, pos)?.owner === seat).length
+      const mine = count(stalemated), theirs = count(mover)
+      if (mine === theirs) return 'draw'
+      return mine < theirs ? stalemated : mover
+    }
     return 'draw'
   }
 

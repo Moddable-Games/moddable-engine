@@ -226,7 +226,7 @@ game.applyMove(moves[0])</code></pre>
       <tr><td><code>rookType</code></td><td><code>rook</code></td><td>Which piece type castles with the royal.</td></tr>
       <tr><td><code>pawnType</code></td><td><code>pawn</code></td><td>Which piece type follows pawn rules.</td></tr>
       <tr><td><code>noCheck</code></td><td><code>false</code></td><td>Skip check detection. Required when <code>royalType: none</code>.</td></tr>
-      <tr><td><code>stalemateMeaning</code></td><td><code>draw</code></td><td><code>draw</code>, <code>win</code> or <code>loss</code> for the stalemated player, or a list with one per seat (Three Musketeers: <code>[win, draw]</code>, the musketeers win when they cannot move).</td></tr>
+      <tr><td><code>stalemateMeaning</code></td><td><code>draw</code></td><td><code>draw</code>, <code>win</code> or <code>loss</code> for the stalemated player, <code>fewer-pieces</code> (whoever has fewer pieces left wins, equal numbers draw: the FICS losing-chess rule), or a list with one per seat (Three Musketeers: <code>[win, draw]</code>, the musketeers win when they cannot move).</td></tr>
       <tr><td><code>winCondition</code></td><td>checkmate</td><td>Alternative terminal condition, e.g. antichess.</td></tr>
       <tr><td><code>checkThreshold</code></td><td>&mdash;</td><td>Number of checks that wins. Three-check chess sets <code>3</code>.</td></tr>
       <tr><td><code>drops</code></td><td><code>false</code></td><td>Captured pieces enter a hand and may be dropped. The crazyhouse shape.</td></tr>

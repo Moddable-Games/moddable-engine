@@ -3,12 +3,15 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-28
+- `stalemateMeaning: fewer-pieces`: the player with fewer pieces left wins a stalemate, and equal numbers draw (the FICS losing-chess rule, which Giveaway now plays). The Create page offers it
 - Fox and Geese plays on Asalto's cross: one Fox in the centre, fifteen Geese, no fortress. A variant replaces the family's seats and goals, so the Fox may pass up a capture without being huffed and the Geese lose when reduced to two. `fortressRows: 0` now means no fortress; it had meant two rows
 - Picaria plays in the Morris family. The concentric-rings board takes `midpointDiagonals` for the four short diagonals between the side midpoints, which the game walks and the board draws from one list, and the morris plugin takes `barred` for points closed to placement until each player has placed a piece
 - Clobber and Three Musketeers play on the chess plugin, named by the new Square Grid & Counters hub. A divergent piece may leave out its capture half as well as its move half: a Clobber stone only captures, a Musketeers enemy never does. `stalemateMeaning` may give one meaning per seat, because the musketeers win when they cannot move
 - A shared rule, `win.aligned`: a side whose pieces all stand on one line, however far apart, has lost (or won). Three Musketeers' enemies win with it
 - A hub that keeps its games one directory each now gets a default game like any family, so the bare SDK path can start it
 - The corpus validator accepts a graph board that names a structure (Asalto's cross) instead of listing its points and lines. It had rejected every Asalto file
+- No chess board draws a piece with another piece's image any more. The fifteen variants pinned by the board test, plus Empire's Cardinal and Khan's Archer, now find art by the piece's name: the chess family's default set says what its Camel, Eagle, Kheshig, Monk, Captain, Advisor, Lance and Chariot images show. The Mann, Crocodile, Centurion, Champion and Coordinator, which no set draws, get lettered discs from a new set of our own, `mce-lettered`
+- A variant's `fenMap` decides only the letters it names; the rest still go where the set's `depicts` sends them. Before, naming one letter dropped the set's word for every other
 
 #### 2026-12-23
 - A piece that faces forward is turned for each player by one function in piece-behaviour (`orientSpec`), in place of three copies in the chess, xiangqi and Shogi plugins. In chess it now turns by the direction each player advances, so on a four-player board a player advancing sideways moves its forward-facing pieces across the board; before, only the second player's were turned, by mirroring the rows. Every chess, Shogi and xiangqi game plays move for move as it did

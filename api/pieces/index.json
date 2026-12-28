@@ -2512,7 +2512,8 @@
       "wikimedia-fairy": "../wikimedia-fairy/",
       "wikimedia-standard": "../wikimedia-standard/",
       "playstrategy-mono": "../playstrategy-mono/",
-      "twemoji": "../twemoji/"
+      "twemoji": "../twemoji/",
+      "mce-lettered": "../mce-lettered/"
     },
     "pieces": {
       "duck": {
@@ -2576,7 +2577,164 @@
       "bZ": {
         "source": "wikimedia-standard",
         "file": "Chess_Zdt45.svg"
+      },
+      "wCamel": {
+        "source": "wikimedia-fairy",
+        "file": "White_chess_camel.svg"
+      },
+      "bCamel": {
+        "source": "wikimedia-fairy",
+        "file": "Black_chess_camel.svg"
+      },
+      "wKheshig": {
+        "source": "playstrategy-mono",
+        "file": "kheshig.svg",
+        "surface": "disc"
+      },
+      "bKheshig": {
+        "source": "playstrategy-mono",
+        "file": "kheshig.svg",
+        "surface": "disc"
+      },
+      "wMonk": {
+        "source": "playstrategy-mono",
+        "file": "monk.svg",
+        "surface": "disc"
+      },
+      "bMonk": {
+        "source": "playstrategy-mono",
+        "file": "monk.svg",
+        "surface": "disc"
+      },
+      "wCaptain": {
+        "source": "playstrategy-mono",
+        "file": "captain.svg",
+        "surface": "disc"
+      },
+      "bCaptain": {
+        "source": "playstrategy-mono",
+        "file": "captain.svg",
+        "surface": "disc"
+      },
+      "wAdvisor": {
+        "source": "playstrategy-mono",
+        "file": "advisor.svg",
+        "surface": "disc"
+      },
+      "bAdvisor": {
+        "source": "playstrategy-mono",
+        "file": "advisor.svg",
+        "surface": "disc"
+      },
+      "wLance": {
+        "source": "playstrategy-mono",
+        "file": "lance.svg",
+        "surface": "disc"
+      },
+      "bLance": {
+        "source": "playstrategy-mono",
+        "file": "lance.svg",
+        "surface": "disc"
+      },
+      "wChariot": {
+        "source": "playstrategy-mono",
+        "file": "chariot.svg",
+        "surface": "disc"
+      },
+      "bChariot": {
+        "source": "playstrategy-mono",
+        "file": "chariot.svg",
+        "surface": "disc"
+      },
+      "wMann": {
+        "source": "mce-lettered",
+        "file": "wMann.svg"
+      },
+      "bMann": {
+        "source": "mce-lettered",
+        "file": "bMann.svg"
+      },
+      "wCrocodile": {
+        "source": "mce-lettered",
+        "file": "wCrocodile.svg"
+      },
+      "bCrocodile": {
+        "source": "mce-lettered",
+        "file": "bCrocodile.svg"
+      },
+      "wChampion": {
+        "source": "mce-lettered",
+        "file": "wChampion.svg"
+      },
+      "bChampion": {
+        "source": "mce-lettered",
+        "file": "bChampion.svg"
+      },
+      "wCenturion": {
+        "source": "mce-lettered",
+        "file": "wCenturion.svg"
+      },
+      "bCenturion": {
+        "source": "mce-lettered",
+        "file": "bCenturion.svg"
+      },
+      "wCoordinator": {
+        "source": "mce-lettered",
+        "file": "wCoordinator.svg"
+      },
+      "bCoordinator": {
+        "source": "mce-lettered",
+        "file": "bCoordinator.svg"
+      },
+      "wQueenCardinal": {
+        "source": "mce-lettered",
+        "file": "wQueenCardinal.svg"
+      },
+      "bQueenCardinal": {
+        "source": "mce-lettered",
+        "file": "bQueenCardinal.svg"
+      },
+      "wKnightArcher": {
+        "source": "mce-lettered",
+        "file": "wKnightArcher.svg"
+      },
+      "bKnightArcher": {
+        "source": "mce-lettered",
+        "file": "bKnightArcher.svg"
+      },
+      "wEagle": {
+        "source": "playstrategy-mono",
+        "file": "eagle.svg",
+        "surface": "disc"
+      },
+      "bEagle": {
+        "source": "playstrategy-mono",
+        "file": "eagle.svg",
+        "surface": "disc"
       }
+    },
+    "depicts": {
+      "Eagle": "eagle",
+      "Camel": "camel",
+      "Kheshig": "kheshig",
+      "Monk": "monk",
+      "Captain": "captain",
+      "Advisor": "advisor",
+      "Lance": [
+        "lance",
+        "chunin"
+      ],
+      "Chariot": [
+        "chariot",
+        "ratha"
+      ],
+      "Mann": "mann",
+      "Crocodile": "crocodile",
+      "Champion": "champion",
+      "Centurion": "centurion",
+      "Coordinator": "coordinator",
+      "QueenCardinal": "cardinal",
+      "KnightArcher": "archer"
     }
   },
   {
@@ -6480,6 +6638,43 @@
       "spades-Q": "Atlas_deck_queen_of_spades.svg",
       "spades-K": "Atlas_deck_king_of_spades.svg",
       "spades-A": "Atlas_deck_ace_of_spades.svg"
+    }
+  },
+  {
+    "id": "mce-lettered",
+    "name": "MCE Lettered",
+    "family": "chess",
+    "author": "Mark Smalley",
+    "license": "MIT",
+    "licenseUrl": "https://opensource.org/licenses/MIT",
+    "source": "https://github.com/Moddable-Games/moddable-engine",
+    "format": "svg",
+    "playable": false,
+    "recolorable": false,
+    "depicts": {
+      "Mann": "mann",
+      "Crocodile": "crocodile",
+      "Champion": "champion",
+      "Centurion": "centurion",
+      "Coordinator": "coordinator",
+      "QueenCardinal": "cardinal",
+      "KnightArcher": "archer"
+    },
+    "pieces": {
+      "wMann": "wMann.svg",
+      "bMann": "bMann.svg",
+      "wCrocodile": "wCrocodile.svg",
+      "bCrocodile": "bCrocodile.svg",
+      "wChampion": "wChampion.svg",
+      "bChampion": "bChampion.svg",
+      "wCenturion": "wCenturion.svg",
+      "bCenturion": "bCenturion.svg",
+      "wCoordinator": "wCoordinator.svg",
+      "bCoordinator": "bCoordinator.svg",
+      "wQueenCardinal": "wQueenCardinal.svg",
+      "bQueenCardinal": "bQueenCardinal.svg",
+      "wKnightArcher": "wKnightArcher.svg",
+      "bKnightArcher": "bKnightArcher.svg"
     }
   }
 ]

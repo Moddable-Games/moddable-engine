@@ -101,7 +101,7 @@ export function buildPieceImages(pieceSetId, gallery, fenOverrides, skipFenMap) 
   return { images, surfaceMap, surface }
 }
 
-function buildFenMapFromVocabulary(vocabulary, setId, gallery) {
+function buildFenMapFromVocabulary(vocabulary, setId, gallery, { depictedOnly = false } = {}) {
   if (!vocabulary) return null
   const depicts = setId && gallery ? setDepicts(setId, gallery) : null
   const set = depicts ? gallery.find(s => s.id === setId) : null
@@ -111,10 +111,22 @@ function buildFenMapFromVocabulary(vocabulary, setId, gallery) {
       if (!symbol || symbol.length === 0) continue
       const ownerIdx = typeof owner === 'number' ? owner : parseInt(owner, 10)
       const prefix = ownerIdx === 0 ? 'w' : 'b'
-      map[symbol] = depictedKey(type, prefix, symbol, depicts, set, gallery) || `${prefix}${symbol.toUpperCase()}`
+      const depicted = depictedKey(type, prefix, symbol, depicts, set, gallery)
+      if (depicted || !depictedOnly) map[symbol] = depicted || `${prefix}${symbol.toUpperCase()}`
     }
   }
   return Object.keys(map).length > 0 ? map : null
+}
+
+// The letter-to-image map a board draws with. A variant's own `fenMap` wins,
+// letter by letter; a letter it leaves out still goes where the set's
+// `depicts` sends it. Metamachy maps its Eagle and Camel and says nothing of
+// its Cannon, `C`, which is the chess set's Chancellor: without the set's
+// word the Cannon was drawn as a Chancellor again (engine#259).
+function fenMapFor(resolved, vocabulary, setId, gallery) {
+  const own = resolved.pieces?.fenMap
+  if (!own) return buildFenMapFromVocabulary(vocabulary, setId, gallery)
+  return { ...(buildFenMapFromVocabulary(vocabulary, setId, gallery, { depictedOnly: true }) || {}), ...own }
 }
 
 // A letter means different pieces in different games. In a chess set `C` is
@@ -155,7 +167,7 @@ export function attachPieceImages(resolved, gallery) {
   const topo = resolved.topology || {}
   const skipFenMap = topo.type === 'pit'
   const vocabulary = resolved.pieces?.vocabulary || resolved.vocabulary || resolved.plugins?.[Object.keys(resolved.plugins || {})[0]]?.vocabulary
-  const fenOverrides = resolved.pieces.fenMap || buildFenMapFromVocabulary(vocabulary, resolved.pieces.set, gallery)
+  const fenOverrides = fenMapFor(resolved, vocabulary, resolved.pieces.set, gallery)
   const built = resolved.pieces.set
     ? buildPieceImages(resolved.pieces.set, gallery, fenOverrides, skipFenMap)
     : { images: {}, surfaceMap: {}, surface: null }
@@ -232,7 +244,7 @@ export function pieceSetGaps(resolved, setId, gallery, opts = {}) {
   const trial = { ...resolved, pieces: { ...(resolved.pieces || {}), set: setId } }
   const topo = trial.topology || {}
   const pluginVocabulary = trial.pieces.vocabulary || trial.vocabulary || trial.plugins?.[Object.keys(trial.plugins || {})[0]]?.vocabulary
-  const fenOverrides = trial.pieces.fenMap || buildFenMapFromVocabulary(pluginVocabulary, setId, gallery)
+  const fenOverrides = fenMapFor(trial, pluginVocabulary, setId, gallery)
   const { images, surface, surfaceMap } = buildPieceImages(setId, gallery, fenOverrides, topo.type === 'pit')
   if (trial.pieces.art) Object.assign(images, pieceArt(trial.pieces.art, gallery))
 
@@ -344,7 +356,7 @@ export function depictionMismatches(resolved, gallery, images) {
   const depicts = setDepicts(resolved.pieces.set, gallery)
   if (!depicts) return []
   const vocabulary = resolved.vocabulary || resolved.plugins?.[Object.keys(resolved.plugins || {})[0]]?.vocabulary || {}
-  const fenMap = resolved.pieces.fenMap || buildFenMapFromVocabulary(vocabulary, resolved.pieces.set, gallery)
+  const fenMap = fenMapFor(resolved, vocabulary, resolved.pieces.set, gallery)
   const out = []
   for (const [type, def] of Object.entries(vocabulary)) {
     for (const [owner, symbol] of Object.entries(def.symbols || {})) {

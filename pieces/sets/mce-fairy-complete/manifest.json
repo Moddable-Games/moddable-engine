@@ -12,37 +12,266 @@
   "surface": {
     "type": "disc",
     "owners": {
-      "white": { "fill": "#f0f0f0", "stroke": "#999" },
-      "black": { "fill": "#2a2a2a", "stroke": "#555" }
+      "white": {
+        "fill": "#f0f0f0",
+        "stroke": "#999"
+      },
+      "black": {
+        "fill": "#2a2a2a",
+        "stroke": "#555"
+      }
     }
   },
   "sources": {
     "wikimedia-fairy": "../wikimedia-fairy/",
     "wikimedia-standard": "../wikimedia-standard/",
     "playstrategy-mono": "../playstrategy-mono/",
-    "twemoji": "../twemoji/"
+    "twemoji": "../twemoji/",
+    "mce-lettered": "../mce-lettered/"
   },
   "pieces": {
-    "duck": { "source": "fluent-emoji", "file": "duck.svg" },
-    "wD": { "source": "wikimedia-fairy", "file": "White_dabbaba.svg" },
-    "bD": { "source": "wikimedia-fairy", "file": "Black_dabbaba.svg" },
-    "wJ": { "source": "wikimedia-fairy", "file": "White_chess_giraffe.svg" },
-    "bJ": { "source": "wikimedia-fairy", "file": "Black_chess_giraffe.svg" },
-    "wO": { "source": "twemoji", "file": "ogre.svg", "surface": "disc" },
-    "bO": { "source": "twemoji", "file": "ogre.svg", "surface": "disc" },
-    "wT": { "source": "playstrategy-mono", "file": "tower.svg" },
-    "bT": { "source": "playstrategy-mono", "file": "tower.svg" },
-    "wU": { "source": "wikimedia-standard", "file": "Chess_Ult45.svg" },
-    "bU": { "source": "wikimedia-standard", "file": "Chess_Udt45.svg" },
-    "wV": { "source": "playstrategy-mono", "file": "eagle.svg" },
-    "bV": { "source": "playstrategy-mono", "file": "eagle.svg" },
-    "wZ": { "source": "wikimedia-standard", "file": "Chess_Zlt45.svg" },
-    "bZ": { "source": "wikimedia-standard", "file": "Chess_Zdt45.svg" },
-    "wF": { "source": "wikimedia-fairy", "file": "White_ferz.svg" },
-    "bF": { "source": "wikimedia-fairy", "file": "Black_ferz.svg" },
-    "wW": { "source": "wikimedia-fairy", "file": "Black_wazir.svg" },
-    "bW": { "source": "wikimedia-fairy", "file": "Black_wazir.svg" },
-    "wE": { "source": "wikimedia-fairy", "file": "White_alfil.svg" },
-    "bE": { "source": "wikimedia-fairy", "file": "Black_alfil.svg" }
+    "duck": {
+      "source": "fluent-emoji",
+      "file": "duck.svg"
+    },
+    "wD": {
+      "source": "wikimedia-fairy",
+      "file": "White_dabbaba.svg"
+    },
+    "bD": {
+      "source": "wikimedia-fairy",
+      "file": "Black_dabbaba.svg"
+    },
+    "wJ": {
+      "source": "wikimedia-fairy",
+      "file": "White_chess_giraffe.svg"
+    },
+    "bJ": {
+      "source": "wikimedia-fairy",
+      "file": "Black_chess_giraffe.svg"
+    },
+    "wO": {
+      "source": "twemoji",
+      "file": "ogre.svg",
+      "surface": "disc"
+    },
+    "bO": {
+      "source": "twemoji",
+      "file": "ogre.svg",
+      "surface": "disc"
+    },
+    "wT": {
+      "source": "playstrategy-mono",
+      "file": "tower.svg"
+    },
+    "bT": {
+      "source": "playstrategy-mono",
+      "file": "tower.svg"
+    },
+    "wU": {
+      "source": "wikimedia-standard",
+      "file": "Chess_Ult45.svg"
+    },
+    "bU": {
+      "source": "wikimedia-standard",
+      "file": "Chess_Udt45.svg"
+    },
+    "wV": {
+      "source": "playstrategy-mono",
+      "file": "eagle.svg"
+    },
+    "bV": {
+      "source": "playstrategy-mono",
+      "file": "eagle.svg"
+    },
+    "wZ": {
+      "source": "wikimedia-standard",
+      "file": "Chess_Zlt45.svg"
+    },
+    "bZ": {
+      "source": "wikimedia-standard",
+      "file": "Chess_Zdt45.svg"
+    },
+    "wF": {
+      "source": "wikimedia-fairy",
+      "file": "White_ferz.svg"
+    },
+    "bF": {
+      "source": "wikimedia-fairy",
+      "file": "Black_ferz.svg"
+    },
+    "wW": {
+      "source": "wikimedia-fairy",
+      "file": "Black_wazir.svg"
+    },
+    "bW": {
+      "source": "wikimedia-fairy",
+      "file": "Black_wazir.svg"
+    },
+    "wE": {
+      "source": "wikimedia-fairy",
+      "file": "White_alfil.svg"
+    },
+    "bE": {
+      "source": "wikimedia-fairy",
+      "file": "Black_alfil.svg"
+    },
+    "wCamel": {
+      "source": "wikimedia-fairy",
+      "file": "White_chess_camel.svg"
+    },
+    "bCamel": {
+      "source": "wikimedia-fairy",
+      "file": "Black_chess_camel.svg"
+    },
+    "wKheshig": {
+      "source": "playstrategy-mono",
+      "file": "kheshig.svg",
+      "surface": "disc"
+    },
+    "bKheshig": {
+      "source": "playstrategy-mono",
+      "file": "kheshig.svg",
+      "surface": "disc"
+    },
+    "wMonk": {
+      "source": "playstrategy-mono",
+      "file": "monk.svg",
+      "surface": "disc"
+    },
+    "bMonk": {
+      "source": "playstrategy-mono",
+      "file": "monk.svg",
+      "surface": "disc"
+    },
+    "wCaptain": {
+      "source": "playstrategy-mono",
+      "file": "captain.svg",
+      "surface": "disc"
+    },
+    "bCaptain": {
+      "source": "playstrategy-mono",
+      "file": "captain.svg",
+      "surface": "disc"
+    },
+    "wAdvisor": {
+      "source": "playstrategy-mono",
+      "file": "advisor.svg",
+      "surface": "disc"
+    },
+    "bAdvisor": {
+      "source": "playstrategy-mono",
+      "file": "advisor.svg",
+      "surface": "disc"
+    },
+    "wLance": {
+      "source": "playstrategy-mono",
+      "file": "lance.svg",
+      "surface": "disc"
+    },
+    "bLance": {
+      "source": "playstrategy-mono",
+      "file": "lance.svg",
+      "surface": "disc"
+    },
+    "wChariot": {
+      "source": "playstrategy-mono",
+      "file": "chariot.svg",
+      "surface": "disc"
+    },
+    "bChariot": {
+      "source": "playstrategy-mono",
+      "file": "chariot.svg",
+      "surface": "disc"
+    },
+    "wMann": {
+      "source": "mce-lettered",
+      "file": "wMann.svg"
+    },
+    "bMann": {
+      "source": "mce-lettered",
+      "file": "bMann.svg"
+    },
+    "wCrocodile": {
+      "source": "mce-lettered",
+      "file": "wCrocodile.svg"
+    },
+    "bCrocodile": {
+      "source": "mce-lettered",
+      "file": "bCrocodile.svg"
+    },
+    "wChampion": {
+      "source": "mce-lettered",
+      "file": "wChampion.svg"
+    },
+    "bChampion": {
+      "source": "mce-lettered",
+      "file": "bChampion.svg"
+    },
+    "wCenturion": {
+      "source": "mce-lettered",
+      "file": "wCenturion.svg"
+    },
+    "bCenturion": {
+      "source": "mce-lettered",
+      "file": "bCenturion.svg"
+    },
+    "wCoordinator": {
+      "source": "mce-lettered",
+      "file": "wCoordinator.svg"
+    },
+    "bCoordinator": {
+      "source": "mce-lettered",
+      "file": "bCoordinator.svg"
+    },
+    "wQueenCardinal": {
+      "source": "mce-lettered",
+      "file": "wQueenCardinal.svg"
+    },
+    "bQueenCardinal": {
+      "source": "mce-lettered",
+      "file": "bQueenCardinal.svg"
+    },
+    "wKnightArcher": {
+      "source": "mce-lettered",
+      "file": "wKnightArcher.svg"
+    },
+    "bKnightArcher": {
+      "source": "mce-lettered",
+      "file": "bKnightArcher.svg"
+    },
+    "wEagle": {
+      "source": "playstrategy-mono",
+      "file": "eagle.svg",
+      "surface": "disc"
+    },
+    "bEagle": {
+      "source": "playstrategy-mono",
+      "file": "eagle.svg",
+      "surface": "disc"
+    }
+  },
+  "depicts": {
+    "Eagle": "eagle",
+    "Camel": "camel",
+    "Kheshig": "kheshig",
+    "Monk": "monk",
+    "Captain": "captain",
+    "Advisor": "advisor",
+    "Lance": [
+      "lance",
+      "chunin"
+    ],
+    "Chariot": [
+      "chariot",
+      "ratha"
+    ],
+    "Mann": "mann",
+    "Crocodile": "crocodile",
+    "Champion": "champion",
+    "Centurion": "centurion",
+    "Coordinator": "coordinator",
+    "QueenCardinal": "cardinal",
+    "KnightArcher": "archer"
   }
 }

@@ -708,7 +708,7 @@
     "familyLabel": "Chess",
     "variant": "giveaway",
     "key": "giveaway",
-    "label": "Giveaway",
+    "label": "Giveaway (FICS rules)",
     "group": "Other",
     "playable": true,
     "creatable": true

@@ -1,0 +1,37 @@
+{
+  "id": "mce-lettered",
+  "name": "MCE Lettered",
+  "family": "chess",
+  "author": "Mark Smalley",
+  "license": "MIT",
+  "licenseUrl": "https://opensource.org/licenses/MIT",
+  "source": "https://github.com/Moddable-Games/moddable-engine",
+  "format": "svg",
+  "playable": false,
+  "recolorable": false,
+  "depicts": {
+    "Mann": "mann",
+    "Crocodile": "crocodile",
+    "Champion": "champion",
+    "Centurion": "centurion",
+    "Coordinator": "coordinator",
+    "QueenCardinal": "cardinal",
+    "KnightArcher": "archer"
+  },
+  "pieces": {
+    "wMann": "wMann.svg",
+    "bMann": "bMann.svg",
+    "wCrocodile": "wCrocodile.svg",
+    "bCrocodile": "bCrocodile.svg",
+    "wChampion": "wChampion.svg",
+    "bChampion": "bChampion.svg",
+    "wCenturion": "wCenturion.svg",
+    "bCenturion": "bCenturion.svg",
+    "wCoordinator": "wCoordinator.svg",
+    "bCoordinator": "bCoordinator.svg",
+    "wQueenCardinal": "wQueenCardinal.svg",
+    "bQueenCardinal": "bQueenCardinal.svg",
+    "wKnightArcher": "wKnightArcher.svg",
+    "bKnightArcher": "bKnightArcher.svg"
+  }
+}
