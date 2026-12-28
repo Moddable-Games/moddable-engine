@@ -256,7 +256,9 @@ export function createPlaySession(options = {}) {
       const playable = getPlayableVariants(family)
       const variantEntry = playable.find(e => e.variant === variant)
       const slug = variantEntry?.slug || variant
-      resolvedBoard = await resolveVariantBoard(family, variantCfg, variant, slug)
+      // A board game may live under content/games/<game>/ like a card game
+      // (the Square Grid hub): the manifest records where, as the card table reads it.
+      resolvedBoard = await resolveVariantBoard(family, variantCfg, variant, slug, variantEntry?.path)
       frontmatterDef = definitionFromResolved(family, variant, resolvedBoard, variantCfg)
     }
     // An embed may ask for a bare board (labels=0): the layout then keeps no
