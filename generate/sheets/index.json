@@ -13,6 +13,19 @@
       ]
     },
     {
+      "game": "bfrd",
+      "title": "Black Flag",
+      "sheet": "Character",
+      "blank": [
+        "bfrd--blank--p1.svg",
+        "bfrd--blank--p2.svg"
+      ],
+      "rolled": [
+        "bfrd--rolled--p1.svg",
+        "bfrd--rolled--p2.svg"
+      ]
+    },
+    {
       "game": "brp",
       "title": "Basic Roleplaying",
       "sheet": "Investigator",
@@ -118,6 +131,17 @@
       ]
     },
     {
+      "game": "gumshoe",
+      "title": "GUMSHOE SRD",
+      "sheet": "Investigator",
+      "blank": [
+        "gumshoe--blank--p1.svg"
+      ],
+      "rolled": [
+        "gumshoe--rolled--p1.svg"
+      ]
+    },
+    {
       "game": "ironsworn",
       "title": "Ironsworn",
       "sheet": "Ironsworn",
@@ -139,6 +163,19 @@
       ],
       "rolled": [
         "knave--rolled--p1.svg"
+      ]
+    },
+    {
+      "game": "masks",
+      "title": "Masks",
+      "sheet": "Hero",
+      "blank": [
+        "masks--blank--p1.svg",
+        "masks--blank--p2.svg"
+      ],
+      "rolled": [
+        "masks--rolled--p1.svg",
+        "masks--rolled--p2.svg"
       ]
     },
     {
@@ -187,6 +224,19 @@
       "rolled": [
         "srd-35--rolled--p1.svg",
         "srd-35--rolled--p2.svg"
+      ]
+    },
+    {
+      "game": "srd-52",
+      "title": "SRD 5.2.1",
+      "sheet": "Character",
+      "blank": [
+        "srd-52--blank--p1.svg",
+        "srd-52--blank--p2.svg"
+      ],
+      "rolled": [
+        "srd-52--rolled--p1.svg",
+        "srd-52--rolled--p2.svg"
       ]
     },
     {

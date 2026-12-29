@@ -72,7 +72,25 @@ function renderStats(section, values, y, ctx) {
       }
       x += boxW
     }
-    return { elements: svg, height: boxH + HEADING_SIZE + 5 }
+    let height = boxH + HEADING_SIZE + 5
+    // Figures worked out from the scores (AC, Initiative...) sit in a row of
+    // labelled boxes under them. They were drawn only in the grid layout, so
+    // every row-layout sheet left them off
+    if (section.derived?.length) {
+      const statsMap = buildStatsMap(section, values)
+      const cellW = CONTENT_W / section.derived.length
+      const rowY = startY + boxH + 3
+      section.derived.forEach((d, i) => {
+        const cx = i * cellW + cellW / 2
+        const w = Math.min(cellW - 3, 30)
+        svg.push(text(ctx, cx, rowY + LABEL_SIZE, d.label, { size: LABEL_SIZE, anchor: 'middle', fill: palette.label, weight: 'bold' }))
+        svg.push(rect(ctx, cx - w / 2, rowY + 3.5, w, 6.5, { stroke: accent, strokeWidth: 0.3 }))
+        const computed = values._stats ? evaluateFormula(d.formula, statsMap) : ''
+        if (computed) svg.push(text(ctx, cx, rowY + 8, computed + (d.suffix || ''), { size: BODY_SIZE, anchor: 'middle' }))
+      })
+      height += 13
+    }
+    return { elements: svg, height }
   }
 
   // Grid layout
@@ -122,41 +140,58 @@ function renderTrack(section, values, y, ctx) {
 
   svg.push(text(ctx, 0, y + BODY_SIZE + 0.5, label, { size: BODY_SIZE, weight: 'bold' }))
 
-  const startX = 30
+  // Boxes start past the label: a fixed 30mm ran "Death Saving Throws" into them
+  // (bold body text sets about 0.6 of its size per character)
+  const startX = Math.max(30, label.length * BODY_SIZE * 0.6 + 3)
   const boxSize = 4
   const gap = 1.2
 
   if (style === 'boxes' || style === 'pips') {
+    // Several tracks of the same length (Death Saves: successes and failures)
+    // each get a row, with their label in front
+    const tracks = section.tracks || 1
+    const labels = section.labels || []
+    const labelW = labels.length ? Math.max(...labels.map(l => l.length)) * SMALL_SIZE * 0.55 + 3 : 0
+    const boxX = startX + labelW
     // A track longer than the row (or than section.perRow) wraps onto further rows
-    const fits = Math.floor((CONTENT_W - startX) / (boxSize + gap))
+    const fits = Math.floor((CONTENT_W - boxX) / (boxSize + gap))
     const perRow = Math.min(section.perRow || fits, fits)
-    for (let i = 0; i < max; i++) {
-      const bx = startX + (i % perRow) * (boxSize + gap)
-      const by = y + Math.floor(i / perRow) * (boxSize + gap)
-      if (style === 'pips') {
-        const cx = bx + boxSize / 2
-        const cy = by + boxSize / 2 + 0.5
-        svg.push(el('circle', { cx, cy, r: boxSize / 2 - 0.3, fill: i < filled ? accent : 'none', stroke: accent, 'stroke-width': 0.3 }))
-      } else {
-        svg.push(rect(ctx, bx, by + 0.5, boxSize, boxSize, { fill: i < filled ? accent : 'none', stroke: accent, strokeWidth: 0.3 }))
+    const rows = Math.max(1, Math.ceil(max / perRow))
+    for (let t = 0; t < tracks; t++) {
+      const ty = y + t * rows * (boxSize + gap)
+      if (labels[t]) svg.push(text(ctx, startX, ty + BODY_SIZE + 0.5, labels[t], { size: SMALL_SIZE, fill: palette.label }))
+      for (let i = 0; i < max; i++) {
+        const bx = boxX + (i % perRow) * (boxSize + gap)
+        const by = ty + Math.floor(i / perRow) * (boxSize + gap)
+        const on = t === 0 && i < filled
+        if (style === 'pips') {
+          const cx = bx + boxSize / 2
+          const cy = by + boxSize / 2 + 0.5
+          svg.push(el('circle', { cx, cy, r: boxSize / 2 - 0.3, fill: on ? accent : 'none', stroke: accent, 'stroke-width': 0.3 }))
+        } else {
+          svg.push(rect(ctx, bx, by + 0.5, boxSize, boxSize, { fill: on ? accent : 'none', stroke: accent, strokeWidth: 0.3 }))
+        }
       }
     }
-    const rows = Math.max(1, Math.ceil(max / perRow))
-    return { elements: svg, height: rows * (boxSize + gap) - gap + 3 }
+    return { elements: svg, height: tracks * rows * (boxSize + gap) - gap + 3 }
   }
 
   // Numbered style
   const min = section.min || 0
   const range = max - min
   const numW = Math.min((CONTENT_W - startX) / (range + 1), 5.5)
+  // A blank sheet circles nothing: with no value the track used to fall back
+  // to 0 and circle it. section.signed prints +1, +2 (Masks Labels run -2 to +3)
+  const hasValue = values._trackValue !== undefined && values._trackValue !== ''
   for (let i = min; i <= max; i++) {
     const nx = startX + (i - min) * numW
-    const isCurrent = i === filled
+    const shown = section.signed && i > 0 ? `+${i}` : String(i)
+    const isCurrent = hasValue && i === filled
     if (isCurrent) {
       svg.push(el('circle', { cx: nx + numW / 2, cy: y + 3, r: 2.5, fill: accent }))
-      svg.push(text(ctx, nx + numW / 2, y + 4, String(i), { size: SMALL_SIZE, anchor: 'middle', fill: '#fff', weight: 'bold' }))
+      svg.push(text(ctx, nx + numW / 2, y + 4, shown, { size: SMALL_SIZE, anchor: 'middle', fill: '#fff', weight: 'bold' }))
     } else {
-      svg.push(text(ctx, nx + numW / 2, y + 4, String(i), { size: SMALL_SIZE, anchor: 'middle', fill: palette.muted }))
+      svg.push(text(ctx, nx + numW / 2, y + 4, shown, { size: SMALL_SIZE, anchor: 'middle', fill: palette.muted }))
     }
   }
   return { elements: svg, height: 7 }
@@ -241,10 +276,12 @@ function renderList(section, values, y, ctx) {
 
   if (section.items && Array.isArray(section.items)) {
     const checked = values._checked || []
+    // style 'plain' prints the items as reference lines, with nothing to tick
+    const plain = section.style === 'plain'
     for (let i = 0; i < section.items.length; i++) {
       const isChecked = checked.includes(i)
-      svg.push(rect(ctx, 1, curY + 0.5, 3.5, 3.5, { fill: isChecked ? accent : 'none', strokeWidth: 0.25 }))
-      svg.push(text(ctx, 6, curY + BODY_SIZE, section.items[i], { size: BODY_SIZE }))
+      if (!plain) svg.push(rect(ctx, 1, curY + 0.5, 3.5, 3.5, { fill: isChecked ? accent : 'none', strokeWidth: 0.25 }))
+      svg.push(text(ctx, plain ? 1 : 6, curY + BODY_SIZE, section.items[i], { size: BODY_SIZE }))
       curY += LINE_H
     }
     return { elements: svg, height: curY - y + 1 }
@@ -337,6 +374,16 @@ function renderSkills(section, values, y, ctx) {
   const rowH = 4.2
   const colW = CONTENT_W / 2
 
+  // section.boxLabels names the two boxes of the ranks model (GUMSHOE: Rating, Pool)
+  if (model !== 'proficiency' && section.boxLabels) {
+    for (const col of [0, 1]) {
+      section.boxLabels.slice(0, 2).forEach((boxLabel, b) => {
+        svg.push(text(ctx, col * colW + colW - 14.5 + b * 8, curY + LABEL_SIZE, boxLabel, { size: LABEL_SIZE, anchor: 'middle', fill: palette.label }))
+      })
+    }
+    curY += LABEL_SIZE + 1.5
+  }
+
   for (let i = 0; i < skills.length; i++) {
     const skill = skills[i]
     const col = i % 2
@@ -348,10 +395,12 @@ function renderSkills(section, values, y, ctx) {
     if (model === 'proficiency') {
       const filled = skillVal ? accent : 'none'
       svg.push(el('circle', { cx: sx + 2, cy: sy + 2, r: 1.3, fill: filled, stroke: palette.stroke, 'stroke-width': 0.25 }))
-      svg.push(text(ctx, sx + 5, sy + BODY_SIZE, `${skill.name} (${skill.stat})`, { size: SMALL_SIZE }))
+      svg.push(text(ctx, sx + 5, sy + BODY_SIZE, skill.stat ? `${skill.name} (${skill.stat})` : skill.name, { size: SMALL_SIZE }))
       if (skillVal) svg.push(text(ctx, sx + colW - 8, sy + BODY_SIZE, skillVal, { size: SMALL_SIZE, anchor: 'end' }))
     } else {
-      svg.push(text(ctx, sx + 1, sy + BODY_SIZE, skill.name, { size: SMALL_SIZE }))
+      // A skill with no name is a write-in row, for systems that leave the list to the game
+      if (skill.name) svg.push(text(ctx, sx + 1, sy + BODY_SIZE, skill.name, { size: SMALL_SIZE }))
+      else svg.push(line(ctx, sx + 1, sy + 3.6, sx + colW - 20, sy + 3.6))
       svg.push(rect(ctx, sx + colW - 18, sy, 7, 3.8, { strokeWidth: 0.2 }))
       if (skillVal) svg.push(text(ctx, sx + colW - 14.5, sy + 3, skillVal, { size: SMALL_SIZE, anchor: 'middle' }))
       svg.push(rect(ctx, sx + colW - 10, sy, 7, 3.8, { strokeWidth: 0.2 }))
@@ -359,7 +408,7 @@ function renderSkills(section, values, y, ctx) {
   }
 
   const totalRows = Math.ceil(skills.length / 2)
-  return { elements: svg, height: HEADING_SIZE + 3 + totalRows * rowH + 2 }
+  return { elements: svg, height: curY - y + totalRows * rowH + 2 }
 }
 
 function wrapText(text, maxChars) {

@@ -2,6 +2,14 @@
 
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
+#### 2026-12-29
+- Character sheets in the row layout print the figures worked out from the ability scores (Armor Class, Initiative, Speed and the like) in labelled boxes under them; they had been drawn only in the grid layout
+- A track with `tracks` and `labels` draws a labelled row for each (death saves: successes and failures), and its boxes start past a long label rather than at a fixed 30mm
+- A blank numbered track circles nothing (it had circled 0); `signed` prints +1, +2 for tracks that run below zero, as Masks Labels do
+- Skills: a skill with no ability prints no "(undefined)"; in the ranks model a skill with no name is a write-in row and `boxLabels` names the two boxes (GUMSHOE: Rating, Pool)
+- Lists: `style: plain` prints items as reference lines with no box to tick
+- Sheet gallery: System Reference Document 5.2.1, Black Flag Reference Document, Masks and GUMSHOE
+
 #### 2026-12-28
 - Fox and Hounds, Nine Holes and Wolf Chess play. Fox and Hounds is a Square Grid game on the chess plugin (four hounds stepping only forward, a fox that wins by breaking through, nothing captured); Nine Holes is a morris game with no diagonal lines; Wolf Chess (von Wilpert, 1943) adds the Wolf, Fox, Nightrider, Sergeant and Elephant to an 8×10 board
 - Morris takes `stalemateMeaning` as chess does: a blocked player loses, or draws where the game says so (Nine Holes)
