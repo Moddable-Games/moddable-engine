@@ -3,6 +3,8 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-29
+- Dice odds for keep-highest and keep-lowest (4d6kh3, 2d20kl1) are counted exactly over every roll; they had been sampled from a generator whose low bits repeat, which gave 4d6kh3 no chance of 18
+- Dice odds take `>` and `<` as strict comparisons (they had answered for `=`), and name any comparison they do not know
 - Character sheets in the row layout print the figures worked out from the ability scores (Armor Class, Initiative, Speed and the like) in labelled boxes under them; they had been drawn only in the grid layout
 - A track with `tracks` and `labels` draws a labelled row for each (death saves: successes and failures), and its boxes start past a long label rather than at a fixed 30mm
 - A blank numbered track circles nothing (it had circled 0); `signed` prints +1, +2 for tracks that run below zero, as Masks Labels do

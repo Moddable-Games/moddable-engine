@@ -1,4 +1,4 @@
-import { parseDiceExpression, rollDiceExpression } from '../src/dice-expression.js'
+import { parseDiceExpression, rollDiceExpression, calculateOdds } from '../src/dice-expression.js'
 import { createRng } from '../../core/src/rng.js'
 
 describe('parseDiceExpression', () => {
@@ -106,5 +106,69 @@ describe('rollDiceExpression', () => {
   test('returns 0 for invalid expression', () => {
     const rng = createRng(42)
     expect(rollDiceExpression('nonsense', rng)).toBe(0)
+  })
+})
+
+// Counts every ordered roll, the slow way, so the expected answers do not
+// come from the code under test.
+function bruteForceOdds(count, faces, keepHigh, keepLow, modifier, target, matches) {
+  let favorable = 0
+  let total = 0
+  const rolls = new Array(count).fill(1)
+  for (;;) {
+    let kept = rolls
+    if (keepHigh) kept = [...rolls].sort((a, b) => b - a).slice(0, keepHigh)
+    else if (keepLow) kept = [...rolls].sort((a, b) => a - b).slice(0, keepLow)
+    if (matches(kept.reduce((a, b) => a + b, 0) + modifier, target)) favorable++
+    total++
+    let i = 0
+    while (i < count && rolls[i] === faces) rolls[i++] = 1
+    if (i === count) break
+    rolls[i]++
+  }
+  return favorable / total
+}
+
+describe('calculateOdds', () => {
+  test('keep-highest and keep-lowest are exact, not sampled', () => {
+    expect(calculateOdds('4d6kh3', 18)).toBeCloseTo(21 / 1296, 12)
+    expect(calculateOdds('4d6kh3', 15)).toBeCloseTo(300 / 1296, 12)
+    expect(calculateOdds('2d20kh1', 11)).toBeCloseTo(0.75, 12)
+    expect(calculateOdds('2d20kl1', 11)).toBeCloseTo(0.25, 12)
+    expect(calculateOdds('4d6kh3+2', 20)).toBeCloseTo(21 / 1296, 12)
+  })
+
+  test('every target agrees with counting each roll', () => {
+    const cases = [
+      [3, 6, null, null, 0], [4, 6, 3, null, 0], [3, 6, null, 2, 1],
+      [4, 4, 2, null, -1], [5, 3, 3, null, 0], [2, 20, 1, null, 0],
+      [3, 8, null, 1, 0], [4, 6, 6, null, 0],
+    ]
+    const comparisons = {
+      '>=': (v, t) => v >= t, '<=': (v, t) => v <= t,
+      '>': (v, t) => v > t, '<': (v, t) => v < t, '=': (v, t) => v === t,
+    }
+    for (const [count, faces, kh, kl, mod] of cases) {
+      const expr = `${count}d${faces}${kh ? `kh${kh}` : ''}${kl ? `kl${kl}` : ''}${mod ? (mod > 0 ? `+${mod}` : mod) : ''}`
+      for (let target = -1; target <= count * faces + 2; target++) {
+        for (const [op, fn] of Object.entries(comparisons)) {
+          const expected = bruteForceOdds(count, faces, kh, kl, mod, target, fn)
+          expect([expr, op, target, calculateOdds(expr, target, op)])
+            .toEqual([expr, op, target, expect.closeTo(expected, 12)])
+        }
+      }
+    }
+  })
+
+  test('> and < are strict, not equality', () => {
+    expect(calculateOdds('2d6', 7, '>')).toBeCloseTo(15 / 36, 12)
+    expect(calculateOdds('2d6', 7, '<')).toBeCloseTo(15 / 36, 12)
+    expect(calculateOdds('2d6', 7, '=')).toBeCloseTo(6 / 36, 12)
+    expect(calculateOdds(5, 4, '>')).toBe(1)
+    expect(calculateOdds(5, 5, '<')).toBe(0)
+  })
+
+  test('an unknown comparison is named, not treated as equality', () => {
+    expect(() => calculateOdds('2d6', 7, '!=')).toThrow(/unknown comparison "!="/)
   })
 })

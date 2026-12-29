@@ -20,75 +20,78 @@ export function parseDiceExpression(expr) {
   }
 }
 
+const COMPARISONS = {
+  '>=': (value, target) => value >= target,
+  '<=': (value, target) => value <= target,
+  '>': (value, target) => value > target,
+  '<': (value, target) => value < target,
+  '=': (value, target) => value === target,
+}
+
+// The chance that the expression's total meets the target, counted exactly
+// over every roll. Keep-highest and keep-lowest are counted, not sampled.
 export function calculateOdds(expr, target, comparison = '>=') {
+  const matches = COMPARISONS[comparison]
+  if (!matches) {
+    throw new Error(`calculateOdds: unknown comparison "${comparison}" (use ${Object.keys(COMPARISONS).join(' ')})`)
+  }
   const parsed = parseDiceExpression(expr)
   if (!parsed) return 0
-  if (parsed.type === 'constant') {
-    const val = parsed.value
-    if (comparison === '>=') return val >= target ? 1 : 0
-    if (comparison === '<=') return val <= target ? 1 : 0
-    if (comparison === '=') return val === target ? 1 : 0
-    return 0
-  }
+  if (parsed.type === 'constant') return matches(parsed.value, target) ? 1 : 0
 
-  if (parsed.keepHigh || parsed.keepLow) {
-    return simulateOdds(parsed, target, comparison, 10000)
-  }
+  const { count, faces } = parsed
+  const keep = Math.min(parsed.keepHigh ?? parsed.keepLow ?? count, count)
+  const dist = keptSumDistribution(count, faces, keep, parsed.keepLow == null)
 
-  const dist = buildDistribution(parsed.count, parsed.faces)
   let favorable = 0
-  const total = Math.pow(parsed.faces, parsed.count)
-
-  for (const [sum, ways] of dist.entries()) {
-    const adjusted = sum + parsed.modifier
-    const matches = comparison === '>=' ? adjusted >= target
-      : comparison === '<=' ? adjusted <= target
-      : adjusted === target
-    if (matches) favorable += ways
+  let total = 0
+  for (const [sum, ways] of dist) {
+    total += ways
+    if (matches(sum + parsed.modifier, target)) favorable += ways
   }
-
-  return favorable / total
+  return total ? favorable / total : 0
 }
 
-function buildDistribution(count, faces) {
-  let dist = new Map()
-  for (let f = 1; f <= faces; f++) dist.set(f, 1)
+// How many ordered rolls of `count` dice give each kept sum, when the `keep`
+// highest (or lowest) dice are summed. Face values are visited from the kept
+// end, choosing how many dice show each value; the first `keep` dice placed
+// are the kept ones. States are (dice placed, kept sum), weighted by the
+// binomial count of which dice those were, so the work is polynomial rather
+// than faces^count.
+function keptSumDistribution(count, faces, keep, highest) {
+  const choose = pascalRow(count)
+  let states = Array.from({ length: count + 1 }, () => new Map())
+  states[0].set(0, 1)
 
-  for (let d = 1; d < count; d++) {
-    const next = new Map()
-    for (const [sum, ways] of dist.entries()) {
-      for (let f = 1; f <= faces; f++) {
-        const key = sum + f
-        next.set(key, (next.get(key) || 0) + ways)
+  for (let step = 0; step < faces; step++) {
+    const face = highest ? faces - step : step + 1
+    const next = Array.from({ length: count + 1 }, () => new Map())
+    for (let placed = 0; placed <= count; placed++) {
+      for (const [sum, ways] of states[placed]) {
+        const keptSoFar = Math.min(placed, keep)
+        for (let showing = 0; placed + showing <= count; showing++) {
+          const keptNow = Math.min(showing, keep - keptSoFar)
+          const key = sum + face * keptNow
+          const weight = ways * choose(count - placed, showing)
+          const bucket = next[placed + showing]
+          bucket.set(key, (bucket.get(key) || 0) + weight)
+        }
       }
     }
-    dist = next
+    states = next
   }
-  return dist
+  return states[count]
 }
 
-function simulateOdds(parsed, target, comparison, trials) {
-  let hits = 0
-  let seed = 12345
-  for (let t = 0; t < trials; t++) {
-    const rolls = []
-    for (let i = 0; i < parsed.count; i++) {
-      seed = (seed * 1103515245 + 12345) & 0x7fffffff
-      rolls.push((seed % parsed.faces) + 1)
-    }
-    let kept = rolls
-    if (parsed.keepHigh) {
-      kept = [...rolls].sort((a, b) => b - a).slice(0, parsed.keepHigh)
-    } else if (parsed.keepLow) {
-      kept = [...rolls].sort((a, b) => a - b).slice(0, parsed.keepLow)
-    }
-    const val = kept.reduce((a, b) => a + b, 0) + parsed.modifier
-    const matches = comparison === '>=' ? val >= target
-      : comparison === '<=' ? val <= target
-      : val === target
-    if (matches) hits++
+function pascalRow(max) {
+  const rows = [[1]]
+  for (let n = 1; n <= max; n++) {
+    const row = [1]
+    for (let k = 1; k < n; k++) row.push(rows[n - 1][k - 1] + rows[n - 1][k])
+    row.push(1)
+    rows.push(row)
   }
-  return hits / trials
+  return (n, k) => rows[n][k]
 }
 
 export function rollDiceExpression(expr, rng) {
