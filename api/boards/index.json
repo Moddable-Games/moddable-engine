@@ -1,7 +1,7 @@
 {
   "meta": {
-    "count": 352,
-    "generated": "2026-12-28"
+    "count": 353,
+    "generated": "2026-12-31"
   },
   "boards": [
     {
@@ -403,6 +403,11 @@
       "id": "chess--gygax",
       "file": "chess--gygax.svg",
       "url": "/boards/svgs/chess--gygax.svg"
+    },
+    {
+      "id": "chess--gygax-four-player",
+      "file": "chess--gygax-four-player.svg",
+      "url": "/boards/svgs/chess--gygax-four-player.svg"
     },
     {
       "id": "chess--half-chess",

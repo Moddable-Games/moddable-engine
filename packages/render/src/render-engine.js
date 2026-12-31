@@ -1074,8 +1074,10 @@ function renderMultiBoards(resolved, layers, opts) {
       ox = pad + i * (boardW + gap)
       oy = pad + labelH
     } else {
+      // Each board sits under its own label, the first included: from the
+      // top edge the first label was drawn at y = 0, above the picture.
       ox = pad
-      oy = pad + i * (boardH + labelH + gap)
+      oy = pad + labelH + i * (boardH + labelH + gap)
     }
 
     const labelX = ox + boardW / 2

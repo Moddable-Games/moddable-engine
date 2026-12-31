@@ -13,8 +13,8 @@
     {
       "path": "/api/boards/index.json",
       "type": "json",
-      "description": "Board gallery — 352 rendered SVG diagrams spanning 39 game families",
-      "count": 352
+      "description": "Board gallery — 353 rendered SVG diagrams spanning 39 game families",
+      "count": 353
     },
     {
       "path": "/api/tiles/index.json",

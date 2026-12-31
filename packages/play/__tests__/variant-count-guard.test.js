@@ -24,7 +24,7 @@ const MINIMUM_PLAYABLE = {
   // phase did nothing at all. 134 to 135 when djambi became playable for
   // real: corpses, all six pieces, the centre cell and control transfer
   // (engine#131).
-  chess: 136,
+  chess: 137,
   // The tables games from frontmatter keys alone (engine#150), Chouette as a
   // session of games between the box and a rotating team.
   // A queen and six guards on the hex board, custodial capture and pieces

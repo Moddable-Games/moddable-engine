@@ -776,6 +776,16 @@
   {
     "family": "chess",
     "familyLabel": "Chess",
+    "variant": "gygax-four-player",
+    "key": "gygax-four-player",
+    "label": "Gygax Chess for Four",
+    "group": "Other",
+    "playable": true,
+    "creatable": true
+  },
+  {
+    "family": "chess",
+    "familyLabel": "Chess",
     "variant": "half-chess",
     "key": "half-chess",
     "label": "Half Chess",
