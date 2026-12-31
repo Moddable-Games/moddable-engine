@@ -154,9 +154,13 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
     return spec
   }
 
+  // Asked for every enemy piece every time check is tested, so the cache is
+  // keyed by type and then seat: composing a string key on every call was a
+  // sixth of Tenjiku Shogi's search (engine#267).
   function buildPieceForPlayer(type, playerIndex) {
-    const key = `${type}__${playerIndex}`
-    if (builtPieces.has(key)) return builtPieces.get(key)
+    let bySeat = builtPieces.get(type)
+    if (!bySeat) { bySeat = new Map(); builtPieces.set(type, bySeat) }
+    if (bySeat.has(playerIndex)) return bySeat.get(playerIndex)
     const pConfig = resolveMoveSpec(PIECE_MOVES[type], type)
     if (!pConfig) return null
     const advVec = advancementFor(playerIndex)
@@ -168,7 +172,7 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
     const orient = (spec) => (!forwardIsUp && spec && spec.directional) ? orientSpec(spec, advVec) : spec
     const spec = Array.isArray(pConfig) ? pConfig.map(orient) : orient(pConfig)
     const primitive = fromConfig(spec)
-    builtPieces.set(key, primitive)
+    bySeat.set(playerIndex, primitive)
     return primitive
   }
 

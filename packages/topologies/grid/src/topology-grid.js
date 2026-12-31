@@ -317,7 +317,32 @@ export function createGridTopology(config) {
     return r >= 0 && r < rows && c >= 0 && c < cols && !isVoid(toIndex(r, c))
   }
 
+  // A ray, like a leap, depends on nothing but the board's shape, and a slider
+  // asks for its rays every time check is tested: built afresh, they were a
+  // third of Tenjiku Shogi's search (engine#267). Kept per set of directions,
+  // cell and length, and frozen because they are shared. A lone direction is a
+  // fresh array each time it is asked about and is not kept.
+  const rayCache = new WeakMap()
+  const namedRayCache = new Map()
   function rays(from, directions, maxSteps) {
+    if (typeof from !== 'number') return computeRays(from, directions, maxSteps)
+    if (typeof directions !== 'string' && (!Array.isArray(directions) || directions.length < 2)) return computeRays(from, directions, maxSteps)
+    let byCell = typeof directions === 'string' ? namedRayCache.get(directions) : rayCache.get(directions)
+    if (!byCell) {
+      byCell = new Map()
+      if (typeof directions === 'string') namedRayCache.set(directions, byCell)
+      else rayCache.set(directions, byCell)
+    }
+    const key = maxSteps ? `${from}:${maxSteps}` : from
+    let found = byCell.get(key)
+    if (!found) {
+      found = Object.freeze(computeRays(from, directions, maxSteps).map(line => Object.freeze(line)))
+      byCell.set(key, found)
+    }
+    return found
+  }
+
+  function computeRays(from, directions, maxSteps) {
     const resolved = typeof directions === 'string' ? getDirections(directions) : directions
     return resolved.map(([dr, dc, dl]) => ray(from, dr, dc, maxSteps, dl))
   }
@@ -334,6 +359,7 @@ export function createGridTopology(config) {
   const leapCache = new WeakMap()
   const namedLeapCache = new Map()
   function leapTargets(from, offsets) {
+    if (typeof from !== 'number') return computeLeapTargets(from, offsets)
     if (typeof offsets !== 'string' && (!Array.isArray(offsets) || offsets.length < 2)) return computeLeapTargets(from, offsets)
     let byCell = typeof offsets === 'string' ? namedLeapCache.get(offsets) : leapCache.get(offsets)
     if (!byCell) {

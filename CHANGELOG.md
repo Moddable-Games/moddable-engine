@@ -3,6 +3,7 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-31
+- Grid boards keep each slider's rays, as they keep leap targets, and shogi keeps each seat's pieces by type: Tenjiku Shogi's AI searches about 70% more positions a move, with every variant's moves unchanged
 - A root move whose search ran out of time part way is no longer scored with the half-made value the search stopped at, nor does it count its depth as finished
 - Self-play reads the winner from each move, so a game won by the last seat standing ends there
 - The AI searches a game of three or more seats, every seat for itself, as each seat against the rest, where it had flipped the score between seats as if two were playing and counted the seat opposite as an ally. It follows the order the game declares for its seats, passes a seat that has been knocked out, and reads a seat eliminated as the end of the game only for that seat: in Gygax Chess for Four, 73 captures and an army knocked out in 600 plies, against 15 captures in 4,000
