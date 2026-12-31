@@ -104,3 +104,15 @@ describe('mancala is read by seeds banked and seeds on each side', () => {
     expect(simulator.evaluatePosition(bank(0, 6), 0)).toBeGreaterThan(simulator.evaluatePosition(bank(1, 6), 0))
   })
 })
+
+// Morris had no reading of its own either: Shax's AI lost 8 games in 10 to a
+// random mover.
+describe('morris is read by men left and mills made', () => {
+  test.each(['nine-mens-morris', 'shax'])('%s: a man taken from the opponent is better than one lost', (variant) => {
+    const simulator = createSimulatorForFamily('morris', null, { variant })
+    const start = createGameForFamily('morris', { variant, rngSeed: 1 }).getState().slice
+    const taken = { ...start, removed: [0, 1] }
+    const lost = { ...start, removed: [1, 0] }
+    expect(simulator.evaluatePosition(taken, 0)).toBeGreaterThan(simulator.evaluatePosition(lost, 0))
+  })
+})

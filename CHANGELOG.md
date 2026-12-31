@@ -3,6 +3,7 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-31
+- Morris's AI reads the board by men left in the game, mills held and half-made mills, where it had seen only won and lost positions: against a random mover Shax went from 2 wins in ten to 7, and Nine, Twelve Men's, Lasker and Morabaraba win nine or ten
 - Mancala's AI reads the board by seeds banked, which count four times a seed still on a side, and by seeds on each side, where it had seen only won and lost positions. Against a random mover every mancala variant now wins eight to ten games in ten: Toguz Korgool all ten, from one
 - Two Giveaway puzzles that stopped being true when Giveaway took the FICS stalemate rule (the side with fewer pieces left wins) are withdrawn
 - Reversi's AI reads the board the way the variant counts its winner, so in Anti-Reversi, won with the fewest discs, it plays to shed them: all ten games against a random mover won, where it had won one

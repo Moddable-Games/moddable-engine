@@ -180,8 +180,37 @@ export function createMorrisPlugin(variantConfig = {}, context = {}) {
     return out
   }
 
+  // The board read for the AI: men still in the game (on the board or yet to
+  // be placed), then half-made mills (two men and an empty point) and mills
+  // held. Without a reading of its own the search saw only won and lost
+  // positions, and Shax's AI lost 8 games in 10 to a random mover.
+  const MAN = 100
+  const OPEN_TWO = 12
+  const MILL = 20
+  function evaluate(slice, playerIndex) {
+    const points = slice.board
+    if (!points || !slice.removed) return 0
+    const opponent = 1 - playerIndex
+    let score = MAN * (slice.removed[opponent] - slice.removed[playerIndex])
+    for (const mill of board.mills) {
+      let mine = 0, theirs = 0, empty = 0
+      for (const node of mill) {
+        const owner = points[node]
+        if (owner === playerIndex) mine++
+        else if (owner === opponent) theirs++
+        else empty++
+      }
+      if (mine === mill.length) score += MILL
+      else if (theirs === mill.length) score -= MILL
+      else if (empty === 1 && mine === mill.length - 1) score += OPEN_TWO
+      else if (empty === 1 && theirs === mill.length - 1) score -= OPEN_TWO
+    }
+    return score
+  }
+
   return {
     sliceName: 'morris',
+    evaluate,
     // `applyMove` returns a new slice and does not touch the one it is handed,
     // so the search does not have to hand it a private copy. Proved rather than
     // asserted: `applymove-is-pure.test.js` plays every playable variant and
