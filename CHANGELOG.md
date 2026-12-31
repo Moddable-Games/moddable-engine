@@ -3,6 +3,7 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-31
+- In games won by giving every piece away (Antichess, Giveaway, Suicide Chess, Omnicide) the AI reads the position by that rule alone, where the rule's reading had been added to the chess material count, which points the other way. Against a random mover Antichess and Giveaway went from 4 and 6 wins in ten to all ten, Suicide Chess from 3 to 8, and Omnicide from none to 6
 - Four Player Shogi knocks out a seat left with no legal move, as Shogi rules a player with no legal move to have lost, where the game had stopped with that seat to move and nothing it could play
 - The AI asks the game what a side left without a move means, where it had read every such position as checkmate or a drawn stalemate. In Surakarta, where a side left without a move loses, taking the last stone had looked like a draw: the AI never finished a game and lost all ten it played against a random mover. It now wins all ten, in a median of 61 plies
 - Dice Chess throws two dice before every move from the game's own seeded generator, each naming the piece type that may move, with a pair moving any piece. A throw no piece can use passes the turn, where it had drawn the game; castling is allowed on a Rook throw as well as a King throw; and a King left in check by such a throw can be taken, which wins. Its dice are declared on its rules page, so the variant's own hook is gone

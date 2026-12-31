@@ -1,6 +1,7 @@
 import '../../play/test-helpers/setup-rules-reader.js'
 import { createGameForFamily } from '../../play/src/play.js'
 import { createAI } from '../../play/src/sdk.js'
+import { createSimulatorForFamily } from '../../play/src/simulator-helper.js'
 
 // A side left without a move has not always drawn. Surakarta's rulebook says
 // a stalemated side loses (`stalemateMeaning: loss`), and taking the last
@@ -39,5 +40,27 @@ describe('what having no move means is the game\'s to say', () => {
     const move = ai.pickMove(game.getState().slice, 0)
     const result = game.applyMove(move)
     expect(result.winner).toBe(0)
+  })
+})
+
+// Antichess, Giveaway, Suicide Chess and Omnicide are won by giving every
+// piece away. Their rule told the AI so, but its reading was added to the
+// chess material count, which points the other way: a Queen given away still
+// scored as 700 lost, and the AI played those games at chance against a
+// random mover. The rule's reading now replaces the material count.
+describe('a rule that rewards shedding pieces replaces the material count', () => {
+  test.each(['antichess', 'giveaway', 'suicide-chess', 'omnicide'])('%s: fewer pieces of your own is better', (variant) => {
+    const simulator = createSimulatorForFamily('chess', null, { variant })
+    const game = createGameForFamily('chess', { variant, rngSeed: 1 })
+    const start = game.getState().slice
+    const withoutQueen = { ...start, board: start.board.map(cell => (cell && cell.owner === 0 && cell.type === 'queen' ? null : cell)) }
+    expect(simulator.evaluatePosition(withoutQueen, 0)).toBeGreaterThan(simulator.evaluatePosition(start, 0))
+  })
+
+  test('standard chess still counts material the usual way', () => {
+    const simulator = createSimulatorForFamily('chess', null, { variant: 'standard' })
+    const start = createGameForFamily('chess', { variant: 'standard', rngSeed: 1 }).getState().slice
+    const withoutQueen = { ...start, board: start.board.map(cell => (cell && cell.owner === 0 && cell.type === 'queen' ? null : cell)) }
+    expect(simulator.evaluatePosition(withoutQueen, 0)).toBeLessThan(simulator.evaluatePosition(start, 0))
   })
 })

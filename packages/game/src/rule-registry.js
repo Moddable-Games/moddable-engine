@@ -76,6 +76,10 @@ export function wrapPluginWithRules(plugin, registry, overrides = [], { playerCo
     plugin.ruleEvaluate = (slice, playerIndex) => composed.evaluate(slice, {
       topology: plugin._topology, playerIndex, playerCount, sliceState: slice, config: plugin._ruleConfig || {},
     })
+    // A rule under which the family's own reading points the wrong way (a
+    // material count, where giving everything away wins) says so, and its
+    // reading is then used instead of the family's, not added to it.
+    plugin.ruleEvaluateReplaces = finalRules.some(rule => rule.hooks && rule.hooks.evaluate && rule.replacesEvaluator)
   }
 
   // A rule that says which cells a seat sees switches hidden information on.

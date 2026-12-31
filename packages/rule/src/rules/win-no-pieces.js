@@ -27,8 +27,11 @@ import { boardPieces } from '../board-pieces.js'
 //
 // With 'wins' it also tells the AI to shed pieces (`evaluate`): each piece
 // that counts is worth SHED to the other side, and having none is worth
-// EMPTIED (the antichess family). With 'loses', keeping pieces is what any
-// material count already rewards, so it adds nothing.
+// EMPTIED (the antichess family). Where every piece counts, a family's
+// material count points the other way, so the rule's reading replaces it
+// (`replacesEvaluator`): added to it, giving away a Queen had still scored
+// as a loss of 700. With 'loses', keeping pieces is what any material count
+// already rewards, so it adds nothing.
 //
 // With 'wins', the first seat without wins. With 'loses', the game ends when
 // one seat alone is left with pieces, which wins, or when none is, a draw:
@@ -74,6 +77,7 @@ export function createNoPiecesWinRule(config = {}) {
   return {
     id: 'win.no-pieces',
     description: 'A player left without pieces, or without a kind of piece, has won or lost.',
+    replacesEvaluator: settings.outcome === 'wins' && !settings.types,
     category: 'terminal',
     requires: [],
     topologyNeeds: [],
