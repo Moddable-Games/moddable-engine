@@ -64,3 +64,23 @@ describe('a rule that rewards shedding pieces replaces the material count', () =
     expect(simulator.evaluatePosition(withoutQueen, 0)).toBeLessThan(simulator.evaluatePosition(start, 0))
   })
 })
+
+// Anti-Reversi is won with the fewest discs. The reversi evaluator, registered
+// by family name, could not know that, and the AI played to keep discs.
+describe('Anti-Reversi is read the way its winner is counted', () => {
+  test('more discs of your own is worse in Anti-Reversi and better in Reversi', () => {
+    const board = (mine, theirs) => {
+      const cells = new Array(64).fill(null)
+      for (let i = 0; i < mine; i++) cells[18 + i] = 0
+      for (let i = 0; i < theirs; i++) cells[42 + i] = 1
+      return cells
+    }
+    for (const [variant, sign] of [['anti-reversi', -1], ['standard', 1]]) {
+      const simulator = createSimulatorForFamily('reversi', null, { variant })
+      const start = createGameForFamily('reversi', { variant, rngSeed: 1 }).getState().slice
+      const more = simulator.evaluatePosition({ ...start, board: board(4, 2) }, 0)
+      const fewer = simulator.evaluatePosition({ ...start, board: board(2, 4) }, 0)
+      expect(Math.sign(more - fewer)).toBe(sign)
+    }
+  })
+})

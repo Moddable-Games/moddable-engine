@@ -10,7 +10,6 @@ import * as goVariants from '../../plugins/go/index.js'
 import { chessEvaluate } from '../../plugins/chess/index.js'
 import { goEvaluate } from '../../plugins/go/index.js'
 import { draughtsEvaluate } from '../../plugins/draughts/index.js'
-import { reversiEvaluate } from '../../plugins/reversi/index.js'
 import { shogiEvaluate } from '../../plugins/shogi/index.js'
 import { xiangqiEvaluate } from '../../plugins/xiangqi/index.js'
 
@@ -31,6 +30,5 @@ for (const family of ['standard-52', 'bavarian-32', 'flower-48', 'double-six-dom
 registerEvaluator('chess', chessEvaluate)
 registerEvaluator('go', goEvaluate)
 registerEvaluator('draughts', draughtsEvaluate)
-registerEvaluator('reversi', reversiEvaluate)
 registerEvaluator('shogi', shogiEvaluate)
 registerEvaluator('xiangqi', xiangqiEvaluate)

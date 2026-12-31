@@ -2,6 +2,7 @@ import { EVALUATORS } from '../src/evaluators.js'
 import '../../play/src/bootstrap-plugins.js'
 import { chessEvaluate } from '../../plugins/chess/src/evaluate.js'
 import { reversiEvaluate } from '../../plugins/reversi/src/evaluate.js'
+import { createReversiPlugin } from '../../plugins/reversi/src/reversi-plugin.js'
 import { draughtsEvaluate } from '../../plugins/draughts/src/evaluate.js'
 import { goEvaluate } from '../../plugins/go/src/evaluate.js'
 import { shogiEvaluate } from '../../plugins/shogi/src/evaluate.js'
@@ -110,8 +111,15 @@ describe('AI — evaluators', () => {
   describe('EVALUATORS registry', () => {
     it('maps game families to evaluate functions', () => {
       expect(Object.keys(EVALUATORS)).toEqual(
-        expect.arrayContaining(['chess', 'reversi', 'draughts', 'go', 'shogi', 'xiangqi'])
+        expect.arrayContaining(['chess', 'draughts', 'go', 'shogi', 'xiangqi'])
       )
+    })
+
+    // Reversi is read by its plugin, which knows whether the variant's winner
+    // has the most discs or the fewest.
+    it('reversi evaluates through its plugin', () => {
+      const plugin = createReversiPlugin({})
+      expect(typeof plugin.evaluate).toBe('function')
     })
 
     it('all evaluators return numbers', () => {

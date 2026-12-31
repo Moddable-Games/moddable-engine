@@ -1,4 +1,6 @@
 import { warnUnknownConfigKeys } from '../../../core/index.js'
+import { reversiEvaluate } from './evaluate.js'
+
 // Every config key this plugin reads. Exported so the corpus guard and the
 // authoring docs share one source of truth, and kept separate from `defaults`,
 // which only lists the keys that carry a default value.
@@ -214,6 +216,16 @@ export function createReversiPlugin(variantConfig = {}, context = {}) {
       }
 
       return hooks.moveFilter(moves, slice, full)
+    },
+
+    // The board read for the AI, the way this variant counts it: where the
+    // fewest discs win (Anti-Reversi), every weight counts the other way. A
+    // family evaluator registered by name could not know, and the AI had
+    // played Anti-Reversi to keep discs, losing 9 games in 10 to a random
+    // mover.
+    evaluate(slice, playerIndex) {
+      const score = reversiEvaluate(slice, playerIndex)
+      return config.winBy === 'fewest' ? -score : score
     },
 
     checkWin(slice, full) {
