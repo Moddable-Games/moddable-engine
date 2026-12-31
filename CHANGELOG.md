@@ -3,6 +3,8 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-31
+- A move that cannot be searched to the end of its first depth is chosen from the moves that were scored, best first, where it had been whichever move sat at the edge of the AI's choice pool: on the largest boards the same piece had shuttled back and forth for thousands of plies
+- Chess games with more than two players apply a move in less than half the time: whether the next seat can move stops at its first legal move rather than listing them all. Leap targets and each seat's pieces are built once, so Gygax Chess for Four lists its moves about a quarter faster; every playable variant's moves are unchanged
 - Shogi move lists are built about 35 times faster on Taikyoku's board (0.4 ms from 13 ms) and moves applied about 19 times faster, with every variant's moves unchanged: at easy, Taikyoku's AI now searches about 1,400 positions a move to depth 2, where it had searched 68 and scored none of its moves
 - Chess games of three or four players end in a draw after fifty moves each with no capture or pawn move (200 plies for four), as two-player games already did after 100; a quiet stretch decided on material counts every seat's pieces
 - The AI reports what each search did: the depth it finished and started, how many root moves it scored, and whether the move was chosen by search, from the opening book, as the only move, or unscored because not even the first depth finished

@@ -48,8 +48,9 @@ export function createMinimax(simulator, opts = {}) {
   // What the last search did, for anyone measuring it (engine#265): the
   // deepest iteration it finished, the deepest it started, how many of the
   // root moves the deepest started one scored, how long it took, and how the
-  // move was chosen: 'book', 'only' (a single legal move), 'search', or
-  // 'unscored' when not even the first iteration finished.
+  // move was chosen: 'book', 'only' (a single legal move), 'search',
+  // 'partial' when the first iteration scored only some of the moves, or
+  // 'unscored' when it scored none.
   let lastSearch = null
 
   // Whether the search has spent its budget: wall-clock time in play, nodes
@@ -149,13 +150,24 @@ export function createMinimax(simulator, opts = {}) {
       if (!aborted && depthResults.length === moves.length) {
         bestResults = depthResults.sort((a, b) => b.score - a.score)
         lastSearch.depthCompleted = depth
+      } else if (depth === 1 && depthResults.length) {
+        // The first iteration ran out of budget part way. The moves it scored
+        // are known to be as good as their scores, the rest are not known at
+        // all, so the scored ones come first. Discarding them left every move
+        // unscored, and the move played was whichever the list held at the
+        // edge of the pool: on the largest boards the same piece shuttled
+        // back and forth for thousands of plies (engine#268).
+        const scored = new Set(depthResults.map(r => r.move))
+        bestResults = depthResults.sort((a, b) => b.score - a.score)
+          .concat(moves.filter(m => !scored.has(m)).map(m => ({ move: m, score: -Infinity })))
       }
 
       if (bestResults[0].score >= 90000) break
     }
 
     const result = selectMove(bestResults, topN, spread)
-    return finish(result || moves[0], lastSearch.depthCompleted ? 'search' : 'unscored')
+    const chosenBy = lastSearch.depthCompleted ? 'search' : lastSearch.rootScored ? 'partial' : 'unscored'
+    return finish(result || moves[0], chosenBy)
   }
 
   function negamax(state, currentPlayer, maximizingPlayer, depth, alpha, beta, ply) {
@@ -338,7 +350,11 @@ export function createMinimax(simulator, opts = {}) {
   }
 
   function selectMove(scored, n, temperature) {
-    const pool = scored.slice(0, Math.min(n, scored.length))
+    // Only moves with a score can be weighed against each other; with none,
+    // the first in order stands. Weighing unscored moves gave every weight as
+    // NaN, and the loop below then fell through to the last move in the pool.
+    const pool = scored.slice(0, Math.min(n, scored.length)).filter(entry => entry.score > -Infinity)
+    if (pool.length === 0) return scored[0].move
     if (pool.length <= 1 || temperature <= 0) return pool[0].move
 
     const best = pool[0].score

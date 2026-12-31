@@ -906,7 +906,22 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return out
   }
 
+  // Every piece's movement for every seat, built once. Check is tested by
+  // asking every enemy piece whether it attacks the King, so this is asked
+  // for every piece on the board for every move tried; walking the spec and
+  // composing a key each time was a tenth of Gygax Chess for Four's search
+  // (engine#267).
+  const builtForSeat = new Map()
   function buildPieceForPlayer(name, playerIdx) {
+    let bySeat = builtForSeat.get(name)
+    if (bySeat && bySeat.has(playerIdx)) return bySeat.get(playerIdx)
+    if (!bySeat) { bySeat = new Map(); builtForSeat.set(name, bySeat) }
+    const built = buildPieceForSeat(name, playerIdx)
+    bySeat.set(playerIdx, built)
+    return built
+  }
+
+  function buildPieceForSeat(name, playerIdx) {
     const pConfig = pieceConfigs[name]
     if (!pConfig || pConfig.movement === 'pawn') return null
     if (!needsSeat(pConfig)) return buildPiece(name)
@@ -2431,7 +2446,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     const next = nextSeatAfter ? nextSeatAfter(full.__players) : null
     if (next === null || next === undefined) return null
     const nextFull = { ...full, __players: { ...full.__players, currentIndex: next } }
-    if (getLegalMoves(slice, nextFull).length > 0) return null
+    if (hasLegalMove(slice, nextFull)) return null
     // A seat with no King and nothing left that can move sits out.
     if (!hasRoyal(slice.board, next)) return { eliminate: next }
     if (isInCheck(slice.board, next)) return { team: teams.find(team => !team.includes(next)) }
@@ -3022,15 +3037,41 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
 
   function getLegalMoves(slice, full) {
     const playerIdx = full.__players.currentIndex
+    const candidates = candidateMoves(slice, full)
+    if (candidates.settled) return candidates.settled
+    return filterCandidates(candidates.moves, slice, full, playerIdx)
+  }
+
+  // Whether the seat to move has any legal move: what `getLegalMoves` would
+  // say by its length, found by stopping at the first move that passes the
+  // check test. A four-player game asks this of the next seat after every
+  // move, and building that seat's whole list to count it was half of what a
+  // move cost in Gygax Chess for Four (engine#267). A variant whose filters
+  // read the whole list (or add to it) is asked for the list.
+  const filtersReadTheList = () => config.moveFilter || config.kingSwap || hostage || throwSpec ||
+    config.noDoubleStepPastPawnInCheck || (victories && victories.throne && victories.throne.ally === 'command')
+  function hasLegalMove(slice, full) {
+    if (config.noCheck || filtersReadTheList()) return getLegalMoves(slice, full).length > 0
+    const playerIdx = full.__players.currentIndex
+    const candidates = candidateMoves(slice, full)
+    if (candidates.settled) return candidates.settled.length > 0
+    return candidates.moves.some(move => filterLegalMoves([move], slice, playerIdx).length > 0)
+  }
+
+  // Every move the seat to move could make before any is tested for leaving
+  // its King attacked, or `settled`: a list that is the whole answer (a die
+  // still to throw, a piece still to place).
+  function candidateMoves(slice, full) {
+    const playerIdx = full.__players.currentIndex
     if (captureBy.size) lostInPlay = slice._lost || null
     if (hostage) prisonsInPlay = slice.prisons || null
-    if (throwSpec && (slice._thrown === undefined || slice._thrown === null)) return [{ action: 'throw' }]
+    if (throwSpec && (slice._thrown === undefined || slice._thrown === null)) return { settled: [{ action: 'throw' }] }
     // During the opening phase a player with pieces in hand places one; no
     // other move is on offer. Falling through to ordinary moves when the
     // placement list came back empty let a player who was stuck holding a
     // piece start playing chess with it still in hand.
     if (slice.phase === 'placement' && (slice._toPlace?.[playerIdx]?.length || 0) > 0) {
-      return generatePlacementMoves(slice, playerIdx)
+      return { settled: generatePlacementMoves(slice, playerIdx) }
     }
     const allMoves = []
     const mine = movesFor(full, playerIdx)
@@ -3074,7 +3115,13 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // citadel the shah masnu'a holds.
     if (pawnOfPawns) movesFiltered = movesFiltered.filter(m => m.place || !getCell(slice.board, m.to)?.dummy || getCell(slice.board, m.to)?.owner === playerIdx)
     if (config.citadels) movesFiltered = movesFiltered.filter(m => !citadelBarred(m, slice))
+    return { moves: movesFiltered }
+  }
 
+  // The candidates that are legal: tested for leaving the King attacked, then
+  // narrowed (or added to) by whatever the variant says.
+  function filterCandidates(movesFiltered, slice, full, playerIdx) {
+    const mine = movesFor(full, playerIdx)
     let legal = config.noCheck
       ? movesFiltered
       : filterLegalMoves(movesFiltered, slice, playerIdx)
@@ -3562,9 +3609,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
 
     const opponent = 1 - playerIdx
     const oppFull = { ...full, __players: { ...full.__players, currentIndex: opponent } }
-    const oppMoves = getLegalMoves(slice, oppFull)
-
-    if (oppMoves.length === 0) {
+    if (!hasLegalMove(slice, oppFull)) {
       if (!config.noCheck && isInCheck(slice.board, opponent)) {
         return settleMate(slice, playerIdx)
       }
@@ -3619,7 +3664,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (layer < 0 || results[layer] !== undefined) return results
     const opponent = topology.layerSeats[layer].find(seat => seat !== mover)
     const oppFull = { ...full, __players: { ...full.__players, currentIndex: opponent } }
-    if (getLegalMoves(newSlice, oppFull).length > 0) return results
+    if (hasLegalMove(newSlice, oppFull)) return results
     return { ...results, [layer]: isInCheck(newSlice.board, opponent) ? mover : 'draw' }
   }
 
@@ -4389,7 +4434,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       if (!hasRoyal(board, seat)) continue
       const probe = { ...state, board }
       const asSeat = { ...full, __players: { ...full.__players, currentIndex: seat } }
-      if (getLegalMoves(probe, asSeat).length > 0) break
+      if (hasLegalMove(probe, asSeat)) break
       if (!isInCheck(board, seat)) { stalemate = seat; break }
       const heir = checks[seat] !== undefined ? checks[seat] : mover
       board = handOverArmy(board, seat, heir)

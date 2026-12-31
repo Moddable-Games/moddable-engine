@@ -39,14 +39,39 @@ describe('search statistics (engine#265)', () => {
     expect(stats.nodesSearched).toBeGreaterThan(5)
   })
 
-  test('a budget spent before the first iteration ends leaves the move unscored', () => {
-    const ai = createMinimax(toySimulator(40), { depth: 3, deterministic: true, nodes: 10, topN: 1, spread: 0 })
+  test('a budget spent part way through the first iteration plays the best move it scored (engine#268)', () => {
+    // Moves are worth their number, and the list runs from 0 upwards, so the
+    // first iteration scores the worst moves first and stops short of the
+    // rest. The best of those it scored is the last; the first in the list,
+    // or the fourth, is what an unscored search fell back on.
+    for (const topN of [1, 4]) {
+      const ai = createMinimax(toySimulator(40), { depth: 3, deterministic: true, nodes: 10, topN, spread: 0 })
+      const move = ai.search(start, 0)
+      const stats = ai.getStats()
+      expect(stats.depthCompleted).toBe(0)
+      expect(stats.depthStarted).toBe(1)
+      expect(stats.rootMoves).toBe(40)
+      expect(stats.rootScored).toBeGreaterThan(1)
+      expect(stats.rootScored).toBeLessThan(40)
+      expect(stats.chosenBy).toBe('partial')
+      expect(move.from).toBe(stats.rootScored - 1)
+    }
+  })
+
+  test('with a spread, unscored moves are never weighed: the scored ones are chosen between', () => {
+    const ai = createMinimax(toySimulator(40), { depth: 3, deterministic: true, nodes: 10, topN: 40, spread: 1, random: () => 0.999 })
+    const move = ai.search(start, 0)
+    expect(move.from).toBeLessThan(ai.getStats().rootScored)
+  })
+
+  test('a clock spent before any move is scored leaves the move unscored', () => {
+    const slow = toySimulator(40)
+    const getLegalMoves = slow.getLegalMoves
+    slow.getLegalMoves = (...args) => { const until = Date.now() + 5; while (Date.now() < until); return getLegalMoves(...args) }
+    const ai = createMinimax(slow, { depth: 3, timeLimit: 1, topN: 1, spread: 0 })
     ai.search(start, 0)
     const stats = ai.getStats()
-    expect(stats.depthCompleted).toBe(0)
-    expect(stats.depthStarted).toBe(1)
-    expect(stats.rootMoves).toBe(40)
-    expect(stats.rootScored).toBeLessThan(40)
+    expect(stats.rootScored).toBe(0)
     expect(stats.chosenBy).toBe('unscored')
   })
 

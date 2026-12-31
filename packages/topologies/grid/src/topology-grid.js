@@ -322,7 +322,34 @@ export function createGridTopology(config) {
     return resolved.map(([dr, dc, dl]) => ray(from, dr, dc, maxSteps, dl))
   }
 
+  // Where a set of leaps lands from a cell depends on nothing but the board's
+  // shape, which never changes, so each answer is kept for the next time it
+  // is asked. A piece's offsets are one array for the life of the piece, and
+  // a search asks the same piece the same question thousands of times: built
+  // afresh, these lists were a sixth of the time Gygax Chess for Four spent
+  // finding its legal moves (engine#267). A single offset is a fresh array
+  // each time it is asked about and cheap to answer, so it is not kept. The
+  // answers are frozen: they are shared, and a caller changing one would
+  // change it for everyone.
+  const leapCache = new WeakMap()
+  const namedLeapCache = new Map()
   function leapTargets(from, offsets) {
+    if (typeof offsets !== 'string' && (!Array.isArray(offsets) || offsets.length < 2)) return computeLeapTargets(from, offsets)
+    let byCell = typeof offsets === 'string' ? namedLeapCache.get(offsets) : leapCache.get(offsets)
+    if (!byCell) {
+      byCell = new Map()
+      if (typeof offsets === 'string') namedLeapCache.set(offsets, byCell)
+      else leapCache.set(offsets, byCell)
+    }
+    let targets = byCell.get(from)
+    if (!targets) {
+      targets = Object.freeze(computeLeapTargets(from, offsets))
+      byCell.set(from, targets)
+    }
+    return targets
+  }
+
+  function computeLeapTargets(from, offsets) {
     const resolved = typeof offsets === 'string' ? getDirections(offsets) : offsets
     const fromLayer = layerOf(from)
     const local = from - fromLayer * plane
