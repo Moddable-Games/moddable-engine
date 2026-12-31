@@ -284,6 +284,9 @@ export function pieceSetGaps(resolved, setId, gallery, opts = {}) {
   const vocabulary = trial.vocabulary || {}
   const gaps = []
   const drawnAs = new Map()
+  const boardVocabulary = trial.vocabulary || trial.plugins?.[Object.keys(trial.plugins || {})[0]]?.vocabulary
+  const shown = new Set()
+  const shownAs = depictionCheck(trial, setId, gallery, images, fenOverrides, [boardVocabulary, pluginVocabulary, opts.vocabulary])
   for (const symbol of [...symbols].sort()) {
     const piece = symbolToPiece(symbol, vocabulary)
     const key = pieceImageKey(piece, images)
@@ -295,8 +298,61 @@ export function pieceSetGaps(resolved, setId, gallery, opts = {}) {
     const other = drawnAs.get(slot)
     if (other !== undefined && other !== piece.type) gaps.push(`'${symbol}' drawn with the image of '${other}'`)
     else drawnAs.set(slot, piece.type)
+    const mismatch = shownAs && shownAs(symbol, key)
+    if (mismatch) { gaps.push(mismatch); shown.add(symbol) }
   }
-  return [...gaps, ...depictionMismatches(trial, gallery, images)]
+  // The vocabulary's other pieces (promotions not on the board yet), once each.
+  const rest = depictionMismatches(trial, gallery, images).filter(m => !shown.has(m.slice(0, m.indexOf(' as '))))
+  return [...gaps, ...rest]
+}
+
+// What each image shows, asked of the image the board actually draws. A
+// symbol goes to its image the way the renderer sends it: `pieces.vocabulary`
+// first (draughts' `b: bM`), else a board letter's gallery image. The piece it
+// stands for is named by the first vocabulary that names pieces, the plugin's
+// included: xiangqi keeps advisor, elephant and cannon there, so a chess set's
+// archbishop, chancellor and elephant passed for them (engine#264), and a
+// chess set's amazon (`M`) passed for a draughts man. Returns a function giving
+// the mismatch for a symbol, or null when the set says nothing to check.
+function depictionCheck(trial, setId, gallery, images, fenOverrides, vocabularies) {
+  const depicts = setDepicts(setId, gallery)
+  if (!depicts) return null
+  const namesPieces = v => v && Object.values(v).some(def => def?.symbols)
+  const named = vocabularies.find(namesPieces)
+  if (!named) return null
+  const direct = trial.pieces?.vocabulary || {}
+  const fenMap = { ...FEN_TO_PIECE_ID, ...(fenOverrides || {}) }
+  return (symbol, key) => {
+    const type = namedType(symbol, named, direct)
+    if (!type) return null
+    const from = typeof direct[symbol] === 'string' ? direct[symbol]
+      : fenMap[key] && images[fenMap[key]] === images[key] ? fenMap[key] : key
+    const shows = depicts[depictedLetter(from)]
+    if (!shows) return null
+    const names = depictedNames(shows)
+    const intended = trial.pieces?.drawnAs && trial.pieces.drawnAs[type]
+    return names.includes(type) || names.includes(intended) ? null : `${symbol} as ${from} (${names[0]})`
+  }
+}
+
+// The piece a board symbol stands for, by a vocabulary of named types. A
+// board may hold the image key rather than the letter: draughts reads `b` as
+// `bM` through `pieces.vocabulary`, and xiangqi writes `wA`, `bA`. Then the
+// letter is the one mapped there, or the letter after the colour.
+function namedType(symbol, vocabulary, direct = {}) {
+  const find = text => {
+    for (const [type, def] of Object.entries(vocabulary)) {
+      if (Object.values(def?.symbols || {}).some(s => String(s) === text)) return type
+    }
+    return null
+  }
+  const text = String(symbol)
+  const own = find(text)
+  if (own) return own
+  const mappedFrom = Object.keys(direct).find(letter => direct[letter] === text)
+  if (mappedFrom) return find(mappedFrom)
+  const keyed = /^[a-z]([A-Z])$/.exec(text)
+  return keyed ? find(keyed[1]) || find(keyed[1].toLowerCase()) : null
 }
 
 function undrawableSymbols(resolved, images) {

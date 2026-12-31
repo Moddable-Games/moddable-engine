@@ -2,6 +2,10 @@
 
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
+#### 2026-12-31
+- The Pieces menu no longer offers a set whose images show other pieces under the same letters: chess sets for xiangqi (an archbishop, chancellor and chess elephant for the advisor, cannon and elephant), chess sets' amazons for draughts and halma men, pawns for reversi discs, Agon's guard for a chess pawn. The check now names the pieces from the family's plugin where the board does not, and asks about the image each piece is actually drawn with
+- Kaneo records what its pieces show, so its cannon is no longer offered as Capablanca's Chancellor; janggi sets stay on offer for xiangqi, whose pieces they are
+
 #### 2026-12-29
 - Dice odds for keep-highest and keep-lowest (4d6kh3, 2d20kl1) are counted exactly over every roll; they had been sampled from a generator whose low bits repeat, which gave 4d6kh3 no chance of 18
 - Dice odds take `>` and `<` as strict comparisons (they had answered for `=`), and name any comparison they do not know

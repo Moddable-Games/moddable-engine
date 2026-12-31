@@ -2,7 +2,9 @@ import '../../play/test-helpers/setup-rules-reader.js'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { pieceSetGaps } from '../src/render-engine.js'
-import { resolveFromDisk } from '../../play/src/play.js'
+import { resolveFromDisk, createGameForFamily } from '../../play/src/play.js'
+import { findFamilyPlugin } from '../../play/src/find-plugin.js'
+import '../../play/src/bootstrap-plugins.js'
 
 // engine#212. The Pieces menu worked out which sets suit a variant from the
 // letters in its setup, and a set asked for in the URL was never checked at
@@ -58,5 +60,51 @@ describe('pieceSetGaps (engine#212)', () => {
 
   it('names a set the gallery does not have', () => {
     expect(pieceSetGaps(asDrawn('chess', 'standard'), 'no-such-set', gallery)).toEqual(["set 'no-such-set' is not in the gallery"])
+  })
+
+  // engine#264. A set that says what its images show is checked against the
+  // pieces the variant names, and the play page hands over the plugin's names
+  // (xiangqi keeps advisor, elephant and cannon there), so the question is
+  // asked of the image each symbol is actually drawn with.
+  describe('same letters, different pieces (engine#264)', () => {
+    const vocabularyOf = (family, variant) =>
+      findFamilyPlugin(createGameForFamily(family, { variant }).raw.registry.getPlugins(), family)?.vocabulary
+    const gapsFor = (family, variant, set) =>
+      pieceSetGaps(asDrawn(family, variant), set, gallery, { vocabulary: vocabularyOf(family, variant) })
+
+    it.each(['mce-chess', 'mce-fairy-complete', 'mce-agon', 'kaneo'])('a chess set is not a xiangqi set: %s', set => {
+      expect(gapsFor('xiangqi', 'standard', set)).toEqual(expect.arrayContaining([expect.stringMatching(/^wA as wA \(archbishop\)$/)]))
+    })
+
+    it('still takes the xiangqi set the variant names', () => {
+      const board = asDrawn('xiangqi', 'standard')
+      expect(gapsFor('xiangqi', 'standard', board.pieces.set)).toEqual([])
+    })
+
+    // Janggi pieces are xiangqi's pieces drawn the Korean way: general,
+    // advisor, elephant, horse, chariot, cannon, soldier. They draw the board
+    // correctly, so they stay on offer.
+    it('takes a janggi set, whose pieces are the same pieces', () => {
+      expect(gapsFor('xiangqi', 'standard', 'kadagaden-janggi-wooden')).toEqual([])
+    })
+
+    it('does not draw draughts men as amazons', () => {
+      expect(gapsFor('draughts', 'international', 'mce-chess')).toEqual(['bM as bM (amazon)', 'wM as wM (amazon)'])
+    })
+
+    // Go reads `b` as `bS` through pieces.vocabulary, and mce-chess has
+    // stones: asking about the letter's chess image (a bishop) would be wrong.
+    it('follows pieces.vocabulary to the image a stone is drawn with', () => {
+      expect(gapsFor('go', '9x9', 'mce-chess')).toEqual([])
+    })
+
+    it("does not draw Capablanca's Chancellor with Kaneo's cannon", () => {
+      expect(gapsFor('chess', 'capablanca', 'kaneo')).toEqual(expect.arrayContaining(['C as wC (cannon)']))
+    })
+
+    // Shako declares its Elephant is drawn as an elephant.
+    it("draws Shako's cannon and elephant from Kaneo's", () => {
+      expect(gapsFor('chess', 'shako', 'kaneo')).toEqual([])
+    })
   })
 })

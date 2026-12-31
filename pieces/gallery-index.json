@@ -1359,6 +1359,20 @@
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
     "playable": true,
     "recolorable": false,
+    "depicts": {
+      "K": "king",
+      "Q": "queen",
+      "R": "rook",
+      "B": "bishop",
+      "N": "knight",
+      "P": "pawn",
+      "A": [
+        "archbishop",
+        "cardinal"
+      ],
+      "C": "cannon",
+      "E": "elephant"
+    },
     "pieces": {
       "wK": "wK.svg",
       "wQ": "wQ.svg",
