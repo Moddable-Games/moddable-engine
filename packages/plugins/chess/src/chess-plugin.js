@@ -2674,7 +2674,11 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // Chess: "If a Dragon on the board is captured, it is gone permanently".
     if (hands && config.drops && config.capturesTo !== 'none') {
       const captured = move.captured != null ? getCell(slice.board, move.captured) : getCell(slice.board, move.to)
-      if (captured && captured.owner !== playerIdx && !isRoyal(captured.type, captured.owner)) {
+      // A royal piece taken goes to no hand, unless the game says what it
+      // becomes: Xiang Fu's Champion, royal on the board, "enters the
+      // opponent's hand as a Pupil".
+      const demotesToHand = captured && config.demotionMap && config.demotionMap[captured.type]
+      if (captured && captured.owner !== playerIdx && (demotesToHand || !isRoyal(captured.type, captured.owner))) {
         hands[config.capturesTo === 'owner' ? captured.owner : handReceiving(playerIdx)].push(handTypeFor(captured))
         // "Promoted Pawns are returned to the player that promoted the pawn,
         // to be inserted again" - so a promotion adds a piece to the game.
@@ -4387,6 +4391,51 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // new commander's own King could be checked by. Each piece remembers the
   // seat it came from as `origin`, which is what keeps a captured pawn running
   // the way it always did.
+  // What the AI adds to its count of material once one side of two has
+  // nothing left but its royal pieces: that side can only be mated, and a
+  // search a few plies deep, counting material, cannot see how. Every square
+  // the bare side can still move to counts against the side hunting it, and
+  // so does every step between the hunter's pieces and the bare royal, by the
+  // board's own measure of distance where it has one: the search herds the
+  // royal and closes in. Without it, Congo's AI reached seven pieces against
+  // a lone Lion and drew by the fifty-move rule.
+  const HERD = 50
+  const CLOSE_IN = 25
+  function closeness(slice, hunter, hunted) {
+    if (!topology || typeof topology.distance !== 'function') return 0
+    const royals = [], pieces = []
+    for (const pos of allPositions()) {
+      const cell = getCell(slice.board, pos)
+      if (!cell) continue
+      if (cell.owner === hunted) royals.push(pos)
+      else if (cell.owner === hunter) pieces.push(pos)
+    }
+    if (!royals.length || !pieces.length) return 0
+    let steps = 0
+    for (const pos of pieces) steps += Math.min(...royals.map(royal => topology.distance(pos, royal)))
+    return steps / pieces.length
+  }
+  function endgameEvaluate(slice, seat) {
+    if (config.playerCount > 2 || !slice || !Array.isArray(slice.board)) return 0
+    const opponent = 1 - seat
+    const bare = (side) => {
+      let royal = false
+      for (const pos of allPositions()) {
+        const cell = getCell(slice.board, pos)
+        if (!cell || cell.owner !== side) continue
+        if (!isRoyal(cell.type, side)) return false
+        royal = true
+      }
+      return royal
+    }
+    const hunted = bare(opponent) && !bare(seat) ? opponent : bare(seat) && !bare(opponent) ? seat : null
+    if (hunted === null) return 0
+    const full = { __players: { currentIndex: hunted, count: 2 } }
+    const room = getLegalMoves({ ...slice, _thrown: undefined }, full).length
+    const pressure = HERD * room + CLOSE_IN * closeness(slice, 1 - hunted, hunted)
+    return hunted === opponent ? -pressure : pressure
+  }
+
   function hasRoyal(board, seat) {
     return allPositions().some(pos => {
       const cell = getCell(board, pos)
@@ -4519,6 +4568,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       })
       : undefined,
     checkWinConditionOnly,
+    endgameEvaluate,
     // What the seat panel shows where a die is thrown or captures are scored:
     // the seat's points, and the throw of the seat to move.
     describeSeat: throwSpec || captureValues ? (slice, seat) => {
