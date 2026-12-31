@@ -3,6 +3,7 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-31
+- The 1904 Landlord's Game AI reads its standing by wealth, with a lot it owns counted above its price for the rent still to come, where it had seen only the final count and turned down a lot to buy as often as not: it now wins about 58 games in 100 against a random mover, from about 47
 - Morris's AI reads the board by men left in the game, mills held and half-made mills, where it had seen only won and lost positions: against a random mover Shax went from 2 wins in ten to 7, and Nine, Twelve Men's, Lasker and Morabaraba win nine or ten
 - Mancala's AI reads the board by seeds banked, which count four times a seed still on a side, and by seeds on each side, where it had seen only won and lost positions. Against a random mover every mancala variant now wins eight to ten games in ten: Toguz Korgool all ten, from one
 - Two Giveaway puzzles that stopped being true when Giveaway took the FICS stalemate rule (the side with fewer pieces left wins) are withdrawn

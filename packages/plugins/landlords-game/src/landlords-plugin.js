@@ -157,8 +157,30 @@ export function createLandlordsPlugin(variantConfig = {}, context = {}) {
     return total
   }
 
+  // The board read for the AI: the seat's wealth, counted as the winner is,
+  // against the richest of the others, with a lot owned counted above its
+  // price for the rent still to come while circuits remain to be played: the
+  // winning count sets a lot at its price, which makes buying it look like
+  // nothing gained. Without a reading the search saw only the final count,
+  // and played the 1904 game at chance against a random mover; with lots at
+  // twice their price at the start, falling to their price by the last
+  // circuit, it wins about 58 in 100 (a weight of 1 or 4 did worse).
+  const RENT_TO_COME = 2
+  function standing(slice, player) {
+    const left = Math.max(0, config.circuits - (slice.circuits[player] || 0)) / Math.max(1, config.circuits)
+    let owned = 0
+    for (const space of spaces) if (slice.owners[space.pos] === player) owned += space.price || 0
+    return wealth(slice, player) + RENT_TO_COME * left * owned
+  }
+  function evaluate(slice, player) {
+    if (!slice || !Array.isArray(slice.cash)) return 0
+    const others = slice.cash.map((_, p) => p).filter(p => p !== player).map(p => standing(slice, p))
+    return standing(slice, player) - Math.max(...others)
+  }
+
   return {
     sliceName: 'landlords',
+    evaluate,
     // `applyMove` returns a new slice and does not touch the one it is handed,
     // so the search does not have to hand it a private copy. Proved rather than
     // asserted: `applymove-is-pure.test.js` plays every playable variant and

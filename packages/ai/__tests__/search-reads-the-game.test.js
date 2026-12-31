@@ -116,3 +116,15 @@ describe('morris is read by men left and mills made', () => {
     expect(simulator.evaluatePosition(taken, 0)).toBeGreaterThan(simulator.evaluatePosition(lost, 0))
   })
 })
+
+// The Landlord's Game of 1904 had no reading: the search saw only the final
+// count, which sets a lot at its price, so buying looked like nothing gained.
+// Lot 8 costs $40.
+describe("the 1904 Landlord's Game is read by wealth, with rent still to come", () => {
+  test('a lot bought is worth more than the cash paid for it while circuits remain', () => {
+    const simulator = createSimulatorForFamily('landlords-game', null, { variant: '1904-original' })
+    const start = createGameForFamily('landlords-game', { variant: '1904-original', rngSeed: 1 }).getState().slice
+    const bought = { ...start, owners: { 8: 0 }, cash: [start.cash[0] - 40, start.cash[1]] }
+    expect(simulator.evaluatePosition(bought, 0)).toBeGreaterThan(simulator.evaluatePosition(start, 0))
+  })
+})
