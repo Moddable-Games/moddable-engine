@@ -33,5 +33,8 @@ export function createSimulatorForFamily(family, state, opts = {}) {
     ? (state, playerIndex) => (base ? base(state, playerIndex) : 0) + plugin.ruleEvaluate(state, playerIndex)
     : base
 
-  return createSimulator(plugin, { playerCount, playerNames, evaluate })
+  // The order seats play in and who partners whom, where the game says.
+  const turnOrder = rawGame.definition.players.turnOrder || null
+  const teams = plugin.config?.teams || null
+  return createSimulator(plugin, { playerCount, playerNames, evaluate, turnOrder, teams })
 }

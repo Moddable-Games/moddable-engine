@@ -132,7 +132,11 @@ export function createMinimax(simulator, opts = {}) {
         if (outOfBudget()) { aborted = true; break }
 
         let score
-        if (useMakeUnmake) {
+        if (paranoid) {
+          const { state: newState, continueTurn } = simulator.applyMove(scratch, move, playerIndex)
+          const nextPlayer = simulator.nextPlayer(playerIndex, continueTurn)
+          score = paranoidSearch(newState, nextPlayer, playerIndex, playerIndex, depth - 1, alpha, beta, 1)
+        } else if (useMakeUnmake) {
           const undo = simulator.makeMove(scratch, move, playerIndex)
           const nextPlayer = simulator.nextPlayer(playerIndex, false)
           score = -negamax(scratch, nextPlayer, playerIndex, depth - 1, -beta, -alpha, 1)
@@ -170,12 +174,127 @@ export function createMinimax(simulator, opts = {}) {
     return finish(result || moves[0], chosenBy)
   }
 
+  // A game of more than two seats, every seat for itself, is searched as
+  // "paranoid": every other seat is taken to play against the searching seat,
+  // so the search is two-sided again (the searcher against the rest) and
+  // alpha-beta still prunes. Negamax flipped the score's sign at every ply,
+  // which with four seats made the seat opposite an ally and scored every
+  // position from whichever seat was to move (engine#266). Scores here are
+  // always the searching seat's.
+  //
+  // A game of partners keeps negamax: their declared orders alternate the
+  // sides, so its sign flips fall between partners and opponents.
+  const paranoid = simulator.playerCount > 2 && !simulator.teams && typeof simulator.outcomeAfter === 'function'
+  const WIN = 100000
+
+  function ownsPieces(state, seat) {
+    const board = state && state.board
+    if (!board) return true
+    const cells = Array.isArray(board) ? board : Object.values(board)
+    return cells.some(cell => cell && cell.owner === seat)
+  }
+
+  // What the game's own verdict is worth to the searching seat, or null where
+  // the game goes on: a seat knocked out is the end only if it is the
+  // searcher.
+  function paranoidOutcome(state, mover, searcher) {
+    const outcome = simulator.outcomeAfter(state, mover)
+    if (outcome === null || outcome === undefined) return null
+    if (outcome === 'draw') return simulator.evaluatePosition(state, searcher)
+    if (typeof outcome === 'number') return outcome === searcher ? WIN : -WIN
+    if (Array.isArray(outcome.team)) return outcome.team.includes(searcher) ? WIN : -WIN
+    if (outcome.eliminate !== undefined) {
+      const out = [].concat(outcome.eliminate)
+      return out.includes(searcher) ? -WIN : null
+    }
+    return null
+  }
+
+  function paranoidSearch(state, current, searcher, mover, depth, alpha, beta, ply) {
+    nodesSearched++
+    if (outOfBudget()) return simulator.evaluatePosition(state, searcher)
+
+    const verdict = paranoidOutcome(state, mover, searcher)
+    if (verdict !== null) return verdict
+    if (depth <= 0) return paranoidQuiesce(state, current, searcher, alpha, beta, 2)
+
+    const moves = simulator.getLegalMoves(state, current)
+    if (moves.length === 0) {
+      if (current === searcher) {
+        const lost = !ownsPieces(state, searcher) || (simulator.isInCheck && simulator.isInCheck(state, current))
+        return lost ? -WIN : simulator.evaluatePosition(state, searcher)
+      }
+      // A seat with nothing to move - knocked out, its army gone - is passed.
+      return paranoidSearch(state, simulator.nextPlayer(current, false), searcher, mover, depth - 1, alpha, beta, ply + 1)
+    }
+
+    const safePly = ply < 64 ? ply : 63
+    const maximizing = current === searcher
+    let best = maximizing ? -Infinity : Infinity
+    for (const move of orderMovesForSearch(moves, null, state, current, safePly)) {
+      if (outOfBudget()) break
+      const { state: next, continueTurn } = simulator.applyMove(state, move, current)
+      const score = paranoidSearch(next, simulator.nextPlayer(current, continueTurn), searcher, current, depth - 1, alpha, beta, ply + 1)
+      if (maximizing) {
+        if (score > best) best = score
+        if (score > alpha) alpha = score
+      } else {
+        if (score < best) best = score
+        if (score < beta) beta = score
+      }
+      if (alpha >= beta) {
+        if (!isCapture(move, state.board)) {
+          if (!movesEqual(move, killers[safePly][0])) {
+            killers[safePly][1] = killers[safePly][0]
+            killers[safePly][0] = move
+          }
+          history[historyIndex(move)] += depth * depth
+        }
+        break
+      }
+    }
+    return Number.isFinite(best) ? best : simulator.evaluatePosition(state, searcher)
+  }
+
+  // Captures played out until the position is quiet, the searcher choosing
+  // the best of them and every other seat the worst for the searcher; either
+  // may decline to capture and stand on the position as it is.
+  function paranoidQuiesce(state, current, searcher, alpha, beta, maxQuiesce) {
+    nodesSearched++
+    const standPat = simulator.evaluatePosition(state, searcher)
+    const maximizing = current === searcher
+    if (maximizing ? standPat >= beta : standPat <= alpha) return standPat
+    if (maxQuiesce <= 0 || outOfBudget()) return standPat
+    if (maximizing && standPat > alpha) alpha = standPat
+    if (!maximizing && standPat < beta) beta = standPat
+
+    const board = state && state.board ? state.board : null
+    const captures = simulator.getLegalMoves(state, current).filter(m => isCapture(m, board))
+    let best = standPat
+    for (const move of captures) {
+      if (outOfBudget()) break
+      const { state: next, continueTurn } = simulator.applyMove(state, move, current)
+      const score = paranoidQuiesce(next, simulator.nextPlayer(current, continueTurn), searcher, alpha, beta, maxQuiesce - 1)
+      if (maximizing) {
+        if (score > best) best = score
+        if (score > alpha) alpha = score
+      } else {
+        if (score < best) best = score
+        if (score < beta) beta = score
+      }
+      if (alpha >= beta) break
+    }
+    return best
+  }
+
   function negamax(state, currentPlayer, maximizingPlayer, depth, alpha, beta, ply) {
     nodesSearched++
     if (outOfBudget()) return 0
 
     if (simulator.checkWinConditionOnly) {
-      const prevPlayer = (currentPlayer + simulator.playerCount - 1) % simulator.playerCount
+      const prevPlayer = simulator.previousPlayer
+        ? simulator.previousPlayer(currentPlayer)
+        : (currentPlayer + simulator.playerCount - 1) % simulator.playerCount
       const win = simulator.checkWinConditionOnly(state, prevPlayer)
       if (win) {
         // Scored from the player to move: the mover winning is their loss. A

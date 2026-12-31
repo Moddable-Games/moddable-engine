@@ -8,6 +8,13 @@ export function createSimulator(plugin, opts = {}) {
   const evaluate = opts.evaluate
     || (typeof plugin?.evaluate === 'function' ? (state, playerIndex) => plugin.evaluate(state, playerIndex) : null)
   const playerNames = opts.playerNames || null
+  // The seats' order of play, where the game declares one: Gygax Chess for
+  // Four plays South, West, North, East, which is seats 0, 3, 1, 2. A search
+  // that took seat numbers for the order played the wrong seat next at three
+  // plies in four (engine#266).
+  const cycle = Array.isArray(opts.turnOrder?.cycle) && opts.turnOrder.cycle.length ? opts.turnOrder.cycle : null
+  // Partners, where seats play in teams: [[0, 3], [1, 2]].
+  const teams = Array.isArray(opts.teams) && opts.teams.length ? opts.teams : null
 
   function cloneState(state) {
     return JSON.parse(JSON.stringify(state))
@@ -87,7 +94,7 @@ export function createSimulator(plugin, opts = {}) {
 
   // `mover` is who made the move that reached `state`; without it, the player
   // before `playerIndex` in turn order.
-  function checkTerminal(state, playerIndex, mover = (playerIndex + playerCount - 1) % playerCount) {
+  function checkTerminal(state, playerIndex, mover = previousPlayer(playerIndex)) {
     const winner = winnerAfter(state, mover)
 
     if (winner !== null && winner !== undefined) {
@@ -178,7 +185,27 @@ export function createSimulator(plugin, opts = {}) {
 
   function nextPlayer(playerIndex, continueTurn) {
     if (continueTurn) return playerIndex
+    if (cycle && cycle.includes(playerIndex)) return cycle[(cycle.indexOf(playerIndex) + 1) % cycle.length]
     return (playerIndex + 1) % playerCount
+  }
+
+  function previousPlayer(playerIndex) {
+    if (cycle && cycle.includes(playerIndex)) return cycle[(cycle.indexOf(playerIndex) + cycle.length - 1) % cycle.length]
+    return (playerIndex + playerCount - 1) % playerCount
+  }
+
+  // What the game says has happened after `mover`'s move, as the game says
+  // it: a seat, a seat's name, 'draw', `{ eliminate }` for seats knocked out
+  // of a game that goes on, or `{ team }` for partners who have won. A score
+  // from the mover's side cannot carry the difference between a seat
+  // eliminated and the game ended, which a game of more than two needs.
+  function outcomeAfter(state, mover) {
+    const result = plugin.checkWinConditionOnly
+      ? plugin.checkWinConditionOnly(state, mover)
+      : winnerAfter(state, mover)
+    if (result === null || result === undefined) return null
+    if (result === 'draw' || typeof result === 'object') return result
+    return parseWinnerIndex(result)
   }
 
   function scoreFromWinner(winner, playerIndex) {
@@ -233,6 +260,9 @@ export function createSimulator(plugin, opts = {}) {
     checkTerminal,
     evaluatePosition,
     nextPlayer,
+    previousPlayer,
+    outcomeAfter,
+    teams,
     cloneState,
     positionKey,
     isInCheck,
