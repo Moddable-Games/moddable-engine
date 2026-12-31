@@ -156,7 +156,7 @@ export function createMinimax(simulator, opts = {}) {
         } else {
           const { state: newState, continueTurn } = simulator.applyMove(scratch, move, playerIndex)
           const nextPlayer = simulator.nextPlayer(playerIndex, continueTurn)
-          score = -negamax(newState, nextPlayer, playerIndex, depth - 1, -beta, -alpha, 1)
+          score = childScore(newState, nextPlayer, playerIndex, playerIndex, depth - 1, alpha, beta, 1)
         }
         // A budget that ran out inside this move's search left its score
         // half-made: the search returns whatever it had, 0 or the position as
@@ -377,7 +377,7 @@ export function createMinimax(simulator, opts = {}) {
         if (spent()) break
         const { state: newState, continueTurn } = simulator.applyMove(state, move, currentPlayer)
         const nextPlayer = simulator.nextPlayer(currentPlayer, continueTurn)
-        const score = -negamax(newState, nextPlayer, maximizingPlayer, depth - 1, -beta, -alpha, ply + 1)
+        const score = childScore(newState, nextPlayer, currentPlayer, maximizingPlayer, depth - 1, alpha, beta, ply + 1)
 
         if (score > best) { best = score; bestMove = move }
         if (score > alpha) { alpha = score; flag = TT_EXACT }
@@ -397,6 +397,18 @@ export function createMinimax(simulator, opts = {}) {
 
     tt[ttIdx] = { key: hash, depth, score: best, flag, bestMove, gen: ttGeneration }
     return best
+  }
+
+  // A child's score from the side of the seat that moved into it. A move that
+  // leaves the same seat to move (Monster Chess's second move, a chain of
+  // draughts captures, a mill's removal, Kalah's extra sow, a throw before the
+  // move it allows) is that seat's still, so its score is not negated and the
+  // window is not flipped. Negated, the search played the rest of its own
+  // turn as if for the other side: Monster Chess's White, moving twice, lost
+  // its army to a random mover.
+  function childScore(state, next, mover, maximizingPlayer, depth, alpha, beta, ply) {
+    if (next === mover) return negamax(state, next, maximizingPlayer, depth, alpha, beta, ply)
+    return -negamax(state, next, maximizingPlayer, depth, -beta, -alpha, ply)
   }
 
   // Below the root, the moves the simulator offers a search: the legal ones,
@@ -443,7 +455,9 @@ export function createMinimax(simulator, opts = {}) {
         if (spent()) break
         const { state: newState, continueTurn } = simulator.applyMove(state, move, currentPlayer)
         const nextPlayer = simulator.nextPlayer(currentPlayer, continueTurn)
-        const score = -quiesce(newState, nextPlayer, maximizingPlayer, -beta, -alpha, maxQuiesce - 1)
+        const score = nextPlayer === currentPlayer
+          ? quiesce(newState, nextPlayer, maximizingPlayer, alpha, beta, maxQuiesce - 1)
+          : -quiesce(newState, nextPlayer, maximizingPlayer, -beta, -alpha, maxQuiesce - 1)
         if (score >= beta) return score
         if (score > alpha) alpha = score
       }
