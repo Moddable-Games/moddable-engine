@@ -57,7 +57,9 @@ describe('searching a game of more than two seats (engine#266)', () => {
 
   test('Gygax Chess for Four is searched seat against the rest and plays a legal move', () => {
     const game = createGameForFamily('chess', { variant: 'gygax-four-player', rngSeed: 1 })
-    const ai = createAI('chess', 'gygax-four-player', { difficulty: 'easy', rngSeed: 1 })
+    // On a small node budget, not the clock: a slow CI runner timed out of
+    // the first iteration and fell back on an unscored move.
+    const ai = createAI('chess', 'gygax-four-player', { difficulty: 'easy', rngSeed: 1, searchOpts: { deterministic: true, nodes: 300 } })
     const move = ai.pickMove(game.getState().slice, 0)
     const legal = game.getLegalMoves()
     expect(legal.some(m => m.from === move.from && m.to === move.to)).toBe(true)
