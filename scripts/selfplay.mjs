@@ -127,6 +127,9 @@ for (let ply = 0; ply < maxPlies; ply++) {
     chosenBy: stats.chosenBy ?? null,
     legal: legal.length,
     from: move.from, to: move.to,
+    // The whole move, so the game replays exactly: from and to alone do not
+    // say which promotion was chosen, or which square an area move passed.
+    move,
     pieces: after,
     taken: before !== null && after !== null ? before - after : null,
     eliminated: state.players?.eliminated || [],

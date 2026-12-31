@@ -70,3 +70,25 @@ describe('win.zone', () => {
     expect(reachedZone({ board: { 4: piece(0), 5: piece(0) } }, 0, { fill: true, zone })).toBe(true)
   })
 })
+
+// Agon's queen must reach the throne ringed by her guards. The rule had
+// scored nothing at all when an escort was declared, so the AI had no idea
+// of either, and won none of ten games against a random mover.
+describe('win.zone tells the AI how near an escorted arrival is', () => {
+  // Cells 0-5 in a line; neighbours are the cells either side.
+  const neighbours = (cell) => [cell - 1, cell + 1].filter(c => c >= 0 && c < 6)
+  const evaluate = (state) => createZoneWinRule({ zone: () => [5], piece: 'queen', escort: 'guard', neighbours })
+    .hooks.evaluate(state, { playerIndex: 0, playerCount: 2 })
+
+  it('scores the queen nearer the zone above one further away', () => {
+    const near = boardOf([[4, piece(0, 'queen')], [0, piece(0, 'guard')]])
+    const far = boardOf([[1, piece(0, 'queen')], [0, piece(0, 'guard')]])
+    expect(evaluate(near)).toBeGreaterThan(evaluate(far))
+  })
+
+  it('scores a guard beside the queen above one further away', () => {
+    const beside = boardOf([[2, piece(0, 'queen')], [3, piece(0, 'guard')]])
+    const apart = boardOf([[2, piece(0, 'queen')], [5, piece(0, 'guard')]])
+    expect(evaluate(beside)).toBeGreaterThan(evaluate(apart))
+  })
+})

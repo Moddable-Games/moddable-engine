@@ -40,10 +40,14 @@ import { boardPieces } from '../board-pieces.js'
 // piece reaches, the steps its nearest piece has still to take, counted over
 // `neighbours`, worth STEP each, and a seat already there worth ARRIVED (Racing
 // Kings: Black still has a reply). Distances are taken once per seat and cell,
-// so a zone is assumed not to move during a game. Filling and escorting are
-// not scored.
+// so a zone is assumed not to move during a game. Filling is not scored.
+// With an escort, each escorting piece beside the arriving piece is worth
+// ESCORT and each step one has still to take to it costs ESCORT_STEP: Agon's
+// AI, scored on nothing at all, won none of ten games against a random mover.
 const STEP = 300
 const ARRIVED = 100000
+const ESCORT = 150
+const ESCORT_STEP = 40
 
 // The steps from `cell` to the nearest cell of `inside`, over `neighbours`;
 // Infinity when none can be reached.
@@ -130,6 +134,23 @@ export function createZoneWinRule(config = {}) {
     return best === Infinity ? null : best
   }
 
+  // How well `seat`'s escort stands around its arriving piece.
+  function escortScore(state, seat) {
+    const cells = (config.cells || boardPieces)(state)
+    const arriving = cells.find(([, piece]) => piece && piece.owner === seat &&
+      (!config.piece || config.piece === 'any' || piece.type === config.piece))
+    if (!arriving) return 0
+    const ring = new Set(config.neighbours(arriving[0], state))
+    let score = 0
+    for (const [cell, piece] of cells) {
+      if (!piece || piece.owner !== seat || piece.type !== config.escort) continue
+      if (ring.has(cell)) { score += ESCORT; continue }
+      const steps = stepsToZone(cell, (c) => ring.has(c), config.neighbours, state)
+      if (steps !== Infinity) score -= steps * ESCORT_STEP
+    }
+    return score
+  }
+
   return {
     id: 'win.zone',
     description: 'A player wins by getting a piece into a zone, or filling it.',
@@ -153,12 +174,14 @@ export function createZoneWinRule(config = {}) {
 
     hooks: {
       evaluate(state, ctx) {
-        if (config.fill || config.escort || !config.neighbours) return 0
+        if (config.fill || !config.neighbours) return 0
         let score = 0
         for (let seat = 0; seat < (ctx.playerCount || 2); seat++) {
           const steps = distance(state, seat)
           if (steps === null) continue
-          const value = steps === 0 ? ARRIVED : -steps * STEP
+          const value = config.escort
+            ? (reachedZone(state, seat, config) ? ARRIVED : -steps * STEP + escortScore(state, seat))
+            : steps === 0 ? ARRIVED : -steps * STEP
           score += seat === ctx.playerIndex ? value : -value
         }
         return score
