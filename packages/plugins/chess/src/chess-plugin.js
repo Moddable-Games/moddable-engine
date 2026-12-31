@@ -3324,21 +3324,28 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   //
   // `plies: 0` is no limit at all: Mansindam has "no 50-move rule".
   //
+  // Undeclared, the limit is chess's fifty moves each: 100 plies for two
+  // players, 200 for four (engine#269). A declared `plies` is taken as it is.
+  //
   // `resets: capture` restarts the count on captures alone, where a pawn move
   // is no reset: Chak's draw is "if no capture has been made in the last 50
   // moves" (pychess.org/variants/chak).
-  const quietPlies = config.quietLimit?.plies ?? 100
+  const quietPlies = config.quietLimit?.plies ?? 50 * Math.max(2, config.playerCount || 2)
   const pawnResetsQuiet = config.quietLimit?.resets !== 'capture'
   function quietOutcome(slice) {
     if (config.quietLimit?.decide !== 'material') return 'draw'
-    const counts = [0, 0]
+    // Every seat's pieces are counted; the most wins, and a tie at the top
+    // draws.
+    const counts = new Array(Math.max(2, config.playerCount || 2)).fill(0)
     for (const pos of allPositions()) {
       const cell = getCell(slice.board, pos)
       if (cell && counts[cell.owner] !== undefined) counts[cell.owner]++
     }
-    if (counts[0] === counts[1]) return 'draw'
-    return counts[0] > counts[1] ? 0 : 1
+    const most = Math.max(...counts)
+    const leaders = counts.flatMap((count, seat) => (count === most ? [seat] : []))
+    return leaders.length === 1 ? leaders[0] : 'draw'
   }
+  const quietLimitReached = (slice) => quietPlies > 0 && slice.halfmoveClock >= quietPlies
 
   const custodialSpec = config.custodial || {}
   const custodialDirs = () => topology.getDirections(custodialSpec.dirs || 'orthogonal')
@@ -3482,7 +3489,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (!config.winCondition) return null
     const result = config.winCondition(slice, { currentPlayer: playerIdx, config })
     if (result !== null && result !== undefined) return result
-    if (quietPlies > 0 && slice.halfmoveClock >= quietPlies) return quietOutcome(slice)
+    if (quietLimitReached(slice)) return quietOutcome(slice)
     return null
   }
 
@@ -3517,7 +3524,12 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       return unplaced.length ? { eliminate: unplaced } : null
     }
 
-    if (isMultiplayer && teamRoyal) return teamRoyalOutcome(slice, full)
+    // A quiet stretch ends a game of any size, once nothing else has (engine#269).
+    if (isMultiplayer && teamRoyal) {
+      const outcome = teamRoyalOutcome(slice, full)
+      if (outcome !== null && outcome !== undefined) return outcome
+      return quietLimitReached(slice) ? quietOutcome(slice) : null
+    }
     if (victories) return victoryOutcome(slice)
     if (config.citadels && citadelDraw(slice)) return 'draw'
 
@@ -3545,7 +3557,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       // nothing and is not in check. Settled as it is between two players, a
       // draw. Recorded when the move that caused it was applied.
       if (slice._stalemate !== undefined && slice._stalemate !== null) return 'draw'
-      return null
+      return quietLimitReached(slice) ? quietOutcome(slice) : null
     }
 
     const opponent = 1 - playerIdx
@@ -3559,7 +3571,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       return stalemateOutcome(opponent, playerIdx, slice.board)
     }
 
-    if (quietPlies > 0 && slice.halfmoveClock >= quietPlies) return quietOutcome(slice)
+    if (quietLimitReached(slice)) return quietOutcome(slice)
 
     return null
   }

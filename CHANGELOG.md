@@ -3,6 +3,7 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-31
+- Chess games of three or four players end in a draw after fifty moves each with no capture or pawn move (200 plies for four), as two-player games already did after 100; a quiet stretch decided on material counts every seat's pieces
 - The AI reports what each search did: the depth it finished and started, how many root moves it scored, and whether the move was chosen by search, from the opening book, as the only move, or unscored because not even the first depth finished
 - `npm run selfplay` plays a variant with the AI in every seat and logs every move's time, positions searched and depth, with a summary of captures, the longest stretch without one and how many distinct moves the last 400 plies held; `--deterministic` repeats a run exactly
 - Gygax Chess for Four plays: a Moddable design on three stacked cross-shaped levels, four armies of 42 laid out as in Gygax Chess, every seat for itself, a checkmated army leaving the board
