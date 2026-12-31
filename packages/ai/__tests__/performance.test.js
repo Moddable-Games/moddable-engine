@@ -35,18 +35,14 @@ describe('AI performance benchmark', () => {
     const playerNames = game.definition.players.names
     const sim = createSimulator(plugin, { playerCount: 2, playerNames, evaluate: EVALUATORS.chess })
 
-    let nodes = 0
-    const wrapped = {
-      ...sim,
-      getLegalMoves(s, p) { nodes++; return sim.getLegalMoves(s, p) },
-      positionKey: sim.positionKey,
-    }
-
-    const engine = createMinimax(wrapped, { timeLimit: BUDGET_MS, depth: 50, topN: 1, spread: 0 })
+    // The search's own count. Counting calls to getLegalMoves stopped
+    // counting anything once the search asked `searchMoves` below the root.
+    const engine = createMinimax(sim, { timeLimit: BUDGET_MS, depth: 50, topN: 1, spread: 0 })
     const state = game.getState('chess')
     const start = Date.now()
     engine.search(state, 0)
     const elapsed = Date.now() - start
+    const nodes = engine.getStats().nodesSearched
     const nps = Math.round(nodes / (elapsed / 1000))
 
     console.log(`  [perf] ${nodes} nodes in ${elapsed}ms = ${nps} nps`)
