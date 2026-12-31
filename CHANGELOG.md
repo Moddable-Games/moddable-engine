@@ -3,6 +3,7 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-31
+- The AI asks the game what a side left without a move means, where it had read every such position as checkmate or a drawn stalemate. In Surakarta, where a side left without a move loses, taking the last stone had looked like a draw: the AI never finished a game and lost all ten it played against a random mover. It now wins all ten, in a median of 61 plies
 - Dice Chess throws two dice before every move from the game's own seeded generator, each naming the piece type that may move, with a pair moving any piece. A throw no piece can use passes the turn, where it had drawn the game; castling is allowed on a Rook throw as well as a King throw; and a King left in check by such a throw can be taken, which wins. Its dice are declared on its rules page, so the variant's own hook is gone
 - `npm run arena` plays the AI at a chosen difficulty against a seeded random mover, the AI taking each seat in turn, and reports wins, draws, losses and unfinished games per variant. Games that end by counting the board (Go) are counted as the play page counts them
 - Grid boards keep each slider's rays, as they keep leap targets, and shogi keeps each seat's pieces by type: Tenjiku Shogi's AI searches about 70% more positions a move, with every variant's moves unchanged

@@ -342,12 +342,7 @@ export function createMinimax(simulator, opts = {}) {
     }
 
     const moves = simulator.getLegalMoves(state, currentPlayer)
-    if (moves.length === 0) {
-      if (simulator.isInCheck && simulator.isInCheck(state, currentPlayer)) {
-        return -100000
-      }
-      return 0
-    }
+    if (moves.length === 0) return noMovesScore(state, currentPlayer)
 
     const safePly = ply < 64 ? ply : 63
     const ordered = orderMovesForSearch(moves, ttBestMove, state, currentPlayer, safePly)
@@ -404,6 +399,14 @@ export function createMinimax(simulator, opts = {}) {
     return best
   }
 
+  // A side with no move: what the game says that means, where it says;
+  // otherwise checkmate if in check and a drawn stalemate if not.
+  function noMovesScore(state, player) {
+    const outcome = simulator.noMovesOutcome ? simulator.noMovesOutcome(state, player) : null
+    if (outcome !== null && outcome !== undefined) return outcome * 100000
+    return simulator.isInCheck && simulator.isInCheck(state, player) ? -100000 : 0
+  }
+
   function quiesce(state, currentPlayer, maximizingPlayer, alpha, beta, maxQuiesce) {
     nodesSearched++
     const standPat = simulator.evaluatePosition(state, currentPlayer)
@@ -415,10 +418,7 @@ export function createMinimax(simulator, opts = {}) {
     if (standPat + 1000 < alpha) return standPat
 
     const moves = simulator.getLegalMoves(state, currentPlayer)
-    if (moves.length === 0) {
-      if (simulator.isInCheck && simulator.isInCheck(state, currentPlayer)) return -100000
-      return 0
-    }
+    if (moves.length === 0) return noMovesScore(state, currentPlayer)
     const board = state && state.board ? state.board : null
     const captures = moves.filter(m => isCapture(m, board))
     if (captures.length === 0) return standPat

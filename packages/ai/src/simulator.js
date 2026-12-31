@@ -110,6 +110,18 @@ export function createSimulator(plugin, opts = {}) {
     return { over: false, winner: null, score: null }
   }
 
+  // What it means for `playerIndex` to have no move, asked of the game the way
+  // the move pipeline asks it, from the side that just moved: 1 if the seat
+  // wins by it, -1 if it loses, 0 for a draw, null if the game does not say.
+  // Without this the search read every position without a move as checkmate
+  // or a drawn stalemate, and a game where a side left without a move has lost
+  // (Surakarta, a side whose last piece is taken) read as a draw.
+  function noMovesOutcome(state, playerIndex) {
+    const winner = winnerAfter(state, previousPlayer(playerIndex))
+    if (winner === null || winner === undefined) return null
+    return scoreFromWinner(winner, playerIndex)
+  }
+
   function checkWinOnly(state, playerIndex) {
     if (!plugin.checkWin) return null
     const full = getFullState(state, playerIndex)
@@ -258,6 +270,7 @@ export function createSimulator(plugin, opts = {}) {
     getLegalMoves,
     applyMove,
     checkTerminal,
+    noMovesOutcome,
     evaluatePosition,
     nextPlayer,
     previousPlayer,
