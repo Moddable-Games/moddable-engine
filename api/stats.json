@@ -4,10 +4,10 @@
   "boards": 353,
   "boardFamilies": 39,
   "tiles": 11,
-  "puzzles": 1823,
+  "puzzles": 1821,
   "puzzlesByType": {
     "standard": 1116,
-    "variants": 707
+    "variants": 705
   },
   "playableVariants": 340,
   "playableFamilies": 36,

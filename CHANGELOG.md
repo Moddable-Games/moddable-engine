@@ -3,6 +3,8 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-31
+- Mancala's AI reads the board by seeds banked, which count four times a seed still on a side, and by seeds on each side, where it had seen only won and lost positions. Against a random mover every mancala variant now wins eight to ten games in ten: Toguz Korgool all ten, from one
+- Two Giveaway puzzles that stopped being true when Giveaway took the FICS stalemate rule (the side with fewer pieces left wins) are withdrawn
 - Reversi's AI reads the board the way the variant counts its winner, so in Anti-Reversi, won with the fewest discs, it plays to shed them: all ten games against a random mover won, where it had won one
 - In games won by giving every piece away (Antichess, Giveaway, Suicide Chess, Omnicide) the AI reads the position by that rule alone, where the rule's reading had been added to the chess material count, which points the other way. Against a random mover Antichess and Giveaway went from 4 and 6 wins in ten to all ten, Suicide Chess from 3 to 8, and Omnicide from none to 6
 - Four Player Shogi knocks out a seat left with no legal move, as Shogi rules a player with no legal move to have lost, where the game had stopped with that seat to move and nothing it could play
