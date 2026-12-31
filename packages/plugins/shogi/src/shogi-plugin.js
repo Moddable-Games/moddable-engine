@@ -1,5 +1,8 @@
 import { warnUnknownConfigKeys, readPosition } from '../../../core/index.js'
 import { fromConfig, betzaToSpec, orientSpec } from '../../../piece-behaviour/index.js'
+// Boards larger than this search untested moves below the AI's root.
+const PSEUDO_LEGAL_SEARCH_CELLS = 400
+
 // Every config key this plugin reads. Exported so the corpus guard and the
 // authoring docs share one source of truth, and kept separate from `defaults`,
 // which only lists the keys that carry a default value.
@@ -592,6 +595,17 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
       if (topology) {
         if (topology.rows) config.rows = topology.rows
         if (topology.cols) config.cols = topology.cols
+      }
+      // On the largest boards (Tai, Taikyoku) testing every move for leaving
+      // the King attacked re-reads every enemy piece once per move: 100 ms for
+      // one move list in a Taikyoku middlegame, against well under 1 ms to
+      // make them. The AI's search then scored three positions a move, and the
+      // armies shuffled for 6,000 plies. There the search is offered the moves
+      // untested, and a move that loses the King loses it a ply later.
+      if (config.rows * config.cols > PSEUDO_LEGAL_SEARCH_CELLS) {
+        plugin.pseudoLegalMoves = (slice, full) => generateMoves(slice, full.__players.currentIndex).generated
+      } else {
+        delete plugin.pseudoLegalMoves
       }
       const setup = pluginConfig.setup || config.setup || null
       const board = setup ? parseSetup(setup) : buildDefaultBoard()

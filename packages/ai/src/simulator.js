@@ -29,6 +29,15 @@ export function createSimulator(plugin, opts = {}) {
     return plugin.getLegalMoves(state, full)
   }
 
+  // The moves a search looks at below its root. A plugin may offer them
+  // before they are tested for leaving its own royal piece attacked
+  // (`pseudoLegalMoves`), where that testing costs more than the search it
+  // serves: a move that loses the royal is then lost on the next ply, when
+  // the royal is taken. The root is always searched from the legal moves.
+  const searchMoves = typeof plugin?.pseudoLegalMoves === 'function'
+    ? (state, playerIndex) => plugin.pseudoLegalMoves(state, getFullState(state, playerIndex))
+    : getLegalMoves
+
   // The search used to deep-copy the whole slice before every simulated move,
   // defending against a plugin that writes to the state it is handed. None of
   // them do: `applymove-is-pure.test.js` plays every playable variant and fails
@@ -268,6 +277,7 @@ export function createSimulator(plugin, opts = {}) {
 
   return {
     getLegalMoves,
+    searchMoves,
     applyMove,
     checkTerminal,
     noMovesOutcome,

@@ -236,7 +236,7 @@ export function createMinimax(simulator, opts = {}) {
     if (verdict !== null) return verdict
     if (depth <= 0) return paranoidQuiesce(state, current, searcher, alpha, beta, 2)
 
-    const moves = simulator.getLegalMoves(state, current)
+    const moves = searchMoves(state, current)
     if (moves.length === 0) {
       if (current === searcher) {
         const lost = !ownsPieces(state, searcher) || (simulator.isInCheck && simulator.isInCheck(state, current))
@@ -287,7 +287,7 @@ export function createMinimax(simulator, opts = {}) {
     if (!maximizing && standPat < beta) beta = standPat
 
     const board = state && state.board ? state.board : null
-    const captures = simulator.getLegalMoves(state, current).filter(m => isCapture(m, board))
+    const captures = searchMoves(state, current).filter(m => isCapture(m, board))
     let best = standPat
     for (const move of captures) {
       if (spent()) break
@@ -341,7 +341,7 @@ export function createMinimax(simulator, opts = {}) {
       ttBestMove = ttEntry.bestMove
     }
 
-    const moves = simulator.getLegalMoves(state, currentPlayer)
+    const moves = searchMoves(state, currentPlayer)
     if (moves.length === 0) return noMovesScore(state, currentPlayer)
 
     const safePly = ply < 64 ? ply : 63
@@ -399,6 +399,11 @@ export function createMinimax(simulator, opts = {}) {
     return best
   }
 
+  // Below the root, the moves the simulator offers a search: the legal ones,
+  // or, where a plugin says testing them costs more than it is worth, every
+  // move before that test (a move that loses the royal loses it next ply).
+  const searchMoves = simulator.searchMoves || simulator.getLegalMoves
+
   // A side with no move: what the game says that means, where it says;
   // otherwise checkmate if in check and a drawn stalemate if not.
   function noMovesScore(state, player) {
@@ -417,7 +422,7 @@ export function createMinimax(simulator, opts = {}) {
     if (spent()) return standPat
     if (standPat + 1000 < alpha) return standPat
 
-    const moves = simulator.getLegalMoves(state, currentPlayer)
+    const moves = searchMoves(state, currentPlayer)
     if (moves.length === 0) return noMovesScore(state, currentPlayer)
     const board = state && state.board ? state.board : null
     const captures = moves.filter(m => isCapture(m, board))
@@ -511,7 +516,7 @@ export function createMinimax(simulator, opts = {}) {
 
   function getEffectiveDepth(state, baseDepth) {
     if (!boardSizeLimit) return baseDepth
-    const moves = simulator.getLegalMoves(state, 0)
+    const moves = searchMoves(state, 0)
     const branchingFactor = moves.length
     if (branchingFactor > 80) return Math.min(baseDepth, 3)
     if (branchingFactor > 40) return Math.min(baseDepth, 4)

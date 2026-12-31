@@ -1,6 +1,8 @@
 import '../../play/test-helpers/setup-rules-reader.js'
 import { createGameForFamily } from '../../play/src/play.js'
 import { createAI } from '../../play/src/sdk.js'
+import { createSimulatorForFamily } from '../../play/src/simulator-helper.js'
+import { createMinimax } from '../index.js'
 
 // engine#267. On a very large board the AI's time went on building move lists
 // rather than searching: at easy (400 ms) Taikyoku Shogi's AI could not score
@@ -19,5 +21,37 @@ describe('search on the largest boards (engine#267)', () => {
       expect(stats.depthCompleted).toBeGreaterThanOrEqual(1)
       game.applyMove(move)
     }
+  })
+})
+
+// In a Taikyoku middlegame, testing every move for leaving the King attacked
+// cost 100 ms per move list, and the search asked for a tested list at every
+// position it visited: it scored three positions a move, and a full game
+// shuffled for 6,000 plies without a capture. Below the root the search now
+// takes the moves untested, and only the root's list is tested.
+describe('the largest shogi boards search untested moves below the root', () => {
+  function testedListsPerSearch(variant) {
+    const simulator = createSimulatorForFamily('shogi', null, { variant })
+    const plugin = simulator.plugin
+    const tested = plugin.getLegalMoves
+    let calls = 0
+    plugin.getLegalMoves = (...args) => { calls++; return tested.apply(plugin, args) }
+    const search = createMinimax(simulator, { difficulty: 'easy', deterministic: true, nodes: 300 })
+    const start = createGameForFamily('shogi', { variant, rngSeed: 1 }).getState().slice
+    const move = search.search(start, 0)
+    const legal = tested.call(plugin, start, { __players: { currentIndex: 0, count: 2 } })
+    return { calls, legal: legal.some(m => m.from === move.from && m.to === move.to) }
+  }
+
+  test('Taikyoku: tested move lists are asked for at the root only, and the move chosen is legal', () => {
+    const { calls, legal } = testedListsPerSearch('taikyoku-shogi')
+    expect(legal).toBe(true)
+    expect(calls).toBeLessThanOrEqual(2)
+  })
+
+  test('standard shogi still tests the moves it searches', () => {
+    const { calls, legal } = testedListsPerSearch('standard')
+    expect(legal).toBe(true)
+    expect(calls).toBeGreaterThan(10)
   })
 })
