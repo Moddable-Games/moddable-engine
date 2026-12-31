@@ -53,14 +53,14 @@
       ],
       "deterministic": "minimax searches a node budget per level, MCTS its iteration count at expert; each record seeded from its id",
       "byDifficulty": {
-        "beginner": 1236,
-        "hard": 157,
+        "beginner": 1244,
+        "hard": 153,
         "medium": 221,
-        "unsolved": 102,
-        "easy": 81,
-        "expert": 26
+        "unsolved": 96,
+        "easy": 80,
+        "expert": 27
       },
-      "disagreements": 113
+      "disagreements": 100
     },
     "unsolvedByEngine": [
       "lichess_00SMl",
@@ -74,6 +74,7 @@
       "polgar_277",
       "polgar_1536",
       "polgar_1604",
+      "polgar_1706",
       "polgar_2082",
       "polgar_2525",
       "polgar_2832",
@@ -94,11 +95,13 @@
       "lichess_001Oo",
       "lichess_001Fg",
       "lichess_0000D",
+      "lichess_002Uy",
       "lichess_003aS",
       "lichess_001KR",
       "lichess_01A5W",
       "lichess_004Op",
       "lichess_005f3",
+      "lichess_005ws",
       "lichess_00347",
       "lichess_00QyM",
       "lichess_0047P",
@@ -116,7 +119,6 @@
       "lichess_02iyq",
       "lichess_05Jwg",
       "lichess_06fTc",
-      "giveaway_gen_2",
       "kriegspiel_gen_1",
       "kriegspiel_gen_2",
       "kriegspiel_gen_3",
@@ -126,8 +128,12 @@
       "go_phantomGo_best_3",
       "go_rengo_best_3",
       "go_toroidalGo_best_2",
-      "mancala_pallanguzhi_best_3",
+      "mancala_kalah_best_1",
+      "mancala_kalah_best_3",
+      "mancala_sungka_best_2",
       "mancala_sungka_best_3",
+      "reversi_antiReversi_best_1",
+      "reversi_antiReversi_best_3",
       "reversi_standard_best_1"
     ]
   },
@@ -23724,15 +23730,14 @@
       "ai": {
         "minimax": {
           "solves": [
-            "easy",
             "medium",
             "hard",
             "expert"
           ],
-          "nodes": 677
+          "nodes": 1599
         }
       },
-      "difficulty": "easy"
+      "difficulty": "medium"
     },
     {
       "id": "polgar_409",
@@ -24998,15 +25003,11 @@
       "license": "unverified",
       "ai": {
         "minimax": {
-          "solves": [
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 9998
+          "solves": [],
+          "nodes": null
         }
       },
-      "difficulty": "medium"
+      "difficulty": "unsolved"
     },
     {
       "id": "polgar_1741",
@@ -26232,15 +26233,15 @@
       "ai": {
         "minimax": {
           "solves": [
-            "beginner",
+            "easy",
             "medium",
             "hard",
             "expert"
           ],
-          "nodes": 98
+          "nodes": 1022
         }
       },
-      "difficulty": "beginner"
+      "difficulty": "easy"
     },
     {
       "id": "polgar_3037",
@@ -29735,17 +29736,11 @@
       "license": "CC0-1.0",
       "ai": {
         "minimax": {
-          "solves": [
-            "beginner",
-            "easy",
-            "medium",
-            "hard",
-            "expert"
-          ],
-          "nodes": 91
+          "solves": [],
+          "nodes": null
         }
       },
-      "difficulty": "beginner"
+      "difficulty": "unsolved"
     },
     {
       "id": "lichess_002vV",
@@ -30967,13 +30962,11 @@
       "license": "CC0-1.0",
       "ai": {
         "minimax": {
-          "solves": [
-            "hard"
-          ],
-          "nodes": 14451
+          "solves": [],
+          "nodes": null
         }
       },
-      "difficulty": "hard"
+      "difficulty": "unsolved"
     },
     {
       "id": "lichess_00347",
@@ -68436,18 +68429,23 @@
       "ai": {
         "minimax": {
           "solves": [
+            "beginner",
+            "easy",
+            "medium",
             "hard",
             "expert"
           ],
-          "nodes": 4239
+          "nodes": 39
         },
         "mcts": {
-          "solves": [],
-          "nodes": null
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
         },
-        "disagree": true
+        "disagree": false
       },
-      "difficulty": "hard"
+      "difficulty": "beginner"
     },
     {
       "id": "mancala_ayo_best_2",
@@ -68514,12 +68512,9 @@
         "minimax": {
           "solves": [
             "beginner",
-            "easy",
-            "medium",
-            "hard",
             "expert"
           ],
-          "nodes": 62
+          "nodes": 36
         },
         "mcts": {
           "solves": [
@@ -68595,20 +68590,17 @@
       "ai": {
         "minimax": {
           "solves": [
-            "hard",
             "expert"
           ],
-          "nodes": 7671
+          "nodes": 300000
         },
         "mcts": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 5000
+          "solves": [],
+          "nodes": null
         },
-        "disagree": false
+        "disagree": true
       },
-      "difficulty": "hard"
+      "difficulty": "expert"
     },
     {
       "id": "mancala_bao_best_1",
@@ -68701,7 +68693,7 @@
             "beginner",
             "medium"
           ],
-          "nodes": 29
+          "nodes": 25
         },
         "mcts": {
           "solves": [],
@@ -68802,9 +68794,10 @@
             "beginner",
             "easy",
             "medium",
-            "hard"
+            "hard",
+            "expert"
           ],
-          "nodes": 32
+          "nodes": 22
         },
         "mcts": {
           "solves": [
@@ -68812,7 +68805,7 @@
           ],
           "nodes": 5000
         },
-        "disagree": true
+        "disagree": false
       },
       "difficulty": "beginner"
     },
@@ -68908,7 +68901,7 @@
             "easy",
             "medium"
           ],
-          "nodes": 38
+          "nodes": 32
         },
         "mcts": {
           "solves": [],
@@ -68986,9 +68979,9 @@
       "ai": {
         "minimax": {
           "solves": [
-            "beginner"
+            "easy"
           ],
-          "nodes": 47
+          "nodes": 177
         },
         "mcts": {
           "solves": [],
@@ -68996,7 +68989,7 @@
         },
         "disagree": true
       },
-      "difficulty": "beginner"
+      "difficulty": "easy"
     },
     {
       "id": "mancala_congkak_best_2",
@@ -69067,10 +69060,10 @@
         "minimax": {
           "solves": [
             "beginner",
-            "easy",
-            "medium"
+            "hard",
+            "expert"
           ],
-          "nodes": 50
+          "nodes": 44
         },
         "mcts": {
           "solves": [],
@@ -69149,12 +69142,9 @@
       "ai": {
         "minimax": {
           "solves": [
-            "beginner",
-            "easy",
-            "hard",
-            "expert"
+            "beginner"
           ],
-          "nodes": 58
+          "nodes": 72
         },
         "mcts": {
           "solves": [],
@@ -69230,10 +69220,8 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [
-            "easy"
-          ],
-          "nodes": 213
+          "solves": [],
+          "nodes": null
         },
         "mcts": {
           "solves": [],
@@ -69241,7 +69229,7 @@
         },
         "disagree": false
       },
-      "difficulty": "easy"
+      "difficulty": "unsolved"
     },
     {
       "id": "mancala_kalah_best_2",
@@ -69309,8 +69297,10 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [],
-          "nodes": null
+          "solves": [
+            "hard"
+          ],
+          "nodes": 4326
         },
         "mcts": {
           "solves": [
@@ -69320,7 +69310,7 @@
         },
         "disagree": true
       },
-      "difficulty": "unsolved"
+      "difficulty": "hard"
     },
     {
       "id": "mancala_kalah_best_3",
@@ -69388,10 +69378,8 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [
-            "easy"
-          ],
-          "nodes": 190
+          "solves": [],
+          "nodes": null
         },
         "mcts": {
           "solves": [],
@@ -69399,7 +69387,7 @@
         },
         "disagree": true
       },
-      "difficulty": "easy"
+      "difficulty": "unsolved"
     },
     {
       "id": "mancala_oware_best_1",
@@ -69465,19 +69453,22 @@
       "ai": {
         "minimax": {
           "solves": [
+            "beginner",
             "medium",
             "hard",
             "expert"
           ],
-          "nodes": 1003
+          "nodes": 39
         },
         "mcts": {
-          "solves": [],
-          "nodes": null
+          "solves": [
+            "expert"
+          ],
+          "nodes": 5000
         },
-        "disagree": true
+        "disagree": false
       },
-      "difficulty": "medium"
+      "difficulty": "beginner"
     },
     {
       "id": "mancala_oware_best_2",
@@ -69543,10 +69534,9 @@
       "ai": {
         "minimax": {
           "solves": [
-            "hard",
             "expert"
           ],
-          "nodes": 5178
+          "nodes": 300000
         },
         "mcts": {
           "solves": [
@@ -69556,7 +69546,7 @@
         },
         "disagree": false
       },
-      "difficulty": "hard"
+      "difficulty": "expert"
     },
     {
       "id": "mancala_oware_best_3",
@@ -69622,10 +69612,9 @@
       "ai": {
         "minimax": {
           "solves": [
-            "hard",
             "expert"
           ],
-          "nodes": 7671
+          "nodes": 300000
         },
         "mcts": {
           "solves": [
@@ -69635,7 +69624,7 @@
         },
         "disagree": false
       },
-      "difficulty": "hard"
+      "difficulty": "expert"
     },
     {
       "id": "mancala_pallanguzhi_best_1",
@@ -69703,9 +69692,13 @@
       "ai": {
         "minimax": {
           "solves": [
-            "hard"
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
           ],
-          "nodes": 6184
+          "nodes": 28
         },
         "mcts": {
           "solves": [
@@ -69713,9 +69706,9 @@
           ],
           "nodes": 5000
         },
-        "disagree": true
+        "disagree": false
       },
-      "difficulty": "hard"
+      "difficulty": "beginner"
     },
     {
       "id": "mancala_pallanguzhi_best_2",
@@ -69783,9 +69776,10 @@
       "ai": {
         "minimax": {
           "solves": [
+            "medium",
             "expert"
           ],
-          "nodes": 300000
+          "nodes": 1311
         },
         "mcts": {
           "solves": [
@@ -69795,7 +69789,7 @@
         },
         "disagree": false
       },
-      "difficulty": "expert"
+      "difficulty": "medium"
     },
     {
       "id": "mancala_pallanguzhi_best_3",
@@ -69862,8 +69856,11 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [],
-          "nodes": null
+          "solves": [
+            "easy",
+            "medium"
+          ],
+          "nodes": 146
         },
         "mcts": {
           "solves": [],
@@ -69871,7 +69868,7 @@
         },
         "disagree": false
       },
-      "difficulty": "unsolved"
+      "difficulty": "easy"
     },
     {
       "id": "mancala_sungka_best_1",
@@ -69941,9 +69938,11 @@
       "ai": {
         "minimax": {
           "solves": [
-            "beginner"
+            "beginner",
+            "hard",
+            "expert"
           ],
-          "nodes": 57
+          "nodes": 43
         },
         "mcts": {
           "solves": [
@@ -69951,7 +69950,7 @@
           ],
           "nodes": 5000
         },
-        "disagree": true
+        "disagree": false
       },
       "difficulty": "beginner"
     },
@@ -70022,18 +70021,16 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [
-            "expert"
-          ],
-          "nodes": 300000
+          "solves": [],
+          "nodes": null
         },
         "mcts": {
           "solves": [],
           "nodes": null
         },
-        "disagree": true
+        "disagree": false
       },
-      "difficulty": "expert"
+      "difficulty": "unsolved"
     },
     {
       "id": "mancala_sungka_best_3",
@@ -70109,7 +70106,7 @@
           "solves": [],
           "nodes": null
         },
-        "disagree": true
+        "disagree": false
       },
       "difficulty": "unsolved"
     },
@@ -70142,18 +70139,16 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [
-            "beginner"
-          ],
-          "nodes": 69
+          "solves": [],
+          "nodes": null
         },
         "mcts": {
           "solves": [],
           "nodes": null
         },
-        "disagree": false
+        "disagree": true
       },
-      "difficulty": "beginner"
+      "difficulty": "unsolved"
     },
     {
       "id": "reversi_antiReversi_best_2",
@@ -70187,7 +70182,7 @@
           "solves": [
             "medium"
           ],
-          "nodes": 2118
+          "nodes": 1986
         },
         "mcts": {
           "solves": [
@@ -70228,20 +70223,16 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [
-            "beginner",
-            "hard",
-            "expert"
-          ],
-          "nodes": 50
+          "solves": [],
+          "nodes": null
         },
         "mcts": {
           "solves": [],
           "nodes": null
         },
-        "disagree": true
+        "disagree": false
       },
-      "difficulty": "beginner"
+      "difficulty": "unsolved"
     },
     {
       "id": "reversi_sixBySix_best_1",
@@ -70689,8 +70680,11 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [],
-          "nodes": null
+          "solves": [
+            "beginner",
+            "easy"
+          ],
+          "nodes": 255
         },
         "mcts": {
           "solves": [
@@ -70700,7 +70694,7 @@
         },
         "disagree": true
       },
-      "difficulty": "unsolved"
+      "difficulty": "beginner"
     },
     {
       "id": "morris_laskerMorris_best_2",
@@ -70887,8 +70881,11 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [],
-          "nodes": null
+          "solves": [
+            "beginner",
+            "easy"
+          ],
+          "nodes": 409
         },
         "mcts": {
           "solves": [
@@ -70898,7 +70895,7 @@
         },
         "disagree": true
       },
-      "difficulty": "unsolved"
+      "difficulty": "beginner"
     },
     {
       "id": "morris_laskerMorris_best_3",
@@ -71085,8 +71082,14 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [],
-          "nodes": null
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 139
         },
         "mcts": {
           "solves": [
@@ -71094,9 +71097,9 @@
           ],
           "nodes": 5000
         },
-        "disagree": true
+        "disagree": false
       },
-      "difficulty": "unsolved"
+      "difficulty": "beginner"
     },
     {
       "id": "morris_morabaraba_best_1",
@@ -71303,8 +71306,10 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [],
-          "nodes": null
+          "solves": [
+            "beginner"
+          ],
+          "nodes": 134
         },
         "mcts": {
           "solves": [
@@ -71314,7 +71319,7 @@
         },
         "disagree": true
       },
-      "difficulty": "unsolved"
+      "difficulty": "beginner"
     },
     {
       "id": "morris_morabaraba_best_2",
@@ -71524,8 +71529,6 @@
           "solves": [
             "beginner",
             "easy",
-            "medium",
-            "hard",
             "expert"
           ],
           "nodes": 125
@@ -71745,8 +71748,14 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [],
-          "nodes": null
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 140
         },
         "mcts": {
           "solves": [
@@ -71754,9 +71763,9 @@
           ],
           "nodes": 5000
         },
-        "disagree": true
+        "disagree": false
       },
-      "difficulty": "unsolved"
+      "difficulty": "beginner"
     },
     {
       "id": "morris_nineMensMorris_best_1",
@@ -71943,8 +71952,14 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [],
-          "nodes": null
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 155
         },
         "mcts": {
           "solves": [
@@ -71952,9 +71967,9 @@
           ],
           "nodes": 5000
         },
-        "disagree": true
+        "disagree": false
       },
-      "difficulty": "unsolved"
+      "difficulty": "beginner"
     },
     {
       "id": "morris_nineMensMorris_best_2",
@@ -72143,10 +72158,10 @@
         "minimax": {
           "solves": [
             "beginner",
-            "easy",
-            "medium"
+            "hard",
+            "expert"
           ],
-          "nodes": 114
+          "nodes": 138
         },
         "mcts": {
           "solves": [
@@ -72154,7 +72169,7 @@
           ],
           "nodes": 5000
         },
-        "disagree": true
+        "disagree": false
       },
       "difficulty": "beginner"
     },
@@ -72343,8 +72358,12 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [],
-          "nodes": null
+          "solves": [
+            "beginner",
+            "easy",
+            "medium"
+          ],
+          "nodes": 164
         },
         "mcts": {
           "solves": [
@@ -72354,7 +72373,7 @@
         },
         "disagree": true
       },
-      "difficulty": "unsolved"
+      "difficulty": "beginner"
     },
     {
       "id": "morris_shax_best_2",
@@ -72544,9 +72563,11 @@
           "solves": [
             "beginner",
             "easy",
-            "medium"
+            "medium",
+            "hard",
+            "expert"
           ],
-          "nodes": 72
+          "nodes": 70
         },
         "mcts": {
           "solves": [
@@ -72554,7 +72575,7 @@
           ],
           "nodes": 5000
         },
-        "disagree": true
+        "disagree": false
       },
       "difficulty": "beginner"
     },
@@ -72688,12 +72709,9 @@
       "ai": {
         "minimax": {
           "solves": [
-            "easy",
-            "medium",
-            "hard",
-            "expert"
+            "hard"
           ],
-          "nodes": 316
+          "nodes": 12831
         },
         "mcts": {
           "solves": [
@@ -72701,9 +72719,9 @@
           ],
           "nodes": 5000
         },
-        "disagree": false
+        "disagree": true
       },
-      "difficulty": "easy"
+      "difficulty": "hard"
     },
     {
       "id": "morris_sixMensMorris_best_2",
@@ -72841,7 +72859,7 @@
             "hard",
             "expert"
           ],
-          "nodes": 60
+          "nodes": 64
         },
         "mcts": {
           "solves": [
@@ -72982,8 +73000,10 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [],
-          "nodes": null
+          "solves": [
+            "beginner"
+          ],
+          "nodes": 76
         },
         "mcts": {
           "solves": [
@@ -72993,7 +73013,7 @@
         },
         "disagree": true
       },
-      "difficulty": "unsolved"
+      "difficulty": "beginner"
     },
     {
       "id": "morris_twelveMensMorris_best_1",
@@ -73200,8 +73220,10 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [],
-          "nodes": null
+          "solves": [
+            "beginner"
+          ],
+          "nodes": 134
         },
         "mcts": {
           "solves": [
@@ -73211,7 +73233,7 @@
         },
         "disagree": true
       },
-      "difficulty": "unsolved"
+      "difficulty": "beginner"
     },
     {
       "id": "morris_twelveMensMorris_best_2",
@@ -73421,8 +73443,6 @@
           "solves": [
             "beginner",
             "easy",
-            "medium",
-            "hard",
             "expert"
           ],
           "nodes": 125
@@ -73642,8 +73662,14 @@
       "license": "proprietary",
       "ai": {
         "minimax": {
-          "solves": [],
-          "nodes": null
+          "solves": [
+            "beginner",
+            "easy",
+            "medium",
+            "hard",
+            "expert"
+          ],
+          "nodes": 140
         },
         "mcts": {
           "solves": [
@@ -73651,9 +73677,9 @@
           ],
           "nodes": 5000
         },
-        "disagree": true
+        "disagree": false
       },
-      "difficulty": "unsolved"
+      "difficulty": "beginner"
     },
     {
       "id": "morris_threeMensMorris_gen_1",
