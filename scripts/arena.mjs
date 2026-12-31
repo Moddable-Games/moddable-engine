@@ -14,7 +14,9 @@
  *
  * Writes arena.json to --out: per variant, games, AI wins, draws, losses,
  * unfinished, the share of decided games the AI won, what chance alone would
- * give (one in the number of seats), and the median game length.
+ * give (one in the number of seats), and the median game length. A game that
+ * keeps a score per seat also gets aheadShare: how often the AI ended above
+ * the other seats' average.
  *
  * Usage:
  *   node scripts/arena.mjs [family[/variant] ...] [--difficulty easy]
@@ -72,6 +74,18 @@ function scoreOf(game) {
   return counted && counted.winner !== undefined && counted.winner !== null ? counted.winner : 'draw'
 }
 
+// Whether the AI ended with more than the other seats' average, for a game
+// that keeps a score per seat; null for one that does not. With more than two
+// seats only one can come top, and a seat that never risks anything ties
+// with the others it defends beside: winning less often than chance can
+// still be scoring more.
+function aheadOfTheField(game, aiSeat) {
+  const scores = game.getState().slice?.scores
+  if (!Array.isArray(scores) || scores.length < 2 || !scores.every(v => typeof v === 'number')) return null
+  const others = scores.filter((_, seat) => seat !== aiSeat)
+  return scores[aiSeat] > others.reduce((a, b) => a + b, 0) / others.length
+}
+
 // One game: the AI in `aiSeat`, every other seat moving at random.
 function playGame(family, variant, aiSeat, gameSeed, deadline) {
   const game = createGameForFamily(family, { variant, rngSeed: gameSeed })
@@ -93,10 +107,11 @@ function playGame(family, variant, aiSeat, gameSeed, deadline) {
     // A game that ends by counting the board (Go) says 'scoring'; the
     // count is the plugin's, as the play page asks for it.
     if (result === 'scoring') result = scoreOf(game)
-    if (result === 'draw') return { outcome: 'draw', plies: ply + 1 }
+    const ahead = aheadOfTheField(game, aiSeat)
+    if (result === 'draw') return { outcome: 'draw', plies: ply + 1, ahead }
     const won = winners(result, names)
-    if (!won.length) return { outcome: 'draw', plies: ply + 1, result }
-    return { outcome: won.includes(aiSeat) ? 'win' : 'loss', plies: ply + 1 }
+    if (!won.length) return { outcome: 'draw', plies: ply + 1, result, ahead }
+    return { outcome: won.includes(aiSeat) ? 'win' : 'loss', plies: ply + 1, ahead }
   }
   return { outcome: 'unfinished', plies: maxPlies }
 }
@@ -108,14 +123,15 @@ const results = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) 
 for (const entry of variants) {
   const key = `${entry.family}/${entry.variant}`
   if (results[key]) continue
-  const tally = { games: 0, win: 0, draw: 0, loss: 0, unfinished: 0, stuck: 0, plies: [], seats: 0, error: null }
+  const tally = { games: 0, win: 0, draw: 0, loss: 0, unfinished: 0, stuck: 0, plies: [], seats: 0, error: null, scored: 0, ahead: 0 }
   const started = Date.now()
   try {
     const seats = createGameForFamily(entry.family, { variant: entry.variant, rngSeed: seed }).raw.definition?.players?.names?.length || 2
     tally.seats = seats
     for (let g = 0; g < maxGames; g++) {
       if (g >= 2 && Date.now() - started > budgetMs) break
-      const { outcome, plies } = playGame(entry.family, entry.variant, g % seats, seed + g, Date.now() + budgetMs)
+      const { outcome, plies, ahead } = playGame(entry.family, entry.variant, g % seats, seed + g, Date.now() + budgetMs)
+      if (ahead !== null && ahead !== undefined) { tally.scored++; if (ahead) tally.ahead++ }
       tally.games++
       tally[outcome]++
       tally.plies.push(plies)
@@ -129,6 +145,7 @@ for (const entry of variants) {
     games: tally.games, win: tally.win, draw: tally.draw, loss: tally.loss, unfinished: tally.unfinished, stuck: tally.stuck,
     winShare: decided ? Math.round((tally.win / decided) * 100) / 100 : null,
     chance: tally.seats ? Math.round((1 / tally.seats) * 100) / 100 : null,
+    ...(tally.scored && { aheadShare: Math.round((tally.ahead / tally.scored) * 100) / 100 }),
     medianPlies: sorted.length ? sorted[sorted.length >> 1] : null,
     seconds: Math.round((Date.now() - started) / 1000),
     ...(tally.error && { error: tally.error }),
