@@ -106,6 +106,16 @@ describe('Displacement: two pieces of one side side by side may swap', () => {
     const square = (sq) => String.fromCharCode(97 + (sq % 8)) + (8 - Math.floor(sq / 8))
     expect(swaps.map(m => square(m.from) + square(m.to))).toEqual(['d1e1'])
   })
+
+  // "The King may not swap into a square where it would be in check." Swaps
+  // were added after the plugin's legality test and went untested: a King
+  // swapped beside a Queen was taken, and the game played on without it.
+  it('offers no swap that puts the King where it is attacked', () => {
+    const game = from('displacementChess', '4k3/8/8/3q4/4PKR1/8/8/8')
+    const swaps = game.getLegalMoves().filter(m => m.swap)
+    const square = (sq) => String.fromCharCode(97 + (sq % 8)) + (8 - Math.floor(sq / 8))
+    expect(swaps.map(m => square(m.from) + square(m.to))).toEqual(['f4g4'])
+  })
 })
 
 describe('No Retreat: no piece moves back toward its own side', () => {

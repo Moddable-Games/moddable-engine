@@ -3186,6 +3186,11 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
         config,
         isInCheck: () => isInCheck(slice.board, playerIdx),
         givesCheck: (move) => givesCheck(slice.board, move, playerIdx),
+        // The moves of a list that do not leave the mover's royal attacked.
+        // A filter that adds moves runs after the plugin's own test, so it
+        // tests what it adds here: Displacement Chess's swaps went untested,
+        // and a King swapped beside a Queen was taken.
+        legal: (moves) => (config.noCheck ? moves : filterLegalMoves(moves, slice, playerIdx)),
         // Whether the piece on `from` attacks `target`, as this plugin reads
         // its pieces' moves: any piece, any board.
         attacks: (from, target, board = slice.board) => {
