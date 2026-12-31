@@ -64,6 +64,19 @@ describe('search statistics (engine#265)', () => {
     expect(move.from).toBeLessThan(ai.getStats().rootScored)
   })
 
+  test('a move whose search the budget cut short is not scored, so the depth is not finished', () => {
+    // Five moves at depth 1 cost two positions each. Nine positions finish
+    // four of them and stop inside the fifth, whose half-made score of 0 had
+    // been kept and the depth counted as done.
+    const ai = createMinimax(toySimulator(5), { depth: 1, deterministic: true, nodes: 9, topN: 1, spread: 0 })
+    const move = ai.search(start, 0)
+    const stats = ai.getStats()
+    expect(stats.depthCompleted).toBe(0)
+    expect(stats.rootScored).toBe(4)
+    expect(stats.chosenBy).toBe('partial')
+    expect(move.from).toBe(3)
+  })
+
   test('a clock spent before any move is scored leaves the move unscored', () => {
     const slow = toySimulator(40)
     const getLegalMoves = slow.getLegalMoves

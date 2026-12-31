@@ -83,6 +83,11 @@ const plugin = findFamilyPlugin(game.raw.registry.getPlugins(), family) || {}
 
 // The live board as a setup, drawn the way the play page draws it.
 function snapshot(tag) {
+  // A game with no board to draw (cards, tiles) is measured all the same.
+  try { drawBoard(tag) } catch (error) { if (tag === 'final') console.warn(`no board drawn: ${error.message}`) }
+}
+
+function drawBoard(tag) {
   const setup = boardToSetup(game.getState().slice, resolved.topology, plugin.vocabulary || {}, { players: names, plugin })
   const rendered = { ...resolved, setup }
   const art = attachPieceImages(rendered, gallery)
@@ -91,7 +96,7 @@ function snapshot(tag) {
 }
 
 function piecesOnBoard() {
-  const board = game.getState().slice.board
+  const board = game.getState().slice?.board
   return Array.isArray(board) ? board.filter(Boolean).length : null
 }
 
@@ -108,7 +113,7 @@ for (let ply = 0; ply < maxPlies; ply++) {
   const move = ai.pickMove(game.getState().slice, seatIndex(seat))
   const ms = Date.now() - t
   const stats = ai.stats?.() || {}
-  game.applyMove(move)
+  const applied = game.applyMove(move)
   const state = game.getState()
   const after = piecesOnBoard()
 
@@ -128,8 +133,11 @@ for (let ply = 0; ply < maxPlies; ply++) {
   })
 
   if (snapshotEvery && ply % snapshotEvery === 0) snapshot(String(ply).padStart(5, '0'))
-  const win = game.checkWin(seatIndex(seat))
-  if (win !== null && win !== undefined) { result = { reason: 'result', outcome: win, ply }; break }
+  // The move's own verdict first: the pipeline names the last seat standing
+  // when an elimination leaves one, which asking checkWin afterwards cannot
+  // see (the seats are already out).
+  const win = applied && applied.winner !== null && applied.winner !== undefined ? applied.winner : game.checkWin(seatIndex(seat))
+  if (win !== null && win !== undefined) { result = { reason: 'result', outcome: win, winner: names[win] ?? win, ply }; break }
   if (ply % 50 === 0) {
     const secs = ((Date.now() - started) / 1000).toFixed(0)
     fs.writeFileSync(join(out, 'progress.txt'), `ply ${ply} ${secs}s pieces ${after} eliminated ${JSON.stringify(log.at(-1).eliminated)}\n`)

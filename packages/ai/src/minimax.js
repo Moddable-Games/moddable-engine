@@ -59,6 +59,17 @@ export function createMinimax(simulator, opts = {}) {
     return deterministic ? nodesSearched >= nodeBudget : Date.now() >= deadline
   }
 
+  // Whether a search below the root stopped short for want of budget, which
+  // leaves the score it returned half-made. Asked inside the search, where
+  // stopping is what the answer leads to; a search that finished just as the
+  // budget ran out is complete and is not marked.
+  let cutShort = false
+  function spent() {
+    if (!outOfBudget()) return false
+    cutShort = true
+    return true
+  }
+
   const killers = new Array(64).fill(null).map(() => [null, null])
   const history = new Int32Array(4096)
 
@@ -130,6 +141,7 @@ export function createMinimax(simulator, opts = {}) {
 
       for (const move of orderedMoves(moves, bestResults)) {
         if (outOfBudget()) { aborted = true; break }
+        cutShort = false
 
         let score
         if (paranoid) {
@@ -146,6 +158,12 @@ export function createMinimax(simulator, opts = {}) {
           const nextPlayer = simulator.nextPlayer(playerIndex, continueTurn)
           score = -negamax(newState, nextPlayer, playerIndex, depth - 1, -beta, -alpha, 1)
         }
+        // A budget that ran out inside this move's search left its score
+        // half-made: the search returns whatever it had, 0 or the position as
+        // it stands, from wherever it stopped. Kept, it was weighed against
+        // scores searched to the end, and when it was the last move the whole
+        // depth counted as finished.
+        if (cutShort) { aborted = true; break }
         depthResults.push({ move, score })
         if (score > alpha) alpha = score
       }
@@ -212,7 +230,7 @@ export function createMinimax(simulator, opts = {}) {
 
   function paranoidSearch(state, current, searcher, mover, depth, alpha, beta, ply) {
     nodesSearched++
-    if (outOfBudget()) return simulator.evaluatePosition(state, searcher)
+    if (spent()) return simulator.evaluatePosition(state, searcher)
 
     const verdict = paranoidOutcome(state, mover, searcher)
     if (verdict !== null) return verdict
@@ -232,7 +250,7 @@ export function createMinimax(simulator, opts = {}) {
     const maximizing = current === searcher
     let best = maximizing ? -Infinity : Infinity
     for (const move of orderMovesForSearch(moves, null, state, current, safePly)) {
-      if (outOfBudget()) break
+      if (spent()) break
       const { state: next, continueTurn } = simulator.applyMove(state, move, current)
       const score = paranoidSearch(next, simulator.nextPlayer(current, continueTurn), searcher, current, depth - 1, alpha, beta, ply + 1)
       if (maximizing) {
@@ -264,7 +282,7 @@ export function createMinimax(simulator, opts = {}) {
     const standPat = simulator.evaluatePosition(state, searcher)
     const maximizing = current === searcher
     if (maximizing ? standPat >= beta : standPat <= alpha) return standPat
-    if (maxQuiesce <= 0 || outOfBudget()) return standPat
+    if (maxQuiesce <= 0 || spent()) return standPat
     if (maximizing && standPat > alpha) alpha = standPat
     if (!maximizing && standPat < beta) beta = standPat
 
@@ -272,7 +290,7 @@ export function createMinimax(simulator, opts = {}) {
     const captures = simulator.getLegalMoves(state, current).filter(m => isCapture(m, board))
     let best = standPat
     for (const move of captures) {
-      if (outOfBudget()) break
+      if (spent()) break
       const { state: next, continueTurn } = simulator.applyMove(state, move, current)
       const score = paranoidQuiesce(next, simulator.nextPlayer(current, continueTurn), searcher, alpha, beta, maxQuiesce - 1)
       if (maximizing) {
@@ -289,7 +307,7 @@ export function createMinimax(simulator, opts = {}) {
 
   function negamax(state, currentPlayer, maximizingPlayer, depth, alpha, beta, ply) {
     nodesSearched++
-    if (outOfBudget()) return 0
+    if (spent()) return 0
 
     if (simulator.checkWinConditionOnly) {
       const prevPlayer = simulator.previousPlayer
@@ -339,7 +357,7 @@ export function createMinimax(simulator, opts = {}) {
 
     if (simulator.hasMakeUnmake) {
       for (const move of ordered) {
-        if (outOfBudget()) break
+        if (spent()) break
         const undo = simulator.makeMove(state, move, currentPlayer)
         const nextPlayer = simulator.nextPlayer(currentPlayer, false)
         const score = -negamax(state, nextPlayer, maximizingPlayer, depth - 1, -beta, -alpha, ply + 1)
@@ -361,7 +379,7 @@ export function createMinimax(simulator, opts = {}) {
       }
     } else {
       for (const move of ordered) {
-        if (outOfBudget()) break
+        if (spent()) break
         const { state: newState, continueTurn } = simulator.applyMove(state, move, currentPlayer)
         const nextPlayer = simulator.nextPlayer(currentPlayer, continueTurn)
         const score = -negamax(newState, nextPlayer, maximizingPlayer, depth - 1, -beta, -alpha, ply + 1)
@@ -393,7 +411,7 @@ export function createMinimax(simulator, opts = {}) {
     if (standPat >= beta) return standPat
     if (standPat > alpha) alpha = standPat
     if (maxQuiesce <= 0) return standPat
-    if (outOfBudget()) return standPat
+    if (spent()) return standPat
     if (standPat + 1000 < alpha) return standPat
 
     const moves = simulator.getLegalMoves(state, currentPlayer)
@@ -407,7 +425,7 @@ export function createMinimax(simulator, opts = {}) {
 
     if (simulator.hasMakeUnmake) {
       for (const move of captures) {
-        if (outOfBudget()) break
+        if (spent()) break
         const undo = simulator.makeMove(state, move, currentPlayer)
         const nextPlayer = simulator.nextPlayer(currentPlayer, false)
         const score = -quiesce(state, nextPlayer, maximizingPlayer, -beta, -alpha, maxQuiesce - 1)
@@ -417,7 +435,7 @@ export function createMinimax(simulator, opts = {}) {
       }
     } else {
       for (const move of captures) {
-        if (outOfBudget()) break
+        if (spent()) break
         const { state: newState, continueTurn } = simulator.applyMove(state, move, currentPlayer)
         const nextPlayer = simulator.nextPlayer(currentPlayer, continueTurn)
         const score = -quiesce(newState, nextPlayer, maximizingPlayer, -beta, -alpha, maxQuiesce - 1)
