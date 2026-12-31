@@ -4540,6 +4540,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // asserted: `applymove-is-pure.test.js` plays every playable variant and
     // fails if any of them changes the slice it was given.
     pureApplyMove: true,
+    // Whether a seat still has a royal piece on the board.
+    hasRoyal,
     pieceTypes: Object.keys(pieceConfigs),
     vocabulary,
     config,

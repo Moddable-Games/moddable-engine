@@ -584,6 +584,8 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
     // asserted: `applymove-is-pure.test.js` plays every playable variant and
     // fails if any of them changes the slice it was given.
     pureApplyMove: true,
+    // Whether a seat still has a royal piece on the board.
+    hasRoyal: (board, seat) => royalCells(board, seat).length > 0,
     pieceTypes: ['king', 'rook', 'bishop', 'gold', 'silver', 'knight', 'lance', 'pawn'],
     vocabulary: VOCABULARY,
     config,

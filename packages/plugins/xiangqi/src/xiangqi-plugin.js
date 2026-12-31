@@ -554,6 +554,8 @@ export function createXiangqiPlugin(variantConfig = {}, context = {}) {
     // asserted: `applymove-is-pure.test.js` plays every playable variant and
     // fails if any of them changes the slice it was given.
     pureApplyMove: true,
+    // Whether a seat still has its General on the board.
+    hasRoyal: (board, seat) => findGeneral(board, seat) !== -1,
     pieceTypes: Object.keys(VOCABULARY),
     vocabulary: VOCABULARY,
     config,

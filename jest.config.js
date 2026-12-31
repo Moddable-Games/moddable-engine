@@ -24,6 +24,7 @@ export const SLOW_SUITES = [
   'packages/ai/__tests__/no-repetition.test.js',
   'packages/play/__tests__/puzzle-proofs.test.js',
   'packages/play/__tests__/puzzle-ai-ratings.test.js',
+  'packages/play/__tests__/royal-capture.test.js',
 ]
 
 // The performance test asserts nodes per second, so it is the one suite that
