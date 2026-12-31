@@ -282,15 +282,36 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // The throw is a move of its own, `{ action: 'throw' }` (a `value` plays that
   // face). Neither source says what follows a throw no piece can use (Murray:
   // "Did the player lose his turn, or could he throw again?"): the turn passes.
+  //
+  // `dice: 2` throws two at once, each naming its piece, and `doubles: any`
+  // lets a pair move any piece at all. Dice Chess: "Rolling doubles (same
+  // number on both dice) grants a free choice - move any piece."
   const throwSpec = config.throws || null
-  const thrownTypes = (value) => new Set((throwSpec.moves || {})[value] || [])
+  // The piece types a throw lets move, or null for any piece.
+  function thrownTypes(value) {
+    const thrown = Array.isArray(value) ? value : [value]
+    if (thrown.length > 1 && throwSpec.doubles === 'any' && thrown.every(face => face === thrown[0])) return null
+    return new Set(thrown.flatMap(face => (throwSpec.moves || {})[face] || []))
+  }
+  // A castle moves a King and a Rook, so a throw naming either allows it:
+  // Dice Chess's "Castling is only allowed on a roll of 4 (Rook), 6 (King),
+  // or doubles".
+  function throwAllows(named, move, board) {
+    if (named === null) return true
+    if (move.from === undefined) return false
+    if (named.has(getCell(board, move.from)?.type)) return true
+    return Boolean(move.castle) && move.rookFrom !== undefined && named.has(getCell(board, move.rookFrom)?.type)
+  }
+  const describeThrow = (value) => (Array.isArray(value) ? value.join(' and ') : String(value))
 
   function applyMoveThrowing(inner, move, slice, full) {
     if (move.action === 'throw') {
       const faces = throwSpec.faces || [1, 2, 3, 4, 5, 6]
+      const rollOne = () => faces[Math.floor((throwRng ? throwRng.next() : 0) * faces.length)]
+      const dice = throwSpec.dice || 1
       const value = move.value !== undefined
-        ? Number(move.value)
-        : faces[Math.floor((throwRng ? throwRng.next() : 0) * faces.length)]
+        ? (Array.isArray(move.value) ? move.value.map(Number) : Number(move.value))
+        : dice > 1 ? Array.from({ length: dice }, rollOne) : rollOne()
       // Each seat's last throw stays on show, a throw that passed the turn too.
       const lastThrows = [...(slice._lastThrows || [])]
       lastThrows[full.__players.currentIndex] = value
@@ -3141,7 +3162,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     // Only the piece the die names may move.
     if (throwSpec) {
       const named = thrownTypes(slice._thrown)
-      legal = legal.filter(m => m.from !== undefined && named.has(getCell(slice.board, m.from)?.type))
+      legal = legal.filter(m => throwAllows(named, m, slice.board))
     }
 
     if (config.noDoubleStepPastPawnInCheck && pawnConfig && isInCheck(slice.board, playerIdx)) {
@@ -3608,6 +3629,10 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     }
 
     const opponent = 1 - playerIdx
+    // Where a throw decides what may move, a King can be left in check by a
+    // throw that cannot answer it, and then taken: "If check persists and the
+    // King is captured, the game ends" (Dice Chess).
+    if (throwSpec && !hasRoyal(slice.board, opponent) && hasRoyal(slice.board, playerIdx)) return playerIdx
     const oppFull = { ...full, __players: { ...full.__players, currentIndex: opponent } }
     if (!hasLegalMove(slice, oppFull)) {
       if (!config.noCheck && isInCheck(slice.board, opponent)) {
@@ -4505,8 +4530,9 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       }
       const last = throwSpec && slice._lastThrows ? slice._lastThrows[seat] : undefined
       if (last !== undefined && last !== null) {
-        const moved = [...thrownTypes(last)].join(' or ')
-        parts.push(`threw ${last}: ${moved}`)
+        const named = thrownTypes(last)
+        const moved = named === null ? 'any piece' : [...named].join(' or ')
+        parts.push(`threw ${describeThrow(last)}: ${moved}`)
       }
       return parts.length ? parts.join(' · ') : null
     } : undefined,

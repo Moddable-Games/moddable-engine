@@ -44,7 +44,6 @@ const FAMILY_FLOOR = 10
 const SKIP = new Set([
   'chess:duckChess',
   'chess:sittuyin',
-  'chess:diceChess',
   'go:one-colour-go',
   'go:stoical-go',
 ])

@@ -18,7 +18,6 @@ const SKIP_VARIANTS = new Set([
   'go:stoical-go',
   'chess:duckChess',
   'chess:sittuyin',
-  'chess:diceChess',
   'chess:makpong',
 ])
 

@@ -82,7 +82,6 @@ const MAX_CONTINUATION = 50
 const MAX_PLACEMENT = 100
 
 const KNOWN_NON_CONVERGENCE = new Set([
-  'chess:diceChess',
 ])
 
 function classifyMechanisms(family, cfg) {

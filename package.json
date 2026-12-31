@@ -58,7 +58,8 @@
     "audit:resolvers": "node scripts/compare-resolvers.mjs",
     "audit:playability": "MODDABLE_RULES_DIR=../moddable-rules/games node scripts/playability-matrix.mjs",
     "bench:ai": "node scripts/bench-ai.mjs",
-    "selfplay": "MODDABLE_RULES_DIR=../moddable-rules/games node scripts/selfplay.mjs"
+    "selfplay": "MODDABLE_RULES_DIR=../moddable-rules/games node scripts/selfplay.mjs",
+    "arena": "MODDABLE_RULES_DIR=../moddable-rules/games node scripts/arena.mjs"
   },
   "engines": {
     "node": ">=18.0.0"
