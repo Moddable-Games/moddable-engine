@@ -213,15 +213,19 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
     return DIRECTIONS[name] || []
   }
 
-  // Creates a board view with .friendly/.enemy properties for piece-behaviour primitives
   // A board is an array on a grid and a map elsewhere, and both get copied
-  // before a move is tried on them.
+  // before a move is tried on them. Only the board is copied: a piece is never
+  // changed in place, only replaced by a new one, so the copy shares the
+  // pieces it did not replace. Copying all 1,296 of Taikyoku's cells' pieces
+  // for every move tried was a quarter of its search (engine#267).
   function cloneBoard(board) {
-    if (Array.isArray(board)) return board.map(c => (c ? { ...c } : null))
+    if (Array.isArray(board)) return board.slice()
     const out = {}
-    for (const key of Object.keys(board)) out[key] = board[key] ? { ...board[key] } : null
+    for (const key of Object.keys(board)) out[key] = board[key] || null
     return out
   }
+
+  // Creates a board view with .friendly/.enemy properties for piece-behaviour primitives
 
   const flagged = (cell, playerIndex) => (cell
     ? { friendly: cell.owner === playerIndex, enemy: cell.owner !== playerIndex, ...cell }
@@ -310,11 +314,14 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
     return behind.type
   }
 
-  function generatePieceMoves(board, pos, piece, playerIndex) {
+  // `viewBoard` is the board as `playerIndex` sees it. It is the same for
+  // every piece of one seat, so a caller generating every piece's moves builds
+  // it once and passes it: built per piece, it was copied 402 times over for
+  // one Taikyoku move list (engine#267).
+  function generatePieceMoves(board, pos, piece, playerIndex, viewBoard = buildViewBoard(board, playerIndex)) {
     const primitive = buildPieceForPlayer(effectiveType(board, pos, piece, playerIndex), playerIndex)
     if (!primitive) return []
     const topo = topology || buildInternalTopology()
-    const viewBoard = buildViewBoard(board, playerIndex)
     const rawMoves = primitive.genMoves(topo, pos, viewBoard)
     // Custodial capture is not an addition to capture by displacement, it is
     // instead of it: a Hasami Shogi piece slides through empty squares and may
@@ -548,8 +555,9 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
     return primitive.attacks(topo, from, target, board)
   }
 
-  function isInCheck(board, playerIndex) {
-    const cells = royalCells(board, playerIndex)
+  // `cells` is `playerIndex`'s royals on `board`, for a caller that knows
+  // them without looking.
+  function isInCheck(board, playerIndex, cells = royalCells(board, playerIndex)) {
     if (cells.length === 0) return true
     if (cells.length > 1) return false
     const kingPos = cells[0]
@@ -718,7 +726,9 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
     getLegalMoves(slice, full) {
       const playerIndex = full.__players.currentIndex
       const { generated, tested } = generateMoves(slice, playerIndex)
-      return tested ? generated.filter(m => isLegalMove(slice, m, playerIndex)) : generated
+      if (!tested) return generated
+      const royalsBefore = royalCells(slice.board, playerIndex)
+      return generated.filter(m => isLegalMove(slice, m, playerIndex, royalsBefore))
     },
 
     checkWin(slice, full) {
@@ -807,11 +817,12 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
   // royal piece attacked, and whether those must be tested at all.
   function generateMoves(slice, playerIndex) {
     const allMoves = []
+    const viewBoard = buildViewBoard(slice.board, playerIndex)
 
     for (const i of playableCells(slice.board)) {
       const piece = slice.board[i]
       if (!piece || piece.owner !== playerIndex) continue
-      const pieceMoves = generatePieceMoves(slice.board, i, piece, playerIndex)
+      const pieceMoves = generatePieceMoves(slice.board, i, piece, playerIndex, viewBoard)
 
       for (const m of pieceMoves) {
         const [fromRow, fromCol] = rowCol(m.from)
@@ -863,7 +874,12 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
 
   // Whether a move leaves `playerIndex`'s royal piece safe (and, where the
   // variant says so, is not a pawn drop that mates).
-  function isLegalMove(slice, m, playerIndex) {
+  //
+  // `royalsBefore` is where `playerIndex`'s royals stand before the move. A
+  // move changes only the cells it touches, so the royals after it are those
+  // still standing plus the one it lands, where it lands one: worked out once
+  // for a whole move list rather than by searching the board for every move.
+  function isLegalMove(slice, m, playerIndex, royalsBefore = royalCells(slice.board, playerIndex)) {
     const testBoard = cloneBoard(slice.board)
     if (m.action === 'drop') {
       testBoard[m.to] = { type: m.type, owner: playerIndex }
@@ -882,7 +898,10 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
         if (target) testBoard[m.to] = { ...testBoard[m.to], type: target }
       }
     }
-    if (isInCheck(testBoard, playerIndex)) return false
+    const isOwnRoyal = (cell) => testBoard[cell] && testBoard[cell].owner === playerIndex && royals.has(testBoard[cell].type)
+    const royalsAfter = royalsBefore.filter(isOwnRoyal)
+    if (isOwnRoyal(m.to) && !royalsAfter.includes(m.to)) royalsAfter.push(m.to)
+    if (isInCheck(testBoard, playerIndex, royalsAfter)) return false
     if (config.dropCheckmateLimit && config.playerCount <= 2 && m.action === 'drop' && m.type === 'pawn') {
       const opponent = 1 - playerIndex
       if (isInCheck(testBoard, opponent)) {
@@ -898,7 +917,9 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
   // Whether `playerIndex` has a legal move: the first one found will do.
   function hasLegalMove(slice, playerIndex) {
     const { generated, tested } = generateMoves(slice, playerIndex)
-    return tested ? generated.some(m => isLegalMove(slice, m, playerIndex)) : generated.length > 0
+    if (!tested) return generated.length > 0
+    const royalsBefore = royalCells(slice.board, playerIndex)
+    return generated.some(m => isLegalMove(slice, m, playerIndex, royalsBefore))
   }
 
   function buildDefaultBoard() {
