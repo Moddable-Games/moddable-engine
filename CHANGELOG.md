@@ -3,6 +3,7 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-31
+- Four Player Shogi knocks out a seat left with no legal move, as Shogi rules a player with no legal move to have lost, where the game had stopped with that seat to move and nothing it could play
 - The AI asks the game what a side left without a move means, where it had read every such position as checkmate or a drawn stalemate. In Surakarta, where a side left without a move loses, taking the last stone had looked like a draw: the AI never finished a game and lost all ten it played against a random mover. It now wins all ten, in a median of 61 plies
 - Dice Chess throws two dice before every move from the game's own seeded generator, each naming the piece type that may move, with a pair moving any piece. A throw no piece can use passes the turn, where it had drawn the game; castling is allowed on a Rook throw as well as a King throw; and a King left in check by such a throw can be taken, which wins. Its dice are declared on its rules page, so the variant's own hook is gone
 - `npm run arena` plays the AI at a chosen difficulty against a seeded random mover, the AI taking each seat in turn, and reports wins, draws, losses and unfinished games per variant. Games that end by counting the board (Go) are counted as the play page counts them

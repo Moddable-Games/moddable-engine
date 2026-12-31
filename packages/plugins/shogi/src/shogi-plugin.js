@@ -31,6 +31,8 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
   warnUnknownConfigKeys('shogi', variantConfig, CONFIG_KEYS)
 
   let topology = null
+  // Who plays after the seat a players record names, skipping seats out.
+  let nextSeatAfter = null
   let _cachedCells = null
 
   // A family that captures custodially does not also capture by moving onto a
@@ -585,6 +587,7 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
 
     init(pluginConfig, { request }) {
       topology = request('core.topology')
+      nextSeatAfter = request('core.players')?.nextSeat || null
       _cachedCells = null
       if (topology) {
         if (topology.rows) config.rows = topology.rows
@@ -770,6 +773,14 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
           if (opp === playerIndex || eliminated.includes(opp)) continue
           if (findKing(slice.board, opp) === -1) return { eliminate: opp }
         }
+        // The seat due next with no legal move is out, mated or not: Shogi
+        // has no stalemate, and "a player with no legal move loses". Four
+        // Player Shogi lets the mating player take the King on its next
+        // turn; until then the mated seat has nothing it may play, and the
+        // game had stopped there.
+        const next = nextSeatAfter ? nextSeatAfter({ ...full.__players, eliminated }) : null
+        if (next !== null && next !== undefined && next !== playerIndex && !eliminated.includes(next) &&
+            !hasLegalMove(slice, next)) return { eliminate: next }
         return null
       }
 
