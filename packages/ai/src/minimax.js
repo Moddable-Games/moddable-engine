@@ -45,6 +45,12 @@ export function createMinimax(simulator, opts = {}) {
   let ttGeneration = 0
   let deadline = 0
   let nodesSearched = 0
+  // What the last search did, for anyone measuring it (engine#265): the
+  // deepest iteration it finished, the deepest it started, how many of the
+  // root moves the deepest started one scored, how long it took, and how the
+  // move was chosen: 'book', 'only' (a single legal move), 'search', or
+  // 'unscored' when not even the first iteration finished.
+  let lastSearch = null
 
   // Whether the search has spent its budget: wall-clock time in play, nodes
   // when deterministic.
@@ -82,9 +88,16 @@ export function createMinimax(simulator, opts = {}) {
 
   function search(state, playerIndex) {
     ttGeneration++
-    deadline = Date.now() + timeMs
+    const started = Date.now()
+    deadline = started + timeMs
     nodesSearched = 0
     resetSearchState()
+    lastSearch = { depthCompleted: 0, depthStarted: 0, rootMoves: 0, rootScored: 0, elapsedMs: 0, chosenBy: null }
+    const finish = (move, chosenBy) => {
+      lastSearch.elapsedMs = Date.now() - started
+      lastSearch.chosenBy = chosenBy
+      return move
+    }
 
     const useMakeUnmake = simulator.hasMakeUnmake
     const scratch = useMakeUnmake ? simulator.cloneState(state) : state
@@ -96,10 +109,11 @@ export function createMinimax(simulator, opts = {}) {
       return null
     }
     if (!moves || moves.length === 0) return null
-    if (moves.length === 1) return moves[0]
+    lastSearch.rootMoves = moves.length
+    if (moves.length === 1) return finish(moves[0], 'only')
 
     const bookMove = probeBook(scratch, playerIndex, moves)
-    if (bookMove) return bookMove
+    if (bookMove) return finish(bookMove, 'book')
 
     const effectiveMaxDepth = getEffectiveDepth(scratch, maxDepth)
     let bestResults = moves.map(m => ({ move: m, score: -Infinity }))
@@ -109,6 +123,7 @@ export function createMinimax(simulator, opts = {}) {
 
       const depthResults = []
       let aborted = false
+      lastSearch.depthStarted = depth
       let alpha = -Infinity
       const beta = Infinity
 
@@ -130,15 +145,17 @@ export function createMinimax(simulator, opts = {}) {
         if (score > alpha) alpha = score
       }
 
+      lastSearch.rootScored = depthResults.length
       if (!aborted && depthResults.length === moves.length) {
         bestResults = depthResults.sort((a, b) => b.score - a.score)
+        lastSearch.depthCompleted = depth
       }
 
       if (bestResults[0].score >= 90000) break
     }
 
     const result = selectMove(bestResults, topN, spread)
-    return result || moves[0]
+    return finish(result || moves[0], lastSearch.depthCompleted ? 'search' : 'unscored')
   }
 
   function negamax(state, currentPlayer, maximizingPlayer, depth, alpha, beta, ply) {
@@ -371,7 +388,7 @@ export function createMinimax(simulator, opts = {}) {
   }
 
   function getStats() {
-    return { nodesSearched, ttGeneration }
+    return { nodesSearched, ttGeneration, ...lastSearch }
   }
 
   return { search, clearTT, getStats }

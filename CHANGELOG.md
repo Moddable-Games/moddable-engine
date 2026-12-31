@@ -3,6 +3,8 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2026-12-31
+- The AI reports what each search did: the depth it finished and started, how many root moves it scored, and whether the move was chosen by search, from the opening book, as the only move, or unscored because not even the first depth finished
+- `npm run selfplay` plays a variant with the AI in every seat and logs every move's time, positions searched and depth, with a summary of captures, the longest stretch without one and how many distinct moves the last 400 plies held; `--deterministic` repeats a run exactly
 - Gygax Chess for Four plays: a Moddable design on three stacked cross-shaped levels, four armies of 42 laid out as in Gygax Chess, every seat for itself, a checkmated army leaving the board
 - The Pieces menu no longer offers a set whose images show other pieces under the same letters: chess sets for xiangqi (an archbishop, chancellor and chess elephant for the advisor, cannon and elephant), chess sets' amazons for draughts and halma men, pawns for reversi discs, Agon's guard for a chess pawn. The check now names the pieces from the family's plugin where the board does not, and asks about the image each piece is actually drawn with
 - Kaneo records what its pieces show, so its cannon is no longer offered as Capablanca's Chancellor; janggi sets stay on offer for xiangqi, whose pieces they are
