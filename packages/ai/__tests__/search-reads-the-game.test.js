@@ -84,3 +84,23 @@ describe('Anti-Reversi is read the way its winner is counted', () => {
     }
   })
 })
+
+// Mancala had no reading of its own: the search saw only won and lost
+// positions, and Toguz Korgool's AI lost 9 games in 10 to a random mover.
+describe('mancala is read by seeds banked and seeds on each side', () => {
+  test.each(['kalah', 'toguz-korgool', 'oware'])('%s: seeds banked by the seat are better than seeds banked against it', (variant) => {
+    const simulator = createSimulatorForFamily('mancala', null, { variant })
+    const start = createGameForFamily('mancala', { variant, rngSeed: 1 }).getState().slice
+    const bank = (seat, seeds) => {
+      if (start._hasStores) {
+        const board = start.board.slice()
+        board[board.length - 2 + seat] += seeds
+        return { ...start, board }
+      }
+      const held = [...(start.held || [0, 0])]
+      held[seat] += seeds
+      return { ...start, held }
+    }
+    expect(simulator.evaluatePosition(bank(0, 6), 0)).toBeGreaterThan(simulator.evaluatePosition(bank(1, 6), 0))
+  })
+})

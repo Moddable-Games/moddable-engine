@@ -505,8 +505,24 @@ export function createMancalaPlugin(variantConfig = {}, context = {}) {
     return scores
   }
 
+  // The board read for the AI: seeds banked (in a store, or held in hand)
+  // are kept for good, and seeds on a side can still be taken, so a banked
+  // seed counts for more. Bao banks nothing and is read by its sides alone.
+  // Without a reading of its own the search saw only won and lost positions,
+  // and Toguz Korgool's AI lost 9 games in 10 to a random mover.
+  const BANKED = 4
+  function evaluate(slice, playerIndex) {
+    const cells = slice.board
+    if (!Array.isArray(cells)) return 0
+    const banked = (p) => (hasStores ? cells[storeIndex(p)] : (slice.held || [0, 0])[p]) || 0
+    const opponent = 1 - playerIndex
+    const score = BANKED * (banked(playerIndex) - banked(opponent)) + seedsOnSide(cells, playerIndex) - seedsOnSide(cells, opponent)
+    return (config.winBy === 'fewest' ? -score : score) * 10
+  }
+
   return {
     sliceName: 'mancala',
+    evaluate,
     // `applyMove` returns a new slice and does not touch the one it is handed,
     // so the search does not have to hand it a private copy. Proved rather than
     // asserted: `applymove-is-pure.test.js` plays every playable variant and
