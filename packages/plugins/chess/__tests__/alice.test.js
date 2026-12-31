@@ -137,3 +137,21 @@ describe('alice promotion', () => {
     expect(push.every(m => m.promotion)).toBe(true)
   })
 })
+
+// "After the transfer the King must not be in check": a move is judged where
+// the piece ends up, on the other board. Judged where it landed, a King on
+// board B stepped to e2, crossed to board A beside a Rook on d2, and was taken.
+describe('a King may not cross into check', () => {
+  test('the crossing square is tested, not the square landed on', async () => {
+    const game = await createGameForFamily('chess', { variant: 'alice', rngSeed: 1 })
+    const cells = new Array(128).fill(null)
+    cells[PLANE + 60] = { type: 'king', owner: 0 }  // B e1
+    cells[51] = { type: 'rook', owner: 1 }          // A d2
+    cells[0] = { type: 'king', owner: 1 }           // A a8
+    const state = game.getState()
+    game.loadState({ slice: { ...state.slice, board: cells, castlingRights: null }, players: { currentIndex: 0 } })
+    const kingTo = game.getLegalMoves().filter(m => m.from === PLANE + 60).map(m => m.to)
+    expect(kingTo).not.toContain(PLANE + 52)   // crosses to A e2, on the Rook's rank
+    expect(kingTo).toContain(PLANE + 61)       // crosses to A f1, out of its reach
+  })
+})

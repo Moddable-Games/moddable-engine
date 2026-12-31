@@ -296,5 +296,18 @@ describe('piece-definitions', () => {
       const moves = piece.genMoves(topology, 59, board)
       expect(moves.length).toBe(19)
     })
+
+    // Check is asked of the raw board, whose pieces carry an owner and no
+    // `enemy` mark. Read that way the Eagle attacked nothing, and Metamachy
+    // let a King stand where an Eagle then took it.
+    it('attacks a piece on the raw board, at the knee and past it', () => {
+      const piece = bent({ first: 'diagonal', firstSteps: 1 })
+      const king = { type: 'king', owner: 0 }
+      const eagle = { type: 'eagle', owner: 1 }
+      expect(piece.attacks(topology, 59, 50, makeBoard({ 59: eagle, 50: king }))).toBe(true)
+      expect(piece.attacks(topology, 59, 34, makeBoard({ 59: eagle, 34: king }))).toBe(true)
+      // and not through a piece standing in the way
+      expect(piece.attacks(topology, 59, 34, makeBoard({ 59: eagle, 42: { type: 'pawn', owner: 1 }, 34: king }))).toBe(false)
+    })
   })
 })

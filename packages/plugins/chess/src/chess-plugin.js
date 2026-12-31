@@ -3322,6 +3322,12 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       if (move.becomes) board[move.to] = { ...board[move.to], type: move.becomes }
       if (move.swap) board[move.from] = toPiece
       if (move.relocate !== undefined) { board[move.relocate] = board[move.to]; board[move.to] = null }
+      // Alice: the piece crosses to the other board as the move ends, and it
+      // is there that its King must not stand in check. Tested where it
+      // landed, a King crossed beside an enemy Rook and was taken.
+      const twinAt = transferSpec && move.to !== undefined && board[move.to] && board[twinOf(move.to, board)] === null
+        ? twinOf(move.to, board) : null
+      if (twinAt !== null) { board[twinAt] = board[move.to]; board[move.to] = null }
       // The gated piece is on the board for this move, so it can block the
       // check the vacated square would otherwise open. Leaving it out of the
       // simulation would reject gates that are legal precisely because they
@@ -3332,6 +3338,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       const inCheck = isInCheck(board, playerIdx)
       if (move.pulled !== undefined) putBack(board, move.pulled, pulledPiece)
       if (move.relocate !== undefined) board[move.relocate] = null
+      if (twinAt !== null) board[twinAt] = null
       putBack(board, move.from, fromPiece)
       putBack(board, move.to, toPiece)
       if (move.castle) {

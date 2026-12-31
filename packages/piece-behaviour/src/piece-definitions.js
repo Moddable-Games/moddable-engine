@@ -693,45 +693,56 @@ export function bent(opts = {}) {
     return out
   }
 
+  // Every square the piece can reach, capturing what `takes(occupant, pos)`
+  // allows. The move generator's board marks each piece `enemy`; the attack
+  // test is handed the raw board, with no marks, and asks only about one
+  // square.
+  function walk(topology, from, board, takes) {
+    const moves = []
+    for (const { kneePos, blocked, continues } of legs(topology, from, board)) {
+      const at = board[kneePos]
+      if (at) {
+        // the knee is occupied: it blocks the whole ray. It is a capture
+        // target only when the second leg has no minimum.
+        if (takes(at, kneePos) && minSecondLeg === 0 && !secondSteps) moves.push({ from, to: kneePos, capture: true })
+        continue
+      }
+      // With an exact second leg the knee is a square passed over, never a
+      // square landed on: a Janggi Elephant does not stop after one step.
+      if (minSecondLeg === 0 && !secondSteps) moves.push({ from, to: kneePos })
+      if (blocked) continue
+      for (const ray of topology.rays(kneePos, continues, secondSteps || undefined)) {
+        for (let i = 0; i < ray.length; i++) {
+          const pos = ray[i]
+          const occ = board[pos]
+          const landing = secondSteps ? i + 1 === secondSteps : i + 1 >= minSecondLeg
+          if (occ) {
+            // A piece short of the landing square blocks the path rather than
+            // offering itself: Janggi's elephant is stopped by anything on
+            // either of the two squares it passes over.
+            if (takes(occ, pos) && landing) moves.push({ from, to: pos, capture: true })
+            break
+          }
+          if (landing) moves.push({ from, to: pos })
+        }
+      }
+    }
+    return moves
+  }
+
   return {
     type: 'bent',
     first,
     firstSteps,
     minSecondLeg,
     genMoves(topology, from, board) {
-      const moves = []
-      for (const { kneePos, blocked, continues } of legs(topology, from, board)) {
-        const at = board[kneePos]
-        if (at) {
-          // the knee is occupied: it blocks the whole ray. It is a capture
-          // target only when the second leg has no minimum.
-          if (at.enemy && minSecondLeg === 0 && !secondSteps) moves.push({ from, to: kneePos, capture: true })
-          continue
-        }
-        // With an exact second leg the knee is a square passed over, never a
-        // square landed on: a Janggi Elephant does not stop after one step.
-        if (minSecondLeg === 0 && !secondSteps) moves.push({ from, to: kneePos })
-        if (blocked) continue
-        for (const ray of topology.rays(kneePos, continues, secondSteps || undefined)) {
-          for (let i = 0; i < ray.length; i++) {
-            const pos = ray[i]
-            const occ = board[pos]
-            const landing = secondSteps ? i + 1 === secondSteps : i + 1 >= minSecondLeg
-            if (occ) {
-              // A piece short of the landing square blocks the path rather than
-              // offering itself: Janggi's elephant is stopped by anything on
-              // either of the two squares it passes over.
-              if (occ.enemy && landing) moves.push({ from, to: pos, capture: true })
-              break
-            }
-            if (landing) moves.push({ from, to: pos })
-          }
-        }
-      }
-      return moves
+      return walk(topology, from, board, (occupant) => occupant.enemy)
     },
+    // Asked of the raw board, where no piece is marked `enemy`: read that way
+    // the Eagle attacked nothing, and Metamachy let a King be left where an
+    // Eagle took it.
     attacks(topology, from, target, board) {
-      return this.genMoves(topology, from, board).some(m => m.to === target)
+      return walk(topology, from, board, (occupant, pos) => pos === target).some(m => m.to === target)
     },
   }
 }
