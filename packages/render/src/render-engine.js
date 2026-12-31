@@ -1099,10 +1099,13 @@ function renderMultiBoards(resolved, layers, opts) {
       })
     }
 
+    // A board's shape is every level's shape: voids are declared once for
+    // the plane and the topology repeats them on each level (engine#181), so
+    // each level is drawn with them too.
     const layerResolved = {
-      topology: { type: 'grid', rows, cols, layout: topo.layout },
+      topology: { type: 'grid', rows, cols, layout: topo.layout, ...(topo.voids && { voids: topo.voids }) },
       surface: { colors: boardColors },
-      render: { cellSize: ts, ops: layerOps, labels: render.labels, inset: render.inset, insetFactor: render.insetFactor, idStyle: render.idStyle },
+      render: { cellSize: ts, ops: layerOps, labels: render.labels, inset: render.inset, insetFactor: render.insetFactor, idStyle: render.idStyle, ...(render.zones && { zones: render.zones }) },
       setup: fen || null,
       pieces: resolved.pieces,
     }
