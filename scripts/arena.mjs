@@ -14,7 +14,7 @@
  *
  * Writes arena.json to --out: per variant, games, AI wins, draws, losses,
  * unfinished, the share of decided games the AI won, what chance alone would
- * give (one in the number of seats), and the median game length. A game that
+ * give (one in the number of seats, or of teams), and the median game length. A game that
  * keeps a score per seat also gets aheadShare: how often the AI ended above
  * the other seats' average.
  *
@@ -126,8 +126,12 @@ for (const entry of variants) {
   const tally = { games: 0, win: 0, draw: 0, loss: 0, unfinished: 0, stuck: 0, plies: [], seats: 0, error: null, scored: 0, ahead: 0 }
   const started = Date.now()
   try {
-    const seats = createGameForFamily(entry.family, { variant: entry.variant, rngSeed: seed }).raw.definition?.players?.names?.length || 2
+    const probe = createGameForFamily(entry.family, { variant: entry.variant, rngSeed: seed })
+    const seats = probe.raw.definition?.players?.names?.length || 2
     tally.seats = seats
+    // Partners win together, so chance is one in the number of teams.
+    const teams = probe.raw.registry.getPlugins().find(p => Array.isArray(p.config?.teams))?.config.teams
+    tally.sides = teams && teams.length ? teams.length : seats
     for (let g = 0; g < maxGames; g++) {
       if (g >= 2 && Date.now() - started > budgetMs) break
       const { outcome, plies, ahead } = playGame(entry.family, entry.variant, g % seats, seed + g, Date.now() + budgetMs)
@@ -144,7 +148,7 @@ for (const entry of variants) {
   results[key] = {
     games: tally.games, win: tally.win, draw: tally.draw, loss: tally.loss, unfinished: tally.unfinished, stuck: tally.stuck,
     winShare: decided ? Math.round((tally.win / decided) * 100) / 100 : null,
-    chance: tally.seats ? Math.round((1 / tally.seats) * 100) / 100 : null,
+    chance: tally.sides ? Math.round((1 / tally.sides) * 100) / 100 : null,
     ...(tally.scored && { aheadShare: Math.round((tally.ahead / tally.scored) * 100) / 100 }),
     medianPlies: sorted.length ? sorted[sorted.length >> 1] : null,
     seconds: Math.round((Date.now() - started) / 1000),

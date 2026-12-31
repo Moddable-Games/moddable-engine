@@ -25,6 +25,15 @@ export function createPlayerSystem(config) {
       }
     : null
 
+  // How far through the declared order a slice has got. One that does not
+  // say is taken to stand at its seat's place in the cycle.
+  function stepOf(s) {
+    if (s.orderStep !== undefined && s.orderStep !== null) return s.orderStep
+    const opening = turnOrder.opening || []
+    const at = (turnOrder.cycle || []).indexOf(s.currentIndex)
+    return at >= 0 ? opening.length + at : 0
+  }
+
   function initState() {
     return {
       currentIndex: startIndex,
@@ -69,16 +78,21 @@ export function createPlayerSystem(config) {
   // rotation runs among everyone else and the interleaved seat is inserted
   // between its steps, which means remembering where the rotation had got to.
   function nextIndex(s) {
+    // A players slice built by the AI's search records the seat to move and
+    // no more: no eliminations, no step through the order. Asked about one,
+    // this read `s.eliminated` of nothing and threw, so Vierschach's AI threw
+    // whenever its search reached a seat with no move.
+    const eliminated = s.eliminated || []
     if (orderAt) {
-      let step = (s.orderStep || 0) + 1
+      let step = stepOf(s) + 1
       // A full lap of the cycle with nobody left to move ends the search.
       const limit = step + (turnOrder.opening || []).length + (turnOrder.cycle || []).length
-      while (s.eliminated.includes(orderAt(step)) && step < limit) step++
+      while (eliminated.includes(orderAt(step)) && step < limit) step++
       return { currentIndex: orderAt(step), orderStep: step, lastNormalIndex: s.currentIndex }
     }
     const interleaved = s.interleavedIndex
     if (interleaved === null || interleaved === undefined) {
-      return { currentIndex: nextActiveIndex(s.currentIndex, s.eliminated), lastNormalIndex: s.currentIndex }
+      return { currentIndex: nextActiveIndex(s.currentIndex, eliminated), lastNormalIndex: s.currentIndex }
     }
     if (s.currentIndex !== interleaved) {
       // Someone else has just played; the interleaved seat answers.
@@ -89,7 +103,7 @@ export function createPlayerSystem(config) {
     const len = players.length
     let idx = (s.lastNormalIndex + 1) % len
     let checked = 0
-    while ((s.eliminated.includes(idx) || idx === interleaved) && checked < len) {
+    while ((eliminated.includes(idx) || idx === interleaved) && checked < len) {
       idx = (idx + 1) % len
       checked++
     }

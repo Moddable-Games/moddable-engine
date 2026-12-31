@@ -5,7 +5,7 @@ export function createSimulator(plugin, opts = {}) {
   // needs its own board geometry to evaluate at all - which is every connection
   // game - cannot, because the geometry lives in the plugin instance. Reading it
   // off the plugin costs nothing and closes that gap.
-  const evaluate = opts.evaluate
+  const seatEvaluate = opts.evaluate
     || (typeof plugin?.evaluate === 'function' ? (state, playerIndex) => plugin.evaluate(state, playerIndex) : null)
   const playerNames = opts.playerNames || null
   // The seats' order of play, where the game declares one: Gygax Chess for
@@ -15,6 +15,26 @@ export function createSimulator(plugin, opts = {}) {
   const cycle = Array.isArray(opts.turnOrder?.cycle) && opts.turnOrder.cycle.length ? opts.turnOrder.cycle : null
   // Partners, where seats play in teams: [[0, 3], [1, 2]].
   const teams = Array.isArray(opts.teams) && opts.teams.length ? opts.teams : null
+
+  // A position scored for a seat's team, own team less the others. The
+  // evaluators score a seat as "mine less everyone else's", e(p) = 2m(p) - M
+  // over the seats' values m and their total M, so a partner's pieces counted
+  // against the seat, and its score rose when its partner lost a piece
+  // (engine#271). Asking each seat gives M back, since the e(q) sum to
+  // (2 - N)M, and with it every m(q).
+  function teamEvaluate(state, playerIndex) {
+    const scores = []
+    for (let seat = 0; seat < playerCount; seat++) scores.push(seatEvaluate(state, seat))
+    const total = scores.reduce((sum, value) => sum + value, 0) / (2 - playerCount)
+    const team = teams.find(members => members.includes(playerIndex)) || [playerIndex]
+    let score = 0
+    for (let seat = 0; seat < playerCount; seat++) {
+      const value = (scores[seat] + total) / 2
+      score += team.includes(seat) ? value : -value
+    }
+    return score
+  }
+  const evaluate = seatEvaluate && teams && playerCount > 2 ? teamEvaluate : seatEvaluate
 
   function cloneState(state) {
     return JSON.parse(JSON.stringify(state))

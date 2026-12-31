@@ -153,3 +153,16 @@ describe('seatsAfter', () => {
     expect(plain.seatsAfter({ currentIndex: 2 })).toEqual([0, 1])
   })
 })
+
+describe('peekNext', () => {
+  // The AI's search hands over a players record holding only the seat to
+  // move. Vierschach's AI threw on one whenever its search reached a seat
+  // with no move, reading `eliminated` of nothing.
+  test('answers from a record that holds only the seat to move', () => {
+    const ps = createPlayerSystem({ players: ['a', 'b', 'c', 'd'], turnOrder: { cycle: [0, 1, 3, 2] } })
+    expect(ps.peekNext({ currentIndex: 1 })).toBe(3)
+    expect(ps.peekNext({ currentIndex: 2 })).toBe(0)
+    const plain = createPlayerSystem({ players: ['a', 'b', 'c'] })
+    expect(plain.peekNext({ currentIndex: 2 })).toBe(0)
+  })
+})
