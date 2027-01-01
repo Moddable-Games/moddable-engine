@@ -4,7 +4,7 @@
   "difficulty": "easy",
   "budgetSeconds": 90,
   "measured": 340,
-  "clearlyAhead": 301,
+  "clearlyAhead": 302,
   "variants": {
     "agon/standard": {
       "games": 10,
@@ -697,16 +697,16 @@
       "clearlyAhead": true
     },
     "chess/delirious-bughouse": {
-      "games": 5,
-      "win": 5,
+      "games": 9,
+      "win": 9,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 117,
-      "seconds": 95,
+      "medianPlies": 79,
+      "seconds": 100,
       "clearlyAhead": true
     },
     "chess/diana": {
@@ -749,17 +749,17 @@
       "clearlyAhead": true
     },
     "chess/djambi": {
-      "games": 9,
-      "win": 4,
-      "draw": 1,
+      "games": 10,
+      "win": 8,
+      "draw": 0,
       "loss": 2,
       "unfinished": 0,
-      "stuck": 2,
-      "winShare": 0.67,
+      "stuck": 0,
+      "winShare": 0.8,
       "chance": 0.25,
-      "medianPlies": 215,
-      "seconds": 95,
-      "clearlyAhead": false
+      "medianPlies": 128,
+      "seconds": 80,
+      "clearlyAhead": true
     },
     "chess/dragon-chess": {
       "games": 10,
@@ -920,13 +920,13 @@
     "chess/four-handed-chess": {
       "games": 10,
       "win": 7,
-      "draw": 0,
-      "loss": 2,
+      "draw": 1,
+      "loss": 1,
       "unfinished": 1,
       "stuck": 0,
-      "winShare": 0.78,
+      "winShare": 0.88,
       "chance": 0.5,
-      "medianPlies": 240,
+      "medianPlies": 1418,
       "seconds": 3,
       "clearlyAhead": false
     },
@@ -1240,8 +1240,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 63,
-      "seconds": 79,
+      "medianPlies": 55,
+      "seconds": 54,
       "clearlyAhead": true
     },
     "chess/madrasi": {
@@ -1938,17 +1938,17 @@
       "clearlyAhead": true
     },
     "chess/stupidhouse": {
-      "games": 4,
-      "win": 3,
+      "games": 2,
+      "win": 1,
       "draw": 0,
-      "loss": 0,
-      "unfinished": 1,
+      "loss": 1,
+      "unfinished": 0,
       "stuck": 0,
-      "winShare": 1,
+      "winShare": 0.5,
       "chance": 0.5,
-      "medianPlies": 140,
-      "seconds": 120,
-      "clearlyAhead": true
+      "medianPlies": 477,
+      "seconds": 113,
+      "clearlyAhead": false
     },
     "chess/suicide-chess": {
       "games": 10,
@@ -1991,15 +1991,15 @@
     },
     "chess/tandem-chess": {
       "games": 10,
-      "win": 6,
+      "win": 7,
       "draw": 1,
       "loss": 0,
-      "unfinished": 3,
+      "unfinished": 2,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 191,
-      "seconds": 800,
+      "medianPlies": 393,
+      "seconds": 603,
       "budget": 900,
       "plies": 2000,
       "clearlyAhead": false
@@ -2135,17 +2135,17 @@
       "clearlyAhead": true
     },
     "chess/vierschach": {
-      "games": 10,
+      "games": 8,
       "win": 7,
-      "draw": 3,
+      "draw": 1,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 97,
-      "seconds": 98,
-      "clearlyAhead": false
+      "medianPlies": 116,
+      "seconds": 100,
+      "clearlyAhead": true
     },
     "chess/weak": {
       "games": 10,
@@ -2200,16 +2200,16 @@
       "clearlyAhead": true
     },
     "chess/yalta-chess": {
-      "games": 4,
-      "win": 4,
+      "games": 5,
+      "win": 5,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.33,
-      "medianPlies": 201,
-      "seconds": 100,
+      "medianPlies": 129,
+      "seconds": 103,
       "clearlyAhead": true
     },
     "dou-shou-qi/standard": {
@@ -3573,8 +3573,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.25,
-      "medianPlies": 362,
-      "seconds": 113,
+      "medianPlies": 313,
+      "seconds": 96,
       "clearlyAhead": true
     },
     "shogi/gorogoro-plus": {
