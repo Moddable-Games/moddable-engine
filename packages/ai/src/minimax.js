@@ -187,9 +187,75 @@ export function createMinimax(simulator, opts = {}) {
       if (bestResults[0].score >= 90000) break
     }
 
-    const result = selectMove(bestResults, topN, spread)
+    const result = paranoid
+      ? guardedSelect(scratch, playerIndex, bestResults)
+      : selectMove(bestResults, topN, spread)
     const chosenBy = lastSearch.depthCompleted ? 'search' : lastSearch.rootScored ? 'partial' : 'unscored'
     return finish(result || moves[0], chosenBy)
+  }
+
+  // With four seats a search two plies deep ends before the seat that moves
+  // three turns on has played, so a move that lets that seat knock the
+  // searcher out in one is as good as any other to it (engine#272). In Gygax
+  // Chess for Four, any early move of a seat's Dragon let the seat three
+  // turns on mate it at once, and four AIs lost an army in the first round.
+  //
+  // The move chosen is tried against every other seat's replies, each as if
+  // that seat moved next: a reply after which the searcher is out, or in
+  // check with no move, rules the move out and the choice is made again
+  // without it. A reply found to knock the searcher out is remembered and
+  // tried first against every later choice, since one threat usually answers
+  // most of them; a full round of replies is tried for at most GUARD_SCANS
+  // choices, and after that a choice needs only to survive the threats
+  // already found. A safe first choice costs one round of replies. Where
+  // nothing survives, the first choice stands.
+  const GUARD_SCANS = 6
+  const moveKey = (move) => JSON.stringify(move)
+  function knockedOutBy(state, searcher) {
+    if (!ownsPieces(state, searcher)) return true
+    if (typeof simulator.isInCheck !== 'function' || !simulator.isInCheck(state, searcher)) return false
+    return simulator.getLegalMoves(state, searcher).length === 0
+  }
+  function knocksOut(state, reply, seat, searcher) {
+    const { state: next } = simulator.applyMove(state, reply, seat)
+    return paranoidOutcome(next, seat, searcher) === -WIN || knockedOutBy(next, searcher)
+  }
+  function threatAfter(state, move, searcher, threats, scan) {
+    const { state: after } = simulator.applyMove(state, move, searcher)
+    for (const threat of threats) {
+      if (!ownsPieces(after, threat.seat)) continue
+      const reply = searchMoves(after, threat.seat).find(m => moveKey(m) === threat.key)
+      if (reply && knocksOut(after, reply, threat.seat, searcher)) return threat
+    }
+    if (!scan) return null
+    for (let seat = 0; seat < simulator.playerCount; seat++) {
+      if (seat === searcher || !ownsPieces(after, seat)) continue
+      for (const reply of searchMoves(after, seat)) {
+        if (knocksOut(after, reply, seat, searcher)) return { seat, key: moveKey(reply) }
+      }
+    }
+    return null
+  }
+  function guardedSelect(state, searcher, ranked) {
+    const first = selectMove(ranked, topN, spread)
+    const threats = []
+    let scans = 0
+    let pool = ranked
+    let choice = first
+    while (choice) {
+      const scan = scans < GUARD_SCANS
+      const threat = threatAfter(state, choice, searcher, threats, scan)
+      if (!threat) return choice
+      // A threat not already known was found by a full round of replies.
+      if (!threats.includes(threat)) {
+        threats.push(threat)
+        scans++
+      }
+      pool = pool.filter(entry => entry.move !== choice)
+      if (!pool.length) break
+      choice = selectMove(pool, topN, spread)
+    }
+    return first
   }
 
   // A game of more than two seats, every seat for itself, is searched as
@@ -212,13 +278,31 @@ export function createMinimax(simulator, opts = {}) {
     return cells.some(cell => cell && cell.owner === seat)
   }
 
+  // What a drawn end is worth to the searching seat: what it would be worth
+  // were every seat still playing level. A seat's score is its own count less
+  // everyone else's, so with more than two seats even a level position scores
+  // below nothing, and the level score is the mean of every standing seat's
+  // own (0 between two, as in negamax). A draw was scored as the position it
+  // ended in, so a seat far ahead saw a stalemate as good as playing on, and
+  // Gygax Chess for Four's last two armies drew at ply 1,007 with one of them
+  // down to its King and a handful of pieces.
+  function drawValue(state) {
+    let total = 0, standing = 0
+    for (let seat = 0; seat < simulator.playerCount; seat++) {
+      if (!ownsPieces(state, seat)) continue
+      total += simulator.evaluatePosition(state, seat)
+      standing++
+    }
+    return standing ? total / standing : 0
+  }
+
   // What the game's own verdict is worth to the searching seat, or null where
   // the game goes on: a seat knocked out is the end only if it is the
   // searcher.
   function paranoidOutcome(state, mover, searcher) {
     const outcome = simulator.outcomeAfter(state, mover)
     if (outcome === null || outcome === undefined) return null
-    if (outcome === 'draw') return simulator.evaluatePosition(state, searcher)
+    if (outcome === 'draw') return drawValue(state)
     if (typeof outcome === 'number') return outcome === searcher ? WIN : -WIN
     if (Array.isArray(outcome.team)) return outcome.team.includes(searcher) ? WIN : -WIN
     if (outcome.eliminate !== undefined) {
@@ -240,7 +324,7 @@ export function createMinimax(simulator, opts = {}) {
     if (moves.length === 0) {
       if (current === searcher) {
         const lost = !ownsPieces(state, searcher) || (simulator.isInCheck && simulator.isInCheck(state, current))
-        return lost ? -WIN : simulator.evaluatePosition(state, searcher)
+        return lost ? -WIN : drawValue(state)
       }
       // A seat with nothing to move - knocked out, its army gone - is passed.
       return paranoidSearch(state, simulator.nextPlayer(current, false), searcher, mover, depth - 1, alpha, beta, ply + 1)

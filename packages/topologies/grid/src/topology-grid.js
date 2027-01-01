@@ -238,13 +238,28 @@ export function createGridTopology(config) {
     return [...neighbours(coord), ...diagonalNeighbours(coord)]
   }
 
+  // Steps between two cells: rows, columns and, on a board of several planes,
+  // the planes between them. A cell index on a later plane counts its rows on
+  // from the planes before it, so the plane is taken off before the rows are.
   function distance(a, b) {
+    if (layers > 1 && typeof a === 'number' && typeof b === 'number') {
+      const [r1, c1] = toRC(a % plane)
+      const [r2, c2] = toRC(b % plane)
+      return Math.abs(r1 - r2) + Math.abs(c1 - c2) + Math.abs(layerOf(a) - layerOf(b))
+    }
     const [r1, c1] = typeof a === 'number' ? toRC(a) : a
     const [r2, c2] = typeof b === 'number' ? toRC(b) : b
     return Math.abs(r1 - r2) + Math.abs(c1 - c2)
   }
 
+  // The most steps along any one axis: 1 for every cell touching another,
+  // the planes above and below included.
   function chebyshev(a, b) {
+    if (layers > 1 && typeof a === 'number' && typeof b === 'number') {
+      const [r1, c1] = toRC(a % plane)
+      const [r2, c2] = toRC(b % plane)
+      return Math.max(Math.abs(r1 - r2), Math.abs(c1 - c2), Math.abs(layerOf(a) - layerOf(b)))
+    }
     const [r1, c1] = typeof a === 'number' ? toRC(a) : a
     const [r2, c2] = typeof b === 'number' ? toRC(b) : b
     return Math.max(Math.abs(r1 - r2), Math.abs(c1 - c2))

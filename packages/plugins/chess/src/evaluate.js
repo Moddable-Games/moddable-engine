@@ -8,6 +8,15 @@ const PIECE_VALUES = {
   advisor: 200, guard: 250, cannon: 450, elephant: 200,
 }
 
+// What the count gives a piece it has no value for. The plugin, which knows
+// how such a piece moves, adds what it is worth beyond this.
+export const UNVALUED_PIECE = 100
+export const hasPieceValue = (type) => Object.prototype.hasOwnProperty.call(PIECE_VALUES, type)
+
+// The board the position tables are drawn for. Anywhere else the count is
+// material alone, and the plugin adds what position is worth.
+export const hasPositionTables = (board) => board.length === 64
+
 const PST_PAWN = [
    0,  0,  0,  0,  0,  0,  0,  0,
   50, 50, 50, 50, 50, 50, 50, 50,
@@ -65,12 +74,12 @@ export function chessEvaluate(state, playerIndex) {
   let score = 0
   const board = state.board
   if (!board) return 0
-  const is8x8 = board.length === 64
+  const is8x8 = hasPositionTables(board)
 
   for (let i = 0; i < board.length; i++) {
     const piece = board[i]
     if (!piece) continue
-    const value = PIECE_VALUES[piece.type] || 100
+    const value = PIECE_VALUES[piece.type] || UNVALUED_PIECE
     const positional = is8x8 ? pstBonus(piece.type, i, piece.owner) : 0
     if (piece.owner === playerIndex) {
       score += value + positional

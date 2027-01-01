@@ -29,10 +29,12 @@ export function createSimulatorForFamily(family, state, opts = {}) {
   // they decide), so a variant gets a search that chases its ending without
   // writing an evaluator.
   // A rule whose reading the family's would contradict replaces it. A plugin
-  // may add what it knows of endings (`endgameEvaluate`) to the family's.
+  // may add what it knows of the position (`positionEvaluate`: pieces the
+  // family's count has no value for, where they stand, how an ending is won)
+  // to the family's.
   const familyEvaluate = opts.evaluate || getEvaluator(family)
-  const base = familyEvaluate && typeof plugin.endgameEvaluate === 'function'
-    ? (state, playerIndex) => familyEvaluate(state, playerIndex) + plugin.endgameEvaluate(state, playerIndex)
+  const base = familyEvaluate && typeof plugin.positionEvaluate === 'function'
+    ? (state, playerIndex) => familyEvaluate(state, playerIndex) + plugin.positionEvaluate(state, playerIndex)
     : familyEvaluate
   const evaluate = plugin.ruleEvaluate
     ? plugin.ruleEvaluateReplaces

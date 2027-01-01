@@ -78,6 +78,17 @@ describe('topology-grid', () => {
     expect(grid.distance(grid.toIndex(0, 0), grid.toIndex(7, 7))).toBe(14)
   })
 
+  test('distance counts the planes between two cells, not the rows before them', () => {
+    const stack = createGridTopology({ rows: 18, cols: 18, layers: 3, layerAdjacency: 'stacked' })
+    const plane = 18 * 18
+    const cell = (layer, r, c) => layer * plane + r * 18 + c
+    expect(stack.distance(cell(0, 17, 9), cell(1, 17, 9))).toBe(1)
+    expect(stack.distance(cell(0, 17, 8), cell(2, 17, 9))).toBe(3)
+    expect(stack.distance(cell(1, 0, 0), cell(1, 2, 3))).toBe(5)
+    expect(stack.chebyshev(cell(0, 16, 8), cell(1, 17, 9))).toBe(1)
+    expect(stack.chebyshev(cell(0, 17, 9), cell(2, 17, 9))).toBe(2)
+  })
+
   test('chebyshev distance', () => {
     expect(grid.chebyshev(0, 63)).toBe(7)
     expect(grid.chebyshev(grid.toIndex(0, 0), grid.toIndex(2, 3))).toBe(3)

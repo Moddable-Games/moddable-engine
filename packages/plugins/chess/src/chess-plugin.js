@@ -1,6 +1,7 @@
 import { warnUnknownConfigKeys } from '../../../core/index.js'
 import { rider, leaper, compose, divergent, confine, positional, reboundRider, targeted, warp, cross, inwardOnly, fromConfig, OFFSETS, orientSpec } from '../../../piece-behaviour/index.js'
 import { randomBackRank } from './variants/chess960.js'
+import { UNVALUED_PIECE, hasPieceValue, hasPositionTables } from './evaluate.js'
 // Every config key this plugin reads. Exported so the corpus guard and the
 // authoring docs share one source of truth, and kept separate from `defaults`,
 // which only lists the keys that carry a default value.
@@ -3570,6 +3571,11 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     if (repeated !== null) return repeated
     const bare = bareKingOutcome(slice, playerIdx)
     if (bare !== null) return bare
+    // A stalemate at a table of more than two, recorded when the move that
+    // caused it was applied: the search reads it as the draw it is, where it
+    // had passed the stalemated seat and played on, and a seat far ahead took
+    // its rival's last piece but the King and drew the game.
+    if (config.playerCount > 2 && slice._stalemate !== undefined && slice._stalemate !== null) return 'draw'
     if (!config.winCondition) return null
     const result = config.winCondition(slice, { currentPlayer: playerIdx, config })
     if (result !== null && result !== undefined) return result
@@ -4427,9 +4433,19 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     for (const pos of pieces) steps += Math.min(...royals.map(royal => topology.distance(pos, royal)))
     return steps / pieces.length
   }
+  // At a table of more than two it applies once two seats are left standing.
   function endgameEvaluate(slice, seat) {
-    if (config.playerCount > 2 || !slice || !Array.isArray(slice.board)) return 0
-    const opponent = 1 - seat
+    if (!slice || !Array.isArray(slice.board)) return 0
+    let opponent = 1 - seat
+    if (config.playerCount > 2) {
+      const standing = new Set()
+      for (const pos of allPositions()) {
+        const cell = getCell(slice.board, pos)
+        if (cell) standing.add(cell.owner)
+      }
+      if (standing.size !== 2 || !standing.has(seat)) return 0
+      opponent = [...standing].find(owner => owner !== seat)
+    }
     const bare = (side) => {
       let royal = false
       for (const pos of allPositions()) {
@@ -4442,10 +4458,102 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     }
     const hunted = bare(opponent) && !bare(seat) ? opponent : bare(seat) && !bare(opponent) ? seat : null
     if (hunted === null) return 0
-    const full = { __players: { currentIndex: hunted, count: 2 } }
+    const hunter = hunted === opponent ? seat : opponent
+    const full = { __players: { currentIndex: hunted, count: config.playerCount || 2 } }
     const room = getLegalMoves({ ...slice, _thrown: undefined }, full).length
-    const pressure = HERD * room + CLOSE_IN * closeness(slice, 1 - hunted, hunted)
+    const pressure = HERD * room + CLOSE_IN * closeness(slice, hunter, hunted)
     return hunted === opponent ? -pressure : pressure
+  }
+
+  // What the AI adds to the family's count on boards its tables were not
+  // drawn for: the pieces it has no value for, and where the pieces stand.
+  //
+  // The count knows the pieces of orthodox chess and its common fairies, and
+  // gives any other piece a Pawn's worth, so on a board of pieces of its own
+  // (Gygax Chess's Mage and Warrior alike) the search would trade anything
+  // for anything. A piece is worth what it reaches instead: the moves it has
+  // from a spread of cells on an empty board, which gives an orthodox Queen,
+  // Rook and Pawn close to their usual values.
+  //
+  // The count's position tables are for the 8×8 board only. Elsewhere a
+  // search that counts material alone has no reason to move a piece that is
+  // not about to capture, and armies on a large board shuffle in place until
+  // the quiet-move limit draws the game. Each step between a piece and the
+  // nearest King it is playing against counts against its side, so pieces
+  // that have nothing to take close in.
+  //
+  // What the pull takes toward the enemy must not be what covers its own
+  // King. Each piece touching a King of its own side counts for that side, so
+  // a search too shallow to see the seat that would strike (in Gygax Chess for
+  // Four, two seats on) still sees what it gives up by moving a King's cover.
+  const MOBILITY_VALUE = 35
+  const PULL = 4
+  const SHELTER = 60
+  const SAMPLE_CELLS = 64
+  const reachValues = new Map()
+  function reachValue(type, boardLength) {
+    if (reachValues.has(type)) return reachValues.get(type)
+    let value = UNVALUED_PIECE
+    try {
+      const cells = allPositions()
+      const stride = Math.max(1, Math.floor(cells.length / SAMPLE_CELLS))
+      const empty = new Array(boardLength).fill(null)
+      let moves = 0, sampled = 0
+      for (let i = 0; i < cells.length; i += stride) {
+        const board = empty.slice()
+        board[cells[i]] = { type, owner: 0 }
+        moves += generateMovesForPiece(cells[i], { board }, 0).length
+        sampled++
+      }
+      if (sampled) value = Math.max(UNVALUED_PIECE, UNVALUED_PIECE + MOBILITY_VALUE * moves / sampled)
+    } catch {
+      value = UNVALUED_PIECE
+    }
+    reachValues.set(type, value)
+    return value
+  }
+  function positionEvaluate(slice, seat) {
+    if (!slice || !Array.isArray(slice.board)) return 0
+    const board = slice.board
+    let score = endgameEvaluate(slice, seat)
+    const pull = hasPositionTables(board) || typeof topology?.distance !== 'function'
+      ? null
+      : []
+    const royals = []
+    for (const pos of allPositions()) {
+      const cell = board[pos]
+      if (!cell) continue
+      if (isRoyal(cell.type, cell.owner)) {
+        royals.push([pos, cell.owner])
+        continue
+      }
+      if (!hasPieceValue(cell.type)) {
+        const extra = reachValue(cell.type, board.length) - UNVALUED_PIECE
+        score += cell.owner === seat ? extra : -extra
+      }
+      if (pull) pull.push([pos, cell.owner])
+    }
+    if (pull && royals.length) {
+      const touching = typeof topology.chebyshev === 'function'
+        ? (a, b) => topology.chebyshev(a, b) === 1
+        : (a, b) => topology.distance(a, b) === 1
+      for (const [pos, owner] of pull) {
+        const team = teamOf(owner)
+        let nearest = Infinity
+        let covers = false
+        for (const [royal, royalOwner] of royals) {
+          if (team.includes(royalOwner)) {
+            if (royalOwner === owner && touching(pos, royal)) covers = true
+            continue
+          }
+          const steps = topology.distance(pos, royal)
+          if (steps < nearest) nearest = steps
+        }
+        const worth = (covers ? SHELTER : 0) - (nearest === Infinity ? 0 : PULL * nearest)
+        score += owner === seat ? worth : -worth
+      }
+    }
+    return score
   }
 
   function hasRoyal(board, seat) {
@@ -4582,7 +4690,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       })
       : undefined,
     checkWinConditionOnly,
-    endgameEvaluate,
+    positionEvaluate,
     // What the seat panel shows where a die is thrown or captures are scored:
     // the seat's points, and the throw of the seat to move.
     describeSeat: throwSpec || captureValues ? (slice, seat) => {

@@ -2,6 +2,16 @@
 
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
+#### 2027-01-01
+- Four AIs finish Gygax Chess for Four: Scarlet won at ply 790, in about four minutes, with no army lost before ply 380. Every earlier game had been drawn by the quiet-move limit, between plies 800 and 1,227. Four changes to the AI brought it about:
+  - On a board the chess count's position tables were not drawn for (anything but 8×8), each piece the count has no value for is worth what it reaches: the moves it has from a spread of cells on an empty board. Gygax Chess's Mage had been worth the same as its Warrior
+  - On those boards each step between a piece and the nearest King it plays against counts against its side, and each piece touching its own King counts for it. Armies had no reason to move a piece that was not about to capture, and shuffled until the game was drawn
+  - In a game of more than two seats, every seat for itself, the move chosen is tried against every other seat's replies, and one that lets any seat knock the searcher out at once is not played. Any early move of a Gygax Dragon let the seat three turns on mate it, beyond what a search two plies deep can see
+  - A drawn end there is worth what a level game is worth, the mean of every standing seat's score, where it had been worth the position it ended in, so a seat far ahead saw a stalemate as no worse than playing on. Once two seats are left, a bare King is herded to mate as it is between two players
+- In a game of more than two seats the AI's search reads a stalemate the last move caused as a draw, where it had passed the stalemated seat and played on: a seat far ahead took its rival's last piece but the King and drew a game it had won
+- A grid of several planes measures distance by rows, columns and planes, where a cell on a later plane had counted every row of the planes before it
+- A Quang Trung puzzle's count of wrong first moves is measured again (5, not 48) now that bent movers attack in the check test
+
 #### 2026-12-31
 - In games of partners the AI scores a position for its team, its own side less the other, where a partner's pieces had counted against it. Vierschach's AI, which threw whenever its search reached a seat with no move, plays again: 4 wins and 6 draws in ten against random movers
 - A sweep of random play across every variant found two more Kings taken while the game played on. Metamachy's Eagle and every other bent mover attacked nothing in the check test, because the test reads a board whose pieces carry no enemy mark, so a King could stand where an Eagle took it. Alice Chess tested a move where the piece landed, not on the other board where it ends up, so a King crossed beside a Rook. Both are tested correctly now
