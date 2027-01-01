@@ -178,9 +178,15 @@ export function createLandlordsPlugin(variantConfig = {}, context = {}) {
     return standing(slice, player) - Math.max(...others)
   }
 
+  // A small mistake, for the AI's easier levels: the cheapest lot's price,
+  // where a chess evaluation's is a pawn. The search counts money.
+  const lotPrices = spaces.map(space => space.price).filter(price => price > 0)
+  const evaluationScale = lotPrices.length ? Math.min(...lotPrices) : 100
+
   return {
     sliceName: 'landlords',
     evaluate,
+    evaluationScale,
     // `applyMove` returns a new slice and does not touch the one it is handed,
     // so the search does not have to hand it a private copy. Proved rather than
     // asserted: `applymove-is-pure.test.js` plays every playable variant and

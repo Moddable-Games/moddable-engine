@@ -32,6 +32,12 @@ export function createMinimax(simulator, opts = {}) {
   const timeMs = opts.timeLimit || config.timeMs || 800
   const topN = opts.topN !== undefined ? opts.topN : config.topN || 1
   const spread = opts.spread !== undefined ? opts.spread : config.spread || 0
+  // How big a small mistake is, in the game's own evaluation: the spread
+  // weighs moves this far apart as a pawn's difference is weighed in chess.
+  // A game that counts in other units says so (`evaluationScale`); the
+  // Landlord's Game counts money, and at 100 easy turned down a lot worth
+  // buying a third of the time.
+  const mistakeScale = simulator.plugin?.evaluationScale > 0 ? simulator.plugin.evaluationScale : 100
   const boardSizeLimit = opts.boardSizeLimit !== undefined ? opts.boardSizeLimit : true
   const deterministic = !!opts.deterministic
   const nodeBudget = opts.nodes || config.nodes || 30000
@@ -639,7 +645,7 @@ export function createMinimax(simulator, opts = {}) {
     const best = pool[0].score
     const weights = pool.map(entry => {
       const diff = best - entry.score
-      return Math.exp(-diff / (temperature * 100))
+      return Math.exp(-diff / (temperature * mistakeScale))
     })
 
     const totalWeight = weights.reduce((a, b) => a + b, 0)
