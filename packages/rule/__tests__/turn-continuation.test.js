@@ -94,6 +94,7 @@ describe('turn.continuation', () => {
     expect(() => createTurnContinuationRule({ early: 'sometimes' })).toThrow(/early must be/)
     expect(() => createTurnContinuationRule({ earns: -1 })).toThrow(/earns must be/)
     expect(() => createTurnContinuationRule({ earnedBy: 'same' })).toThrow(/earnedBy must be/)
+    expect(() => createTurnContinuationRule({ stuck: 'loss' })).toThrow(/stuck must be/)
     expect(() => createTurnContinuationRule({ earnedMarked: 'maybe' })).toThrow(/earnedMarked must be/)
   })
 

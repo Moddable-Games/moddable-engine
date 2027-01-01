@@ -25,6 +25,11 @@
 //               earn it; 'any' (the default)
 //   earnedMarked 'forbidden': an earned move may not itself be marked;
 //               'allowed' (the default)
+//   stuck       what happens when the seat to move, partway through its
+//               turn, has no move it may make: 'draw' (Progressive: "If,
+//               during their turn, a player has no legal moves but is not in
+//               check, the game is a draw by progressive stalemate"). Unset,
+//               the rule says nothing and the game's own endings decide
 //
 // What the game supplies:
 //
@@ -68,6 +73,9 @@ export function createTurnContinuationRule(config = {}) {
   const earnedMarked = config.earnedMarked || 'allowed'
   if (earnedMarked !== 'allowed' && earnedMarked !== 'forbidden') throw new Error(`turn.continuation: earnedMarked must be "allowed" or "forbidden", not "${earnedMarked}"`)
 
+  const stuck = config.stuck || null
+  if (stuck !== null && stuck !== 'draw') throw new Error(`turn.continuation: stuck must be "draw", not "${stuck}"`)
+
   const isMarked = (move, state, ctx) => Boolean(config.marked && config.marked(move, state, ctx))
   // Whether the turn under way is in its earned moves.
   const earning = (turn, seat) => Boolean(turn.extra) && turn.moves >= allowed(turn.number, seat)
@@ -92,6 +100,7 @@ export function createTurnContinuationRule(config = {}) {
       earns: { type: 'number', default: 0 },
       earnedBy: { type: 'string', default: 'any', enum: ['any', 'other'] },
       earnedMarked: { type: 'string', default: 'allowed', enum: ['allowed', 'forbidden'] },
+      stuck: { type: 'string', default: null, enum: ['draw'] },
       marked: { type: 'function', default: null },
       earners: { type: 'function', default: null },
       mover: { type: 'function', default: null },
@@ -101,6 +110,18 @@ export function createTurnContinuationRule(config = {}) {
     hooks: {
       init() {
         return { _turn: { number: 0, moves: 0 } }
+      },
+
+      // Asked after a move, of the seat that made it: partway through its
+      // turn that seat moves again, and a seat with nothing it may move is
+      // stuck. A turn's first move is the game's own stalemate to judge.
+      // The AI's quick test has no full state to list moves from, and leaves
+      // the position to the search's own reading of a seat with no move.
+      checkWin(state, ctx) {
+        if (!stuck || !config.movesFor || !ctx.fullState) return null
+        if (turnOf(state).moves === 0) return null
+        const moves = this.moveFilter(config.movesFor(state, ctx.playerIndex, ctx), state, ctx)
+        return moves.length ? null : stuck
       },
 
       moveFilter(legal, state, ctx) {
