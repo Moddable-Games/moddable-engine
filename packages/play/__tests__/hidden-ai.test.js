@@ -106,3 +106,26 @@ describe('the chess belief holds only what the seat may know', () => {
     expect(b.board.filter(c => c && c.owner === 1 && c.type === 'king').length).toBe(1)
   })
 })
+
+// A try the referee can allow only as a capture costs nothing when refused,
+// so the AI makes it first. Ranked by its belief, which rarely puts a piece
+// on the square, a Pawn's capture of an unseen piece came last, and
+// Kriegspiel's AI drew 25 games in 30 against a random mover (engine#279).
+describe('tries that can only capture go first', () => {
+  it("a Kriegspiel Pawn's capture onto an unseen square is tried before any quiet move", () => {
+    const game = createGameForFamily('chess', { variant: 'kriegspiel', rngSeed: 3 })
+    const sq = (name) => (8 - Number(name[1])) * 8 + (name.charCodeAt(0) - 97)
+    // 1. e4 Nf6 2. Nc3 Nd5: the Black Knight stands on d5, where White's
+    // belief (the opening army on its opening squares) has nothing.
+    for (const [from, to] of [['e2', 'e4'], ['g8', 'f6'], ['b1', 'c3'], ['f6', 'd5']]) {
+      const move = game.getLegalMoves().find(m => m.from === sq(from) && m.to === sq(to))
+      game.applyMove(move)
+    }
+    const slice = game.getState().slice
+    const ai = aiFor('chess', 'kriegspiel')
+    const tries = ai.triesFor(slice, 0)
+    const pawnTakes = (t) => t.from === sq('e4') && (t.to === sq('d5') || t.to === sq('f5'))
+    expect(pawnTakes(tries[0])).toBe(true)
+    expect(ai.pickMove(slice, 0)).toMatchObject({ from: sq('e4'), to: sq('d5') })
+  })
+})

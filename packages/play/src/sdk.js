@@ -142,7 +142,13 @@ export function createAI(family, variant, opts = {}) {
       return { tried, first, score, order }
     })
     scored.sort((a, b) => (b.first - a.first) || (b.score - a.score) || (a.order - b.order))
-    return scored.map(entry => entry.tried)
+    // Tries the referee can allow only as captures go first: refused, they
+    // cost nothing, and allowed, they take a piece. Ranked by the belief
+    // alone they came last, since the belief rarely puts a piece on the
+    // square, and Kriegspiel's AI drew 25 games in 30 against a random mover.
+    const probes = typeof plugin.probesForSeat === 'function' ? plugin.probesForSeat(slice, seat) || [] : []
+    const isProbe = (tried) => probes.length > 0 && plugin.matchMove(tried, probes) != null
+    return [...scored.filter(e => isProbe(e.tried)), ...scored.filter(e => !isProbe(e.tried))].map(entry => entry.tried)
   }
 
   function pickByTrying(slice, seat) {

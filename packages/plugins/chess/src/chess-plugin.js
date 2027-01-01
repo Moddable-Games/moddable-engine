@@ -3974,6 +3974,34 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return [...seen.values()]
   }
 
+  // The tries that can only be allowed as captures: a Pawn's diagonal onto a
+  // square the seat cannot see. The referee refusing one costs nothing (the
+  // player "must keep trying until a legal move is made"), and allowing one
+  // takes a piece, so a seat loses nothing by making them first. Worked out
+  // from the seat's view alone, like the tries themselves.
+  function probesForSeat(slice, seat) {
+    if (seesItsMoves || !pawnConfig) return []
+    const view = projectForSeat(slice, seat)
+    const hidden = new Set(view.hidden || [])
+    if (!hidden.size) return []
+    const opponent = (seat + 1) % Math.max(2, config.playerCount || 2)
+    const filled = Array.isArray(view.board) ? view.board.slice() : { ...view.board }
+    for (const pos of hidden) filled[pos] = { type: 'pawn', owner: opponent }
+    const filledSlice = { ...view, board: filled }
+    const viewBoard = buildViewBoard(filled, seat)
+    const out = new Map()
+    for (const pos of allPositions()) {
+      const piece = getCell(view.board, pos)
+      if (!piece || piece.owner !== seat || pieceConfigs[piece.type]?.movement !== 'pawn') continue
+      for (const m of generateMovesForPiece(pos, filledSlice, seat, viewBoard)) {
+        if (!hidden.has(m.to)) continue
+        const tried = triedAs(m)
+        out.set(JSON.stringify(tried), tried)
+      }
+    }
+    return [...out.values()]
+  }
+
   // A whole position the seat's AI may search, built from nothing but what the
   // seat can see and what every player knows: the opening position
   // (engine#225). A piece the seat sees stands where it is seen. Each of the
@@ -4798,7 +4826,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       knowledgeOf = knowledge
       seesItsMoves = settings.sees === 'own-and-moves'
       announcesCaptures = settings.announce === 'captures'
-      return { projectForSeat, legalMovesForSeat, matchMove, beliefForSeat }
+      return { projectForSeat, legalMovesForSeat, matchMove, beliefForSeat, probesForSeat }
     },
     positionKey,
     isInCheck,
