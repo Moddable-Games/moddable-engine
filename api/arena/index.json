@@ -88,7 +88,13 @@
       "seconds": 8,
       "budget": 900,
       "plies": 8000,
-      "clearlyAhead": false
+      "clearlyAhead": false,
+      "randomSeat": {
+        "games": 10,
+        "win": 3,
+        "draw": 2,
+        "loss": 5
+      }
     },
     "backgammon/fevga": {
       "games": 10,
@@ -186,7 +192,13 @@
       "aheadShare": 1,
       "medianPlies": 144,
       "seconds": 0,
-      "clearlyAhead": false
+      "clearlyAhead": false,
+      "randomSeat": {
+        "games": 10,
+        "win": 2,
+        "draw": 1,
+        "loss": 7
+      }
     },
     "bavarian-32/skat": {
       "games": 10,
@@ -733,7 +745,13 @@
       "chance": 0.5,
       "medianPlies": 28,
       "seconds": 16,
-      "clearlyAhead": false
+      "clearlyAhead": false,
+      "randomSeat": {
+        "games": 10,
+        "win": 2,
+        "draw": 4,
+        "loss": 4
+      }
     },
     "chess/displacement-chess": {
       "games": 10,
@@ -2251,7 +2269,13 @@
       "aheadShare": 0.2,
       "medianPlies": 12,
       "seconds": 0,
-      "clearlyAhead": false
+      "clearlyAhead": false,
+      "randomSeat": {
+        "games": 10,
+        "win": 4,
+        "draw": 1,
+        "loss": 5
+      }
     },
     "double-six-dominoes/chickenfoot": {
       "games": 10,
@@ -2605,7 +2629,13 @@
       "chance": 0.25,
       "medianPlies": 33,
       "seconds": 0,
-      "clearlyAhead": false
+      "clearlyAhead": false,
+      "randomSeat": {
+        "games": 10,
+        "win": 4,
+        "draw": 0,
+        "loss": 6
+      }
     },
     "french-32/belote": {
       "games": 10,
@@ -2990,7 +3020,13 @@
       "chance": 0.5,
       "medianPlies": 127,
       "seconds": 0,
-      "clearlyAhead": false
+      "clearlyAhead": false,
+      "randomSeat": {
+        "games": 10,
+        "win": 5,
+        "draw": 0,
+        "loss": 5
+      }
     },
     "landlords-game/prosperity": {
       "games": 10,
@@ -3380,7 +3416,13 @@
       "chance": 0.5,
       "medianPlies": 106,
       "seconds": 0,
-      "clearlyAhead": false
+      "clearlyAhead": false,
+      "randomSeat": {
+        "games": 10,
+        "win": 6,
+        "draw": 0,
+        "loss": 4
+      }
     },
     "pachisi/seven-shell": {
       "games": 10,
@@ -3497,7 +3539,13 @@
       "chance": 0.5,
       "medianPlies": 372,
       "seconds": 0,
-      "clearlyAhead": false
+      "clearlyAhead": false,
+      "randomSeat": {
+        "games": 10,
+        "win": 5,
+        "draw": 0,
+        "loss": 5
+      }
     },
     "shogi/annan-shogi": {
       "games": 10,
@@ -3942,7 +3990,13 @@
       "chance": 0.25,
       "medianPlies": 53,
       "seconds": 0,
-      "clearlyAhead": false
+      "clearlyAhead": false,
+      "randomSeat": {
+        "games": 10,
+        "win": 2,
+        "draw": 0,
+        "loss": 8
+      }
     },
     "standard-52/cribbage": {
       "games": 10,
@@ -4169,7 +4223,13 @@
       "seconds": 6,
       "budget": 600,
       "plies": 20000,
-      "clearlyAhead": false
+      "clearlyAhead": false,
+      "randomSeat": {
+        "games": 10,
+        "win": 2,
+        "draw": 0,
+        "loss": 1
+      }
     },
     "standard-52/whist": {
       "games": 10,
@@ -4413,7 +4473,13 @@
       "aheadShare": 1,
       "medianPlies": 314,
       "seconds": 0,
-      "clearlyAhead": false
+      "clearlyAhead": false,
+      "randomSeat": {
+        "games": 10,
+        "win": 0,
+        "draw": 4,
+        "loss": 6
+      }
     },
     "tarot-78/konigrufen": {
       "games": 10,
@@ -4427,7 +4493,13 @@
       "aheadShare": 0.7,
       "medianPlies": 292,
       "seconds": 0,
-      "clearlyAhead": false
+      "clearlyAhead": false,
+      "randomSeat": {
+        "games": 10,
+        "win": 1,
+        "draw": 0,
+        "loss": 9
+      }
     },
     "xiangqi/banqi": {
       "games": 10,
