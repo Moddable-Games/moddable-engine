@@ -336,4 +336,12 @@ describe("the search never fills the mover's own eye", () => {
       expect(mcts.search(state, 0)).toMatchObject({ action: 'pass' })
     }
   })
+
+  it('in a game won by a line, not by counting, a point among its own stones is still searched', async () => {
+    const { createGoCandidateMoves } = await import('../src/playout-policy.js')
+    const board = Array.from({ length: 81 }, (_, pos) => ([1, 9, 11, 19].includes(pos) ? 'black' : null))
+    const moves = [{ coord: 10 }, { coord: 40 }]
+    expect(createGoCandidateMoves()({ board, cols: 9, rows: 9, scoring: 'none' }, 0, moves)).toEqual(moves)
+    expect(createGoCandidateMoves()({ board, cols: 9, rows: 9, scoring: 'territory' }, 0, moves)).toEqual([{ coord: 40 }])
+  })
 })

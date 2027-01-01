@@ -184,9 +184,13 @@ export function createGoExpansionPolicy() {
 // The moves worth a search's time: every legal move but one that fills the
 // mover's own eye. A group keeps its life by its eyes, and the search, seeing
 // a filled eye cost nothing before its playouts ran out, filled them: its
-// armies shrank to one eye and were taken whole by a random mover.
+// armies shrank to one eye and were taken whole by a random mover. Only in a
+// game that ends by counting the board: in Gomoku or Capture Go a point
+// among one's own stones may be the winning move.
+const COUNTED = new Set(['territory', 'area'])
 export function createGoCandidateMoves() {
   return function goCandidateMoves(state, playerIndex, moves) {
+    if (!COUNTED.has(state.scoring)) return moves
     const board = state.board
     const size = board.length
     const cols = state.cols || Math.round(Math.sqrt(size))
