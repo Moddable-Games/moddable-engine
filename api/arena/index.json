@@ -4,7 +4,7 @@
   "difficulty": "easy",
   "budgetSeconds": 90,
   "measured": 340,
-  "clearlyAhead": 302,
+  "clearlyAhead": 303,
   "variants": {
     "agon/standard": {
       "games": 10,
@@ -1818,18 +1818,18 @@
     },
     "chess/shinobi": {
       "games": 10,
-      "win": 5,
-      "draw": 5,
+      "win": 10,
+      "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 113,
-      "seconds": 286,
+      "medianPlies": 28,
+      "seconds": 13,
       "budget": 1800,
       "plies": 6000,
-      "clearlyAhead": false
+      "clearlyAhead": true
     },
     "chess/shinobiplus": {
       "games": 10,
@@ -3319,14 +3319,14 @@
     },
     "morris/shax": {
       "games": 10,
-      "win": 5,
+      "win": 6,
       "draw": 0,
-      "loss": 5,
+      "loss": 4,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.5,
+      "winShare": 0.6,
       "chance": 0.5,
-      "medianPlies": 29,
+      "medianPlies": 26,
       "seconds": 0,
       "clearlyAhead": false
     },
