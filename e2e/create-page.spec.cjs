@@ -142,14 +142,15 @@ test('a variant\'s shared rules are shown in their panel, set, and exported', as
   await expect(rule('visibility').locator('input[type="checkbox"]')).toBeChecked()
   await expect(rule('win.no-pieces').locator('input[type="checkbox"]')).toBeChecked()
   await expect(rule('win.zone').locator('input[type="checkbox"]')).not.toBeChecked()
-  await expect(rule('visibility').locator('.shared-rule-setting input')).toHaveValue('own-and-moves')
+  const sees = rule('visibility').locator('.shared-rule-setting', { has: page.locator('.shared-rule-key', { hasText: /^sees$/ }) }).locator('input')
+  await expect(sees).toHaveValue('own-and-moves')
   // Not also held as raw YAML among the other settings.
   const settings = await page.$$eval('#extras-panel textarea', areas => areas.map(a => a.value).join('\n'))
   expect(settings).not.toContain('visibility')
 
   // Seeing only one's own pieces, and losing every piece wins.
-  await rule('visibility').locator('.shared-rule-setting input').fill('own')
-  await rule('visibility').locator('.shared-rule-setting input').dispatchEvent('change')
+  await sees.fill('own')
+  await sees.dispatchEvent('change')
   await rule('win.no-pieces').locator('input[type="checkbox"]').uncheck()
   const yaml = await exportYaml(page)
   expect(yaml).toMatch(/rules:\s*\n\s*- visibility:\s*\n?\s*sees: own\b/)
