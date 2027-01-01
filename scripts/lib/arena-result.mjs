@@ -16,6 +16,16 @@ export function winners(result, names, teams = null) {
   return [...all]
 }
 
+// Whether a game's answer after a move ends it. A seat knocked out of a game
+// that goes on (`{ eliminate }`, Chaturaji's King taken with others standing)
+// does not: the move pipeline drops the seat and plays on. The arena read it
+// as the end, found no winner in it, and scored the game a draw.
+export function endsGame(result) {
+  if (result === null || result === undefined) return false
+  if (typeof result === 'object' && 'eliminate' in result && !Array.isArray(result.team) && result.winner === undefined) return false
+  return true
+}
+
 // The teams a game's plugins declare, or null.
 export function teamsOf(game) {
   for (const plugin of game.raw.registry.getPlugins()) {

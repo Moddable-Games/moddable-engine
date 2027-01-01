@@ -65,3 +65,16 @@ describe('the random-seat yardstick', () => {
     expect(variants['standard-52/blackjack'].randomSeat).toBeUndefined()
   })
 })
+
+// A seat knocked out of a game that goes on ended the arena's game there, as
+// a draw: every Chaturaji game whose first King fell was scored drawn.
+describe('what ends an arena game', () => {
+  it('a seat knocked out of a game that goes on does not; a winner, a team or a draw does', async () => {
+    const { endsGame } = await import('../lib/arena-result.mjs')
+    expect(endsGame({ eliminate: 3, controlTo: 1 })).toBe(false)
+    expect(endsGame(null)).toBe(false)
+    expect(endsGame(2)).toBe(true)
+    expect(endsGame('draw')).toBe(true)
+    expect(endsGame({ team: [0, 2] })).toBe(true)
+  })
+})

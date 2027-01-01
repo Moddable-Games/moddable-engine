@@ -44,7 +44,7 @@ await import(join(R, 'packages/play/test-helpers/setup-rules-reader.js'))
 const { createGameForFamily } = await import(R + 'packages/play/src/play.js')
 const { createAI } = await import(R + 'packages/play/src/sdk.js')
 const { createRng } = await import(R + 'packages/core/index.js')
-const { winners, teamsOf, seatsOf, limitsFor } = await import(R + 'scripts/lib/arena-result.mjs')
+const { winners, teamsOf, seatsOf, limitsFor, endsGame } = await import(R + 'scripts/lib/arena-result.mjs')
 
 function parseArgs(argv) {
   const positional = []
@@ -106,11 +106,11 @@ function playGame(family, variant, aiSeat, gameSeed, deadline, maxPlies) {
     const legal = game.getLegalMoves()
     if (!legal.length) return { outcome: 'stuck', plies: ply }
     const move = aiSeats.includes(seat) && !randomSeat
-      ? ai.pickMove(game.getState().slice, seat)
+      ? ai.pickMove(game.getState().slice, seat, game.getState().players)
       : legal[Math.floor(rng.next() * legal.length)]
     const applied = game.applyMove(move)
     let result = applied && applied.winner !== null && applied.winner !== undefined ? applied.winner : game.checkWin(seat)
-    if (result === null || result === undefined) continue
+    if (!endsGame(result)) continue
     // A game that ends by counting the board (Go) says 'scoring'; the
     // count is the plugin's, as the play page asks for it.
     if (result === 'scoring') result = scoreOf(game)

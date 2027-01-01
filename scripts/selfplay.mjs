@@ -38,6 +38,7 @@ const { createGameForFamily, resolveFromDisk } = await import(R + 'packages/play
 const { createAI } = await import(R + 'packages/play/src/sdk.js')
 const { boardToSetup, findFamilyPlugin } = await import(R + 'packages/play/index.js')
 const { createRng } = await import(R + 'packages/core/index.js')
+const { endsGame } = await import(R + 'scripts/lib/arena-result.mjs')
 const { renderFromEngine, attachPieceImages } = await import(R + 'packages/render/src/render-engine.js')
 
 function parseArgs(argv) {
@@ -110,7 +111,7 @@ for (let ply = 0; ply < maxPlies; ply++) {
 
   const before = piecesOnBoard()
   const t = Date.now()
-  const move = ai.pickMove(game.getState().slice, seatIndex(seat))
+  const move = ai.pickMove(game.getState().slice, seatIndex(seat), game.getState().players)
   const ms = Date.now() - t
   const stats = ai.stats?.() || {}
   const applied = game.applyMove(move)
@@ -140,7 +141,7 @@ for (let ply = 0; ply < maxPlies; ply++) {
   // when an elimination leaves one, which asking checkWin afterwards cannot
   // see (the seats are already out).
   const win = applied && applied.winner !== null && applied.winner !== undefined ? applied.winner : game.checkWin(seatIndex(seat))
-  if (win !== null && win !== undefined) { result = { reason: 'result', outcome: win, winner: names[win] ?? win, ply }; break }
+  if (endsGame(win)) { result = { reason: 'result', outcome: win, winner: names[win] ?? win, ply }; break }
   if (ply % 50 === 0) {
     const secs = ((Date.now() - started) / 1000).toFixed(0)
     fs.writeFileSync(join(out, 'progress.txt'), `ply ${ply} ${secs}s pieces ${after} eliminated ${JSON.stringify(log.at(-1).eliminated)}\n`)

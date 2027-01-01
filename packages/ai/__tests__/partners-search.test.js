@@ -57,3 +57,44 @@ test('partners are one side; the same seat is its own', () => {
   expect(sim.sameSide(1, 2)).toBe(false)
   expect(sim.sameSide(2, 2)).toBe(true)
 })
+
+// Chaturaji's sweep goes to a seat that "still keep[s] your own King, and
+// take[s] the other Kings", its ally's among them. Still played as one side,
+// allies left alone on the board never took each other's King, and the game
+// ran to its move limit.
+test('partners are rivals once every other side is out', () => {
+  const sim = setupGame({ out: [2] })
+  expect(sim.sameSide(0, 1, { points: 0 })).toBe(false)
+  const standing = setupGame()
+  expect(standing.sameSide(0, 1, { points: 0 })).toBe(true)
+  // Without a state to ask, partners are partners.
+  expect(sim.sameSide(0, 1)).toBe(true)
+  // Where putting the last of them out won the game for the side (Los Alamos
+  // Vierschach), the partners share the win: read as rivals, the search
+  // scored its own side's win as a loss and drew every game.
+  expect(sim.sameSide(0, 1, { points: 0, won: true })).toBe(true)
+})
+
+// A seat the game has handed another's army (Chaturaji's throne, Djambi's
+// chief) moves those pieces too. The search was told only whose turn it was,
+// saw none of them, and with no army of its own found no move: the AI
+// returned nothing and the game could not go on.
+test('the search moves an army its seat has been given command of', () => {
+  const plugin = {
+    sliceName: 'toy',
+    pureApplyMove: true,
+    getLegalMoves: (state, full) => {
+      const seat = full.__players.currentIndex
+      const commands = Object.entries(full.__players.controlledBy || {}).filter(([, holder]) => Number(holder) === seat).map(([s]) => Number(s))
+      return [seat, ...commands].flatMap(s => state.armies[s].map(piece => ({ piece })))
+    },
+    applyMove: (move, state) => state,
+  }
+  const sim = createSimulator(plugin, { playerCount: 3 })
+  const state = { armies: { 0: [], 1: ['knight'], 2: ['rook'] } }
+  expect(sim.getLegalMoves(state, 0)).toEqual([])
+  sim.setPlayers({ controlledBy: { 1: 0 }, eliminated: [1] })
+  expect(sim.getLegalMoves(state, 0)).toEqual([{ piece: 'knight' }])
+  sim.setPlayers(null)
+  expect(sim.getLegalMoves(state, 0)).toEqual([])
+})

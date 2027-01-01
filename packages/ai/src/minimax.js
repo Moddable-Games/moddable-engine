@@ -513,11 +513,11 @@ export function createMinimax(simulator, opts = {}) {
   // one army gone, the two partners of the other side move one after the
   // other, and negated, each read the other's best move as an opponent's.
   function childScore(state, next, mover, maximizingPlayer, depth, alpha, beta, ply) {
-    if (onOneSide(next, mover)) return negamax(state, next, maximizingPlayer, depth, alpha, beta, ply)
+    if (onOneSide(next, mover, state)) return negamax(state, next, maximizingPlayer, depth, alpha, beta, ply)
     return -negamax(state, next, maximizingPlayer, depth, -beta, -alpha, ply)
   }
-  function onOneSide(a, b) {
-    return simulator.sameSide ? simulator.sameSide(a, b) : a === b
+  function onOneSide(a, b, state) {
+    return simulator.sameSide ? simulator.sameSide(a, b, state) : a === b
   }
 
   // A move left to chance is worth what its outcomes are worth on average,

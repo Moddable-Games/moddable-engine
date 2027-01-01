@@ -165,7 +165,10 @@ export function createAI(family, variant, opts = {}) {
     search: policy ? 'policy' : (useMcts ? 'mcts' : 'minimax'),
     difficulty,
     simulator,
-    pickMove(sliceState, playerIndex) {
+    // `players`, the game's player state (`game.getState().players`), where
+    // a seat may command another's army: the search moves those pieces too.
+    pickMove(sliceState, playerIndex, players = null) {
+      simulator.setPlayers?.(players)
       if (triesGame) return pickByTrying(sliceState, playerIndex)
       return engine.search(sliceState, playerIndex)
     },
@@ -190,7 +193,7 @@ export function analyzePosition(family, variant, state, opts = {}) {
 
   const playerIndex = playerIndexOf(game)
   const slice = state && state.slice ? state.slice : game.getState().slice
-  const move = ai.pickMove(slice, playerIndex)
+  const move = ai.pickMove(slice, playerIndex, state && state.players)
   if (!move) return { bestMove: null, evaluation: 0, search: ai.search }
   return {
     bestMove: move,

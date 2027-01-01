@@ -335,7 +335,7 @@ export function createPlaySession(options = {}) {
         ? () => {
             const slice = game.getState().slice
             const idx = currentPlayerIndex()
-            const move = ai.pickMove(slice, idx)
+            const move = ai.pickMove(slice, idx, game.getState().players)
             if (!move) return null
             const legalMoves = game.getLegalMoves()
             const isLegal = legalMoves.some(m => {

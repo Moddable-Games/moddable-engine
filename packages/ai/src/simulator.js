@@ -26,7 +26,7 @@ export function createSimulator(plugin, opts = {}) {
     const scores = []
     for (let seat = 0; seat < playerCount; seat++) scores.push(seatEvaluate(state, seat))
     const total = scores.reduce((sum, value) => sum + value, 0) / (2 - playerCount)
-    const team = teams.find(members => members.includes(playerIndex)) || [playerIndex]
+    const team = teamIn(state, playerIndex)
     let score = 0
     for (let seat = 0; seat < playerCount; seat++) {
       const value = (scores[seat] + total) / 2
@@ -36,12 +36,46 @@ export function createSimulator(plugin, opts = {}) {
   }
   const evaluate = seatEvaluate && teams && playerCount > 2 ? teamEvaluate : seatEvaluate
 
+  // A seat's partners, while a seat of another side stands. Once every other
+  // side is out of `state`, partners are rivals: the only wins left are a
+  // seat's own (Chaturaji: "If you still keep your own King, and take the
+  // other Kings", the ally's among them). Still played as one side, allies
+  // left alone on the board never took each other's King, and the game ran
+  // to its move limit.
+  function teamIn(state, seat) {
+    const team = teams ? teams.find(members => members.includes(seat)) : null
+    if (!team) return [seat]
+    if (!state || typeof plugin?.seatOut !== 'function') return team
+    for (let other = 0; other < playerCount; other++) {
+      if (!team.includes(other) && !plugin.seatOut(state, other)) return team
+    }
+    // The move that put the last of them out may have won the game for the
+    // side (Los Alamos Vierschach): partners share that win. Read as rivals
+    // there, the search scored its own side's win as a loss.
+    return gameOverAt(state, seat) ? team : [seat]
+  }
+  // Whether a position is a game the side has just won, not one played on.
+  function gameOverAt(state, seat) {
+    const result = checkWinOnly(state, seat)
+    return result !== null && result !== undefined && !(typeof result === 'object' && 'eliminate' in result && !Array.isArray(result.team))
+  }
+
   function cloneState(state) {
     return JSON.parse(JSON.stringify(state))
   }
 
+  // Who commands whose army, and who is out, as the game stood when the
+  // search began (`setPlayers`). A seat the game has handed another's army
+  // (Chaturaji's throne, Djambi's chief) moves those pieces too; without this
+  // the search saw none of them and, with no army of its own, no move at all.
+  let rootPlayers = null
+  function setPlayers(players) {
+    rootPlayers = players && (players.controlledBy || players.eliminated)
+      ? { controlledBy: players.controlledBy || undefined, eliminated: players.eliminated || [] }
+      : null
+  }
   function getFullState(slice, currentIndex) {
-    return { __players: { currentIndex, count: playerCount }, [plugin.sliceName]: slice }
+    return { __players: { currentIndex, count: playerCount, ...rootPlayers }, [plugin.sliceName]: slice }
   }
 
   function getLegalMoves(state, playerIndex) {
@@ -264,8 +298,8 @@ export function createSimulator(plugin, opts = {}) {
   }
 
   // Whether two seats play for one side: the same seat, or partners.
-  function sameSide(a, b) {
-    return a === b || (!!teams && teams.some(team => team.includes(a) && team.includes(b)))
+  function sameSide(a, b, state) {
+    return a === b || teamIn(state, a).includes(b)
   }
 
   // What the game says has happened after `mover`'s move, as the game says
@@ -338,6 +372,7 @@ export function createSimulator(plugin, opts = {}) {
     evaluatePosition,
     nextPlayer,
     previousPlayer,
+    setPlayers,
     sameSide,
     outcomeAfter,
     teams,
