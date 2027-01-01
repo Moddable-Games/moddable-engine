@@ -311,3 +311,29 @@ describe('Go playout policy', () => {
     }, 60000)
   })
 })
+
+// Against a random mover the AI lost Go games with its army taken whole: the
+// search filled its own eyes, which cost nothing before its playouts ran out,
+// until its groups had one eye left. Moves that fill the mover's own eye are
+// not searched.
+describe("the search never fills the mover's own eye", () => {
+  it('with only its own eyes left to fill, Black passes', async () => {
+    const { createGoCandidateMoves, createGoExpansionPolicy } = await import('../src/playout-policy.js')
+    const simulator = createGoSimulator(9)
+    const eyes = [0, 2, 20, 40, 60, 78, 80]
+    const state = {
+      board: Array.from({ length: 81 }, (_, pos) => (eyes.includes(pos) ? null : 'black')),
+      passes: 0, ko: null, captures: { 0: 0, 1: 0 },
+      komi: 6.5, scoring: 'territory', previousStates: null,
+      rows: 9, cols: 9, lastPlaced: null, lastCaptureBy: null, deadStones: [],
+    }
+    for (let seed = 1; seed <= 5; seed++) {
+      const r = createRng(seed)
+      const mcts = createMCTS(simulator, {
+        iterations: 60, deterministic: true, random: () => r.next(), maxRolloutDepth: 20,
+        expansionPolicy: createGoExpansionPolicy(), candidateMoves: createGoCandidateMoves(),
+      })
+      expect(mcts.search(state, 0)).toMatchObject({ action: 'pass' })
+    }
+  })
+})

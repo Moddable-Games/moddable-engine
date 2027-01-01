@@ -1,6 +1,6 @@
 import { warnUnknownConfigKeys } from '../../../core/index.js'
 import { scoreGame } from './scoring.js'
-import { createGoPlayoutPolicy, createGoExpansionPolicy } from './playout-policy.js'
+import { createGoPlayoutPolicy, createGoExpansionPolicy, createGoCandidateMoves } from './playout-policy.js'
 // Every config key this plugin reads. Exported so the corpus guard and the
 // authoring docs share one source of truth, and kept separate from `defaults`,
 // which only lists the keys that carry a default value.
@@ -597,6 +597,7 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
 createGoPlugin.searchPolicies = ({ random } = {}) => ({
   rolloutPolicy: createGoPlayoutPolicy(random),
   expansionPolicy: createGoExpansionPolicy(),
+  candidateMoves: createGoCandidateMoves(),
 })
 
 createGoPlugin.configKeys = CONFIG_KEYS

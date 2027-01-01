@@ -181,6 +181,20 @@ export function createGoExpansionPolicy() {
   }
 }
 
+// The moves worth a search's time: every legal move but one that fills the
+// mover's own eye. A group keeps its life by its eyes, and the search, seeing
+// a filled eye cost nothing before its playouts ran out, filled them: its
+// armies shrank to one eye and were taken whole by a random mover.
+export function createGoCandidateMoves() {
+  return function goCandidateMoves(state, playerIndex, moves) {
+    const board = state.board
+    const size = board.length
+    const cols = state.cols || Math.round(Math.sqrt(size))
+    const ownColour = (state.playerColours || ['black', 'white'])[playerIndex]
+    return moves.filter(move => move.action === 'pass' || move.coord === undefined || !isEye(move.coord, board, ownColour, cols, size))
+  }
+}
+
 // `random` is injected rather than taken from the ambient generator, so a
 // rollout is reproducible from a seed. This file used to live in packages/ai,
 // outside the reach of the no-ambient-random guard, and MCTS was quietly

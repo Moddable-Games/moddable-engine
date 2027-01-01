@@ -21,6 +21,12 @@ export function createMCTS(simulator, opts = {}) {
   const evaluate = opts.evaluate || null
   const rolloutPolicy = opts.rolloutPolicy || null
   const expansionPolicy = opts.expansionPolicy || null
+  // `candidateMoves(state, playerIndex, moves)`: the moves worth searching,
+  // from a plugin that knows some legal moves are never good (Go: filling
+  // one's own eye). Expansion weights only order the moves tried, and with
+  // few playouts a bad move looks as good as any other; a pruned one is never
+  // chosen. Pruning everything leaves the legal list as it was.
+  const candidateMoves = opts.candidateMoves || null
 
   let lastIterations = 0
 
@@ -71,7 +77,9 @@ export function createMCTS(simulator, opts = {}) {
   }
 
   function createNode(parent, move, state, playerIndex) {
-    const moves = simulator.getLegalMoves(state, playerIndex)
+    const legal = simulator.getLegalMoves(state, playerIndex)
+    const pruned = candidateMoves && legal.length > 1 ? candidateMoves(state, playerIndex, legal) : null
+    const moves = pruned && pruned.length ? pruned : legal
     return {
       parent,
       move,

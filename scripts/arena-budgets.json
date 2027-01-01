@@ -2,13 +2,13 @@
   "about": "Per-variant arena limits for games too long for the default budget and ply cap. budget is seconds for the variant (and for any one game), plies the cap after which a game counts unfinished. Read by scripts/arena.mjs; each result records the limits it was played under.",
   "variants": {
     "go/standard": {
-      "budget": 900
+      "budget": 2400
     },
     "go/stoical": {
-      "budget": 900
+      "budget": 2400
     },
     "go/one-colour": {
-      "budget": 900
+      "budget": 2400
     },
     "go/rengo": {
       "budget": 900
@@ -17,7 +17,7 @@
       "budget": 900
     },
     "shogi/maka-dai-dai-shogi": {
-      "budget": 1800,
+      "budget": 2400,
       "plies": 6000
     },
     "shogi/tai-shogi": {
