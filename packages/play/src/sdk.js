@@ -63,12 +63,6 @@ export function getGameStatus(family, variant, state, opts = {}) {
 
 export function createAI(family, variant, opts = {}) {
   const difficulty = opts.difficulty || 'medium'
-  const searchMethod = opts.search || variantSearchMethod(family, variant, opts.definition)
-  const pluginDeclaresMcts = usesMctsDefault(family)
-  if (!searchMethod && pluginDeclaresMcts) {
-    console.warn(`[sdk] Family "${family}" uses MCTS but frontmatter does not declare search: mcts.`)
-  }
-  const useMcts = searchMethod === 'mcts' || (!searchMethod && pluginDeclaresMcts)
 
   const simulator = createSimulatorForFamily(family, opts.state || null, {
     variant,
@@ -76,6 +70,17 @@ export function createAI(family, variant, opts = {}) {
     rngSeed: opts.rngSeed,
     evaluate: opts.evaluate || variantEvaluator(family, variant),
   })
+
+  // The search a variant's page declares, read from the plugin the simulator
+  // built from that page. Only a caller passing the whole definition had it
+  // read before, so Renju's page could not ask for minimax over its
+  // family's MCTS.
+  const searchMethod = opts.search || variantSearchMethod(family, variant, opts.definition) || simulator.plugin?.config?.search
+  const pluginDeclaresMcts = usesMctsDefault(family)
+  if (!searchMethod && pluginDeclaresMcts) {
+    console.warn(`[sdk] Family "${family}" uses MCTS but frontmatter does not declare search: mcts.`)
+  }
+  const useMcts = searchMethod === 'mcts' || (!searchMethod && pluginDeclaresMcts)
 
   // Policies come from the plugin, not from a family name test here.
   const policyRng = opts.rngSeed !== undefined ? createRng(opts.rngSeed) : null

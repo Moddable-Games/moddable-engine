@@ -27,6 +27,12 @@ import { boardPieces } from '../board-pieces.js'
 // is told nothing about whose move it was.
 const OUTCOMES = ['wins', 'nothing', 'loses']
 
+// A run one short of a line is worth RUN_BASE ** 3, each piece fewer a
+// factor of RUN_BASE less; a run open at both ends is worth OPEN_BOTH times
+// one open at one: it cannot be blocked in a single move.
+const RUN_BASE = 10
+const OPEN_BOTH = 5
+
 export function createLineWinRule(config = {}) {
   const length = config.length
   if (length !== undefined && length !== null && (!Number.isInteger(length) || length < 2)) throw new Error(`win.line: length must be a whole number of at least 2, not "${length}"`)
@@ -71,6 +77,41 @@ export function createLineWinRule(config = {}) {
     },
 
     hooks: {
+      // The AI's reading of the board: each run of a seat's pieces, by how
+      // near it is to a winning line and how many of its ends are open. A
+      // run with both ends blocked can never grow into a line and counts
+      // nothing. Without a reading the search saw only lines already made,
+      // and the family's own count (territory, for the go family) said
+      // nothing about rows.
+      evaluate(state, ctx) {
+        if (!length) return 0
+        const owners = new Map()
+        for (const [cell, piece] of (config.cells || boardPieces)(state)) {
+          if (piece && piece.owner !== undefined && piece.owner !== null) owners.set(cell, piece.owner)
+        }
+        const open = (at) => at !== null && at !== undefined && !owners.has(at)
+        let score = 0
+        for (const [cell, seat] of owners) {
+          for (const axis of config.axes) {
+            // Each run once, from the cell at its back end.
+            const back = config.step(cell, axis, -1, state)
+            if (back !== null && back !== undefined && owners.get(back) === seat) continue
+            let run = 1
+            let at = config.step(cell, axis, 1, state)
+            while (at !== null && at !== undefined && owners.get(at) === seat) {
+              run++
+              at = config.step(at, axis, 1, state)
+            }
+            if (run >= length) continue
+            const ends = (open(back) ? 1 : 0) + (open(at) ? 1 : 0)
+            if (!ends) continue
+            const value = (ends === 2 ? OPEN_BOTH : 1) * RUN_BASE ** (run - length + 4)
+            score += seat === ctx.playerIndex ? value : -value
+          }
+        }
+        return score
+      },
+
       checkWin(state, ctx) {
         if (!length) return null
         const owners = new Map()

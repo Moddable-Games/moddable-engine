@@ -41,3 +41,20 @@ describe('win.line', () => {
     expect(() => createLineWinRule({ length: 5, overline: 'draws' })).toThrow(/overline must be/)
   })
 })
+
+describe('win.line: the AI reading', () => {
+  const read = (state, playerIndex) => rule({ length: 5 }).hooks.evaluate(state, { playerCount: 2, playerIndex })
+  it('a run nearer a line is worth more, and open at both ends more than at one', () => {
+    const openThree = row(null, 0, 0, 0, null, null, null, null)
+    const openTwo = row(null, 0, 0, null, null, null, null, null)
+    const closedThree = row(1, 0, 0, 0, null, null, null, null)
+    expect(read(openThree, 0)).toBeGreaterThan(read(openTwo, 0))
+    expect(read(openThree, 0)).toBeGreaterThan(read(closedThree, 0) + read(row(1, null, null, null, null, null, null, null), 0))
+  })
+  it('a run blocked at both ends counts nothing, and the other seat reads it against itself', () => {
+    // Seat 0's three is shut in; all that counts is seat 1's piece on the
+    // fifth cell, a run of one open at one end, worth 1 against seat 0.
+    expect(read(row(1, 0, 0, 0, 1, null, null, null), 0)).toBe(-1)
+    expect(read(row(null, 0, 0, 0, null, null, null, null), 1)).toBe(-read(row(null, 0, 0, 0, null, null, null, null), 0))
+  })
+})
