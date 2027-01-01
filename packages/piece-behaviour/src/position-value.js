@@ -173,5 +173,5 @@ export function createStandingFor(topology, teamOf) {
 // game: its last few moves are worth far more than its thirtieth. Fifteen
 // Geese counted move for move valued their own thirty above the Fox's four,
 // drifted sideways and lost every game on running out of forward moves.
-export const ROOM = 120
+const ROOM = 120
 export const scarcity = (moves) => ROOM / (moves + 1)
