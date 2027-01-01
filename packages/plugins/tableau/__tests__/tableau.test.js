@@ -186,6 +186,34 @@ describe('climbing to a finishing order (President)', () => {
     expect(answers).not.toContain(['clubs_6', 'hearts_7', 'spades_5', 'clubs_8'].sort().join(','))
   })
 
+  test('with points on the roles, the first to the target wins at the end of a round', () => {
+    // Pagat: "2 for the President, 1 for the Vice President and nothing for
+    // the others", and "the game ends when someone reaches (say) 11 points".
+    const scored = createTableauPluginFor('standard-52')({
+      ...PRESIDENT, rounds: 'open', target: 11, deal: { perPlayer: 'all' },
+      roles: [{ place: 1, title: 'President', points: 2 }, { place: 2, title: 'Vice President', points: 1 }, { place: -2, title: 'Vice Scum' }, { place: -1, title: 'Scum' }],
+    }, { definition })
+    const start = (scores) => ({
+      ...scored.init({ hands: [[], [], [], []], community: [], drawPile: [] }, noRng),
+      hands: [['hearts_5'], ['spades_3', 'clubs_3', 'hearts_3'], ['spades_A'], ['diamonds_9']], scores, next: 2,
+    })
+    // Seats go out 2, 3, 0; seat 1 is last.
+    const round = (slice) => {
+      let s = scored.applyMove({ action: 'play', cards: ['spades_A'] }, slice, turn(2))
+      for (const seat of [3, 0, 1]) s = scored.applyMove({ action: 'pass' }, s, turn(seat))
+      s = scored.applyMove({ action: 'play', cards: ['diamonds_9'] }, s, turn(3))
+      for (const seat of [0, 1]) s = scored.applyMove({ action: 'pass' }, s, turn(seat))
+      return scored.applyMove({ action: 'play', cards: ['hearts_5'] }, s, turn(0))
+    }
+    const short = round(start([0, 0, 8, 0]))
+    expect(short.scores).toEqual([0, 0, 10, 1])
+    expect(short.finished).toBeNull()
+    const won = round(start([0, 0, 9, 0]))
+    expect(won.scores).toEqual([0, 0, 11, 1])
+    expect(won.finished).toBe(2)
+    expect(won.phase).toBe('over')
+  })
+
   test('an equal rank does not beat, because suits are not ranked', () => {
     const led = plugin.applyMove({ action: 'play', cards: ['hearts_9'] }, fresh([['hearts_9', 'hearts_3'], ['spades_9', 'clubs_3'], ['clubs_4'], ['clubs_5']]), turn(0))
     expect(plays(led, 1).map(m => m.cards[0])).not.toContain('spades_9')
@@ -470,6 +498,24 @@ describe('trick-taking', () => {
       // failed with its trick a bag. east-west took 7 on a bid of 8.
       expect(end.lastHand.delta).toEqual([4 * 10 + 1 - 100, -80])
       expect(end.bags).toEqual([2, 0])
+    })
+    test('a side whose score falls to the floor loses the game', () => {
+      // Pagat: "if a side's cumulative score is minus 500 or worse, that side
+      // loses the game". North-south lose 59 on this hand (see above).
+      const floored = make({ ...SPADES, floor: -500 })
+      const last = (p, scores) => {
+        const s = at(p, fresh(p), {
+          phase: 'play', trickNo: 12, scores, bags: [0, 0], trick: [],
+          bids: [4, 3, 0, 5], won: [4, 3, 1, 4],
+          hands: [['spades_A'], ['hearts_2'], ['hearts_3'], ['hearts_4']],
+        })
+        return [0, 1, 2, 3].reduce((st, i) => p.applyMove({ action: 'play', cards: [st.hands[i][0]] }, st, turn(i)), s)
+      }
+      expect(last(floored, [-400, 0]).finished).toBeNull()
+      const sunk = last(floored, [-480, 0])
+      expect(sunk.scores[0]).toBeLessThanOrEqual(-500)
+      expect(sunk.winningSide).toBe(1)
+      expect(last(plugin, [-480, 0]).finished).toBeNull()
     })
   })
 

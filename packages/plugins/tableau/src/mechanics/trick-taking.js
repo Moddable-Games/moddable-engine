@@ -34,6 +34,7 @@ import { winnerOrDraw } from '../scores.js'
 //       moon: 26                               # penalty: taking every point card
 //       perTrick: 10, bagLimit: 10, bagPenalty: 100, nil: 100   # contract
 //     target: 100             # the game ends on a hand that takes a score here
+//     floor: -500             # a side whose score falls to this or below loses
 //     auction: order-up | contract | pitch   # trump or a contract decided before play
 //                                            # (auctions.js; pitch in all-fours.js)
 //     bowers: true            # the Jacks of the trump colour rank above the Ace, both as trumps
@@ -108,6 +109,7 @@ function settings(ctx) {
     passing: c.passing || null,
     bidding: c.bidding || null,
     target: c.target ?? null,
+    floor: c.floor ?? null,
     lowWins: scoring.type === 'penalty',
     auction: c.auction || null,
     bowers: !!c.bowers,
@@ -355,6 +357,20 @@ function scoreHand(slice, ctx) {
 
 // After the last hand of a fixed number, the highest score wins.
 function gameOver(scores, s) {
+  // A side whose score has fallen to the floor loses, and the best of the
+  // rest wins (Spades, as Pagat records it: "if a side's cumulative score is
+  // minus 500 or worse, that side loses the game"). Without one, sides going
+  // set drove their scores down for ever and the target was never reached.
+  if (s.floor !== null && !s.lowWins) {
+    const sunk = scores.map((v, i) => (v <= s.floor ? i : -1)).filter(i => i >= 0)
+    if (sunk.length) {
+      const standing = scores.map((_, i) => i).filter(i => !sunk.includes(i))
+      const pool = standing.length ? standing : sunk
+      const top = Math.max(...pool.map(i => scores[i]))
+      const leaders = pool.filter(i => scores[i] === top)
+      if (leaders.length === 1) return leaders[0]
+    }
+  }
   if (s.target === null) return null
   if (!scores.some(v => v >= s.target)) return null
   // The best score wins; a tie for it plays on.
@@ -378,6 +394,7 @@ const SETTINGS = [
   { key: 'leadsWith', label: 'First trick led with', type: 'text', placeholder: 'e.g. 2-clubs', hint: 'Blank: the player left of the dealer leads.' },
   { key: 'breaking', label: 'Not led until broken', type: 'suit', values: [{ value: '', label: 'Any suit may be led' }] },
   { key: 'target', label: 'Game to', type: 'number', min: 1, max: 10000, hint: 'Hands are played until a score reaches this.' },
+  { key: 'floor', label: 'Lost at', type: 'number', min: -10000, max: 0, hint: 'A side whose score falls to this or below loses. Blank: no floor.' },
   { key: 'auction', label: 'Before play', type: 'select', values: [{ value: '', label: 'No auction' }, { value: 'order-up', label: 'Order up the turned card' }, { value: 'contract', label: 'Bid a contract' }, { value: 'pitch', label: 'Bid for points, the dealer may steal (Pitch)' }] },
   { key: 'bowers', label: 'Bowers: the trump-colour Jacks rank highest', type: 'boolean' },
   { key: 'goingAlone', label: 'A maker may go alone', type: 'boolean' },

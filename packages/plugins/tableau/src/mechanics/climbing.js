@@ -32,12 +32,13 @@ import { topScorers } from '../scores.js'
 //
 //     playTo: finishing-order     # a round ends when one player still holds cards
 //     roles:                      # a finishing place, from the end when negative
-//       - { place: 1, title: President }
+//       - { place: 1, title: President, points: 2 }   # `points`: scored each round
 //       - { place: -1, title: Scum }
 //     exchange:                   # before the next round
 //       - { from: -1, to: 1, count: 2 }   # gives its best; `to` returns as many of its choice
 //     laterLead: -1               # who leads every round after the first
 //     rounds: open                # or a number: the most first places after it wins
+//     target: 11                  # with role points: the first to this many wins
 //
 // A player who goes out takes no further part in the round. A trick ends when
 // every player still in it has passed, and is led by whoever took it, or by
@@ -143,6 +144,7 @@ function settings(ctx) {
     exchange: c.exchange || [],
     laterLead: c.laterLead ?? null,
     rounds: Number.isFinite(rounds) && rounds > 0 ? rounds : null,
+    target: Number.isFinite(Number(c.target)) && c.target !== null && c.target !== undefined ? Number(c.target) : null,
   }
 }
 
@@ -178,12 +180,29 @@ function endRound(slice, order, ctx) {
     if (seat !== undefined && roles[seat] === null) roles[seat] = r.title
   }
   const lastRound = { order }
+  // Points for the places finished in, where the roles give them, kept
+  // toward a target (President, as Pagat has it: "2 for the President, 1 for
+  // the Vice President and nothing for the others", and "the game ends when
+  // someone reaches (say) 11 points"). With no ending declared the game
+  // never ended.
+  const scores = [...(slice.scores || Array(seats).fill(0))]
+  for (const r of s.roles) {
+    const seat = atPlace(order, r.place)
+    if (seat !== undefined && r.points) scores[seat] += r.points
+  }
+  if (s.target !== null && scores.some(v => v >= s.target)) {
+    const leaders = topScorers(scores)
+    // A tie for the most points plays another round.
+    if (leaders.length === 1) {
+      return { ...slice, titles, scores, round, roles, lastRound, out: [], trick: null, passes: 0, phase: 'over', finished: leaders[0], next: null }
+    }
+  }
 
   if (s.rounds !== null && round >= s.rounds) {
     const leaders = topScorers(titles)
     // A tie for the most first places plays another round.
     if (leaders.length === 1) {
-      return { ...slice, titles, round, roles, lastRound, out: [], trick: null, passes: 0, phase: 'over', finished: leaders[0], next: null }
+      return { ...slice, titles, scores, round, roles, lastRound, out: [], trick: null, passes: 0, phase: 'over', finished: leaders[0], next: null }
     }
   }
 
@@ -206,6 +225,7 @@ function endRound(slice, order, ctx) {
     hands,
     drawPile: dealt.drawPile || [],
     titles,
+    scores,
     round,
     roles,
     lastRound,
@@ -227,6 +247,7 @@ const SETTINGS = [
   { key: 'fiveCardHands', label: 'Five-card hands, low to high', type: 'multi', values: ['straight', 'flush', 'full-house', 'four-of-a-kind', 'straight-flush'], default: ['straight', 'flush', 'full-house', 'four-of-a-kind', 'straight-flush'] },
   { key: 'firstLead', label: 'First trick led by the holder of', type: 'text', placeholder: 'e.g. 3-diamonds' },
   { key: 'playTo', label: 'Play to', type: 'select', values: [{ value: '', label: 'The first player out' }, { value: 'finishing-order', label: 'A full finishing order' }] },
+  { key: 'target', label: 'Game to', type: 'number', min: 1, max: 999, hint: 'With points on the roles: the first to this many wins. Blank: no target.' },
   { key: 'rounds', label: 'Rounds', type: 'number', min: 1, max: 99, words: ['open'], placeholder: 'open, or a number', hint: 'With a finishing order: the most first places after this many wins. Open: play on.' },
 ]
 
@@ -242,6 +263,7 @@ export const climbing = {
       out: [],
       round: 0,
       titles: Array(ctx.seats).fill(0),
+      scores: Array(ctx.seats).fill(0),
       roles: Array(ctx.seats).fill(null),
       owed: [],
       leader: null,
@@ -338,6 +360,7 @@ export const climbing = {
     const place = view.out.indexOf(seat)
     if (place >= 0) parts.push(`out ${ordinal(place + 1)}`)
     parts.push(`${view.titles[seat]} first ${view.titles[seat] === 1 ? 'place' : 'places'}`)
+    if (settings(ctx).target !== null) parts.push(`${(view.scores || [])[seat] || 0} of ${settings(ctx).target} points`)
     if (view.round) parts.push(`round ${view.round + 1}`)
     return parts.join(' · ')
   },
@@ -346,6 +369,7 @@ export const climbing = {
     if (slice.finished === null || slice.finished === undefined || !settings(ctx).finishing) return null
     const shown = ctx.displayNames || ctx.names
     const n = slice.titles[slice.finished]
+    if (settings(ctx).target !== null) return `${shown[slice.finished]} wins with ${(slice.scores || [])[slice.finished]} points after ${slice.round} ${slice.round === 1 ? 'round' : 'rounds'}`
     return `${shown[slice.finished]} wins, first out in ${n} of ${slice.round} ${slice.round === 1 ? 'round' : 'rounds'}`
   },
 
