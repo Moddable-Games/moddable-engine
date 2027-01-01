@@ -935,6 +935,35 @@ describe('patience (Klondike, FreeCell, Spider)', () => {
   const moves = (plugin, slice) => plugin.getLegalMoves(slice, turn(0))
   const to = (plugin, slice, id) => moves(plugin, slice).filter(m => m.cards?.[0] === id).map(m => m.to).sort()
 
+  test('a declared quiet limit loses a layout that makes no progress, and progress resets it', () => {
+    // No page says when a game that can only go round in circles is lost,
+    // and FreeCell always leaves a move: a card to a free cell and back.
+    const limited = make({ ...FREECELL, quietLimit: { moves: 6 } })
+    const cells = { cells: [null, null, null, null] }
+    let s = position(limited, [up('clubs_K', 'hearts_9'), up('diamonds_5', 'spades_K'), [], [], [], [], [], []], { ...cells, foundations: { ...emptyFoundations(), 'spades:1': ['spades_A', 'spades_2', 'spades_3', 'spades_4', 'spades_5', 'spades_6', 'spades_7', 'spades_8', 'spades_9', 'spades_10', 'spades_J', 'spades_Q'] } })
+    const shuffle = (st) => {
+      st = limited.applyMove({ action: 'move', cards: ['hearts_9'], to: 'free cell' }, st, turn(0))
+      return limited.applyMove({ action: 'move', cards: ['hearts_9'], to: 'column 1' }, st, turn(0))
+    }
+    s = shuffle(shuffle(s))
+    expect(s._quiet).toBe(4)
+    // The King of spades going home is progress: the count starts again.
+    s = limited.applyMove({ action: 'move', cards: ['spades_K'], to: 'foundation' }, s, turn(0))
+    expect(s._quiet).toBe(0)
+    s = shuffle(shuffle(s))
+    expect(s.finished).toBeNull()
+    s = shuffle(s)
+    expect(s.finished).toBe('draw')
+    expect(s.stuck).toBe(true)
+    // Without a declared limit the same shuffling goes on.
+    let open = position(freecell, [up('clubs_K', 'hearts_9'), up('diamonds_5'), [], [], [], [], [], []], cells)
+    for (let i = 0; i < 10; i++) {
+      open = freecell.applyMove({ action: 'move', cards: ['hearts_9'], to: 'free cell' }, open, turn(0))
+      open = freecell.applyMove({ action: 'move', cards: ['hearts_9'], to: 'column 1' }, open, turn(0))
+    }
+    expect(open.finished).toBeNull()
+  })
+
   test('Klondike deals seven columns of one to seven, the top card of each face up, and 24 to the stock', () => {
     const game = createGameForFamily('standard-52', { variant: 'klondike', rngSeed: 1 })
     const s = game.getState().slice

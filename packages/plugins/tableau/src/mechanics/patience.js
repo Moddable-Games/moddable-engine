@@ -15,6 +15,7 @@
 //     stock: waste                     # waste: turned onto a waste pile, recycled when empty; columns: one to each column
 //     drawCount: 1                     # cards turned from the stock at a time
 //     foundationToTableau: true        # a card may come back off a foundation
+//     quietLimit: { moves: 300 }       # an engine approximation: this many moves with no progress loses
 //
 // A move names the card it picks up and where it goes: `{ action: 'move',
 // cards: [id], to: 'column 3' }`. The card may head a run, and the run below
@@ -37,6 +38,7 @@ function settings(ctx) {
     stock: c.stock || null,
     drawCount: Math.max(1, Number(c.drawCount || 1)),
     back: !!c.foundationToTableau,
+    quietMoves: c.quietLimit && Number(c.quietLimit.moves) > 0 ? Number(c.quietLimit.moves) : null,
   }
 }
 
@@ -147,6 +149,18 @@ function settle(slice, s, ctx) {
   return next
 }
 
+// How far a layout has come: cards home, runs completed, face-down cards
+// turned up and, where the stock deals to the columns, cards dealt. Only a
+// new best counts as progress, so a card taken back off a foundation and
+// returned is not.
+function progress(slice, s) {
+  const home = Object.values(slice.foundations || {}).reduce((n, p) => n + p.length, 0)
+  const runs = (slice.completed || []).length * 13
+  const faceDown = slice.columns.reduce((n, col) => n + col.filter(x => !x.up).length, 0)
+  const dealt = s.stock === 'columns' ? -slice.stock.length : 0
+  return home + runs - faceDown + dealt
+}
+
 function runLimit(slice, s, toEmpty) {
   if (!s.supermove) return Infinity
   const freeCells = slice.cells.filter(c => c === null).length
@@ -231,6 +245,21 @@ export const patience = {
   },
 
   apply(move, slice, seat, ctx) {
+    const s = settings(ctx)
+    const after = patience.applyToLayout(move, slice, seat, ctx)
+    if (s.quietMoves === null || after.finished !== null) return after
+    // No page says when a layout that can only go round in circles is lost:
+    // a stock turned without end (Klondike) or cards shuffled between free
+    // cells (FreeCell) always leaves a legal move, so the game never ended.
+    // A variant may declare how many moves without progress lose.
+    const reached = progress(after, s)
+    const best = slice._bestProgress ?? progress(slice, s)
+    const quiet = reached > best ? 0 : (slice._quiet || 0) + 1
+    const out = { ...after, _bestProgress: Math.max(best, reached), _quiet: quiet }
+    return quiet >= s.quietMoves ? { ...out, finished: 'draw', stuck: true } : out
+  },
+
+  applyToLayout(move, slice, seat, ctx) {
     const s = settings(ctx)
     if (move.action === 'draw') {
       const turned = slice.stock.slice(0, s.drawCount)
