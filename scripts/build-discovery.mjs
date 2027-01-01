@@ -258,9 +258,22 @@ existingIndex.endpoints = existingIndex.endpoints.map(ep => {
   } else if (ep.path.includes('puzzles')) {
     ep.count = stats.puzzles
     ep.description = `Puzzles — ${stats.puzzles.toLocaleString()} puzzles across ${stats.puzzleFamilies} game families, with positions, solutions, licences and difficulty measured by the engine's own AI`
+  } else if (ep.path.includes('arena')) {
+    const arena = readJSON('api/arena/index.json')
+    ep.count = arena.measured
+    ep.description = `AI strength — ${arena.measured} variants, each played by the AI at ${arena.difficulty} against random movers (${arena.clearlyAhead} clearly ahead of chance)`
   }
   return ep
 })
+if (fs.existsSync('api/arena/index.json') && !existingIndex.endpoints.some(ep => ep.path.includes('arena'))) {
+  const arena = readJSON('api/arena/index.json')
+  existingIndex.endpoints.push({
+    path: '/api/arena/index.json',
+    type: 'json',
+    description: `AI strength — ${arena.measured} variants, each played by the AI at ${arena.difficulty} against random movers (${arena.clearlyAhead} clearly ahead of chance)`,
+    count: arena.measured,
+  })
+}
 outputs.push({ path: 'api/index.json', content: JSON.stringify(existingIndex, null, 2) + '\n' })
 
 // 3. .well-known/mcp.json

@@ -1,0 +1,52 @@
+#!/usr/bin/env node
+// Publishes an arena run (scripts/arena.mjs) as api/arena/index.json: for
+// every variant measured, how the AI did against random movers.
+//
+//   node scripts/publish-arena.mjs <arena-out-dir> [--difficulty easy] [--budget 90]
+//
+// The directory holds arena.json, or arena-<shard>.json from a sharded run.
+// `clearlyAhead` says whether the AI's share of wins is well above what a
+// random seat would win: at least chance + 0.25, and never below 0.6.
+import fs from 'fs'
+import { join } from 'path'
+
+const args = process.argv.slice(2)
+const dir = args.find(arg => !arg.startsWith('--'))
+if (!dir) {
+  console.error('usage: node scripts/publish-arena.mjs <arena-out-dir> [--difficulty easy] [--budget 90]')
+  process.exit(1)
+}
+const flag = (name, fallback) => {
+  const at = args.indexOf(`--${name}`)
+  return at >= 0 ? args[at + 1] : fallback
+}
+
+const results = {}
+for (const file of fs.readdirSync(dir).filter(name => /^arena(-\d+)?\.json$/.test(name)).sort()) {
+  Object.assign(results, JSON.parse(fs.readFileSync(join(dir, file), 'utf8')))
+}
+
+const clearlyAhead = (entry) => {
+  if (!entry.games) return false
+  const chance = entry.chance || 0.5
+  return entry.win / entry.games >= Math.max(0.6, chance + 0.25)
+}
+
+const variants = {}
+for (const key of Object.keys(results).sort()) {
+  const entry = results[key]
+  variants[key] = { ...entry, clearlyAhead: clearlyAhead(entry) }
+}
+
+const out = {
+  generated: new Date().toISOString().slice(0, 10),
+  method: 'One AI seat against random movers, seats alternating, seeded games; unfinished means the game had not ended at the ply cap or when the time budget ran out.',
+  difficulty: flag('difficulty', 'easy'),
+  budgetSeconds: Number(flag('budget', 90)),
+  measured: Object.keys(variants).length,
+  clearlyAhead: Object.values(variants).filter(entry => entry.clearlyAhead).length,
+  variants,
+}
+fs.mkdirSync('api/arena', { recursive: true })
+fs.writeFileSync('api/arena/index.json', JSON.stringify(out, null, 2) + '\n')
+console.log(`api/arena/index.json: ${out.measured} variants, ${out.clearlyAhead} clearly ahead of random`)
