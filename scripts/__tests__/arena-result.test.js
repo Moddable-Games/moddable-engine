@@ -27,3 +27,11 @@ describe('the teams a game plays', () => {
     expect(teamsOf(createGameForFamily('standard-52', { variant: 'crazy-eights', rngSeed: 1 }))).toBeNull()
   })
 })
+
+describe('the seats the AI plays', () => {
+  test('its own, and its partners where the game has sides', async () => {
+    const { seatsOf } = await import('../lib/arena-result.mjs')
+    expect(seatsOf(1, null)).toEqual([1])
+    expect(seatsOf(3, [[0, 2], [3, 1]]).sort()).toEqual([1, 3])
+  })
+})

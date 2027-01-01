@@ -110,7 +110,7 @@ export function createMCTS(simulator, opts = {}) {
     }
     const move = node.untriedMoves.splice(idx, 1)[0]
     const { state: newState, continueTurn } = simulator.applyMove(node.state, move, node.playerIndex)
-    const nextPlayer = simulator.nextPlayer(node.playerIndex, continueTurn)
+    const nextPlayer = simulator.nextPlayer(node.playerIndex, continueTurn, newState)
     const child = createNode(node, move, newState, nextPlayer)
     node.children.push(child)
     return child
@@ -159,7 +159,7 @@ export function createMCTS(simulator, opts = {}) {
       const { state: newState, continueTurn } = simulator.applyMove(current, selectedMove, player)
       current = newState
       mover = player
-      player = simulator.nextPlayer(player, continueTurn)
+      player = simulator.nextPlayer(player, continueTurn, current)
       depth++
     }
 

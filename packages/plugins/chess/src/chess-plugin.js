@@ -4802,6 +4802,14 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     },
     positionKey,
     isInCheck,
+    // A seat is out of a game of more than two once its army has left the
+    // board and it holds nothing to drop: the game passes over it, and so
+    // must a search (see the simulator's nextPlayer).
+    seatOut(slice, seat) {
+      if ((config.playerCount || 2) <= 2 || !slice || !slice.board) return false
+      for (const piece of Object.values(slice.board)) if (piece && piece.owner === seat) return false
+      return !(slice.hands && slice.hands[seat] && slice.hands[seat].length)
+    },
     searchMakeMove,
     searchUnmakeMove,
   }

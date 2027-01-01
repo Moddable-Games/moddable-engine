@@ -154,8 +154,8 @@ export function createMinimax(simulator, opts = {}) {
           score = paranoidMoveScore(scratch, move, playerIndex, playerIndex, depth - 1, alpha, beta, 1)
         } else if (useMakeUnmake && !chanceOf(scratch, move, playerIndex)) {
           const undo = simulator.makeMove(scratch, move, playerIndex)
-          const nextPlayer = simulator.nextPlayer(playerIndex, false)
-          score = -negamax(scratch, nextPlayer, playerIndex, depth - 1, -beta, -alpha, 1)
+          const nextPlayer = simulator.nextPlayer(playerIndex, false, scratch)
+          score = childScore(scratch, nextPlayer, playerIndex, playerIndex, depth - 1, alpha, beta, 1)
           simulator.unmakeMove(scratch, move, undo)
         } else {
           score = moveScore(scratch, move, playerIndex, playerIndex, depth - 1, alpha, beta, 1)
@@ -329,7 +329,7 @@ export function createMinimax(simulator, opts = {}) {
         return lost ? -WIN : drawValue(state)
       }
       // A seat with nothing to move - knocked out, its army gone - is passed.
-      return paranoidSearch(state, simulator.nextPlayer(current, false), searcher, mover, depth - 1, alpha, beta, ply + 1)
+      return paranoidSearch(state, simulator.nextPlayer(current, false, state), searcher, mover, depth - 1, alpha, beta, ply + 1)
     }
 
     const safePly = ply < 64 ? ply : 63
@@ -367,7 +367,7 @@ export function createMinimax(simulator, opts = {}) {
   function paranoidMoveScore(state, move, mover, searcher, depth, alpha, beta, ply) {
     const scoreOf = (played, lo, hi) => {
       const { state: next, continueTurn } = simulator.applyMove(state, played, mover)
-      return paranoidSearch(next, simulator.nextPlayer(mover, continueTurn), searcher, mover, depth, lo, hi, ply)
+      return paranoidSearch(next, simulator.nextPlayer(mover, continueTurn, next), searcher, mover, depth, lo, hi, ply)
     }
     const outcomes = chanceOf(state, move, mover)
     if (!outcomes) return scoreOf(move, alpha, beta)
@@ -389,7 +389,7 @@ export function createMinimax(simulator, opts = {}) {
     for (const move of captures) {
       if (spent()) break
       const { state: next, continueTurn } = simulator.applyMove(state, move, current)
-      const score = paranoidQuiesce(next, simulator.nextPlayer(current, continueTurn), searcher, alpha, beta, maxQuiesce - 1)
+      const score = paranoidQuiesce(next, simulator.nextPlayer(current, continueTurn, next), searcher, alpha, beta, maxQuiesce - 1)
       if (maximizing) {
         if (score > best) best = score
         if (score > alpha) alpha = score
@@ -408,7 +408,7 @@ export function createMinimax(simulator, opts = {}) {
 
     if (simulator.checkWinConditionOnly) {
       const prevPlayer = simulator.previousPlayer
-        ? simulator.previousPlayer(currentPlayer)
+        ? simulator.previousPlayer(currentPlayer, state)
         : (currentPlayer + simulator.playerCount - 1) % simulator.playerCount
       const win = simulator.checkWinConditionOnly(state, prevPlayer)
       if (win) {
@@ -416,7 +416,8 @@ export function createMinimax(simulator, opts = {}) {
         // drawn end is worth nothing to either side, where it was scored as the
         // player to move having won.
         if (win.score === 0) return 0
-        return win.score > 0 ? -100000 : 100000
+        // The mover's win is the seat to move's too where they are partners.
+        return (win.score > 0) === onOneSide(prevPlayer, currentPlayer) ? 100000 : -100000
       }
     }
 
@@ -455,8 +456,8 @@ export function createMinimax(simulator, opts = {}) {
           score = moveScore(state, move, currentPlayer, maximizingPlayer, depth - 1, alpha, beta, ply + 1)
         } else {
           const undo = simulator.makeMove(state, move, currentPlayer)
-          const nextPlayer = simulator.nextPlayer(currentPlayer, false)
-          score = -negamax(state, nextPlayer, maximizingPlayer, depth - 1, -beta, -alpha, ply + 1)
+          const nextPlayer = simulator.nextPlayer(currentPlayer, false, state)
+          score = childScore(state, nextPlayer, currentPlayer, maximizingPlayer, depth - 1, alpha, beta, ply + 1)
           simulator.unmakeMove(state, move, undo)
         }
 
@@ -506,9 +507,17 @@ export function createMinimax(simulator, opts = {}) {
   // window is not flipped. Negated, the search played the rest of its own
   // turn as if for the other side: Monster Chess's White, moving twice, lost
   // its army to a random mover.
+  //
+  // The same holds for a partner moving next. Partners' declared orders
+  // alternate the sides, until a seat is out: in Los Alamos Vierschach, with
+  // one army gone, the two partners of the other side move one after the
+  // other, and negated, each read the other's best move as an opponent's.
   function childScore(state, next, mover, maximizingPlayer, depth, alpha, beta, ply) {
-    if (next === mover) return negamax(state, next, maximizingPlayer, depth, alpha, beta, ply)
+    if (onOneSide(next, mover)) return negamax(state, next, maximizingPlayer, depth, alpha, beta, ply)
     return -negamax(state, next, maximizingPlayer, depth, -beta, -alpha, ply)
+  }
+  function onOneSide(a, b) {
+    return simulator.sameSide ? simulator.sameSide(a, b) : a === b
   }
 
   // A move left to chance is worth what its outcomes are worth on average,
@@ -533,7 +542,7 @@ export function createMinimax(simulator, opts = {}) {
   function moveScore(state, move, mover, maximizingPlayer, depth, alpha, beta, ply) {
     const scoreOf = (played, lo, hi) => {
       const { state: next, continueTurn } = simulator.applyMove(state, played, mover)
-      return childScore(next, simulator.nextPlayer(mover, continueTurn), mover, maximizingPlayer, depth, lo, hi, ply)
+      return childScore(next, simulator.nextPlayer(mover, continueTurn, next), mover, maximizingPlayer, depth, lo, hi, ply)
     }
     const outcomes = chanceOf(state, move, mover)
     if (!outcomes) return scoreOf(move, alpha, beta)
@@ -573,8 +582,10 @@ export function createMinimax(simulator, opts = {}) {
       for (const move of captures) {
         if (spent()) break
         const undo = simulator.makeMove(state, move, currentPlayer)
-        const nextPlayer = simulator.nextPlayer(currentPlayer, false)
-        const score = -quiesce(state, nextPlayer, maximizingPlayer, -beta, -alpha, maxQuiesce - 1)
+        const nextPlayer = simulator.nextPlayer(currentPlayer, false, state)
+        const score = onOneSide(nextPlayer, currentPlayer)
+          ? quiesce(state, nextPlayer, maximizingPlayer, alpha, beta, maxQuiesce - 1)
+          : -quiesce(state, nextPlayer, maximizingPlayer, -beta, -alpha, maxQuiesce - 1)
         simulator.unmakeMove(state, move, undo)
         if (score >= beta) return score
         if (score > alpha) alpha = score
@@ -583,8 +594,8 @@ export function createMinimax(simulator, opts = {}) {
       for (const move of captures) {
         if (spent()) break
         const { state: newState, continueTurn } = simulator.applyMove(state, move, currentPlayer)
-        const nextPlayer = simulator.nextPlayer(currentPlayer, continueTurn)
-        const score = nextPlayer === currentPlayer
+        const nextPlayer = simulator.nextPlayer(currentPlayer, continueTurn, newState)
+        const score = onOneSide(nextPlayer, currentPlayer)
           ? quiesce(newState, nextPlayer, maximizingPlayer, alpha, beta, maxQuiesce - 1)
           : -quiesce(newState, nextPlayer, maximizingPlayer, -beta, -alpha, maxQuiesce - 1)
         if (score >= beta) return score

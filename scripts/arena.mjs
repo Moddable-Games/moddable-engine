@@ -7,7 +7,8 @@
  * An AI that cannot beat a random mover is not playing the game, whatever it
  * spends deciding. Each variant is played until --games games or --budget
  * seconds, whichever comes first (at least two, so the AI sits in more than
- * one seat). The AI takes each seat in turn; every other seat moves at random.
+ * one seat). The AI takes each seat in turn, with its partners where the game
+ * has sides; every other seat moves at random.
  *
  * A game reaching --plies, or running longer than --budget on its own,
  * without a result is counted unfinished.
@@ -32,7 +33,7 @@ await import(join(R, 'packages/play/test-helpers/setup-rules-reader.js'))
 const { createGameForFamily } = await import(R + 'packages/play/src/play.js')
 const { createAI } = await import(R + 'packages/play/src/sdk.js')
 const { createRng } = await import(R + 'packages/core/index.js')
-const { winners, teamsOf } = await import(R + 'scripts/lib/arena-result.mjs')
+const { winners, teamsOf, seatsOf } = await import(R + 'scripts/lib/arena-result.mjs')
 
 function parseArgs(argv) {
   const positional = []
@@ -83,12 +84,13 @@ function playGame(family, variant, aiSeat, gameSeed, deadline) {
   const rng = createRng(gameSeed * 7919 + 1)
   const names = game.raw.definition?.players?.names || []
   const seatOf = (seat) => (typeof seat === 'number' ? seat : names.indexOf(seat))
+  const aiSeats = seatsOf(aiSeat, teamsOf(game))
   for (let ply = 0; ply < maxPlies; ply++) {
     if (Date.now() > deadline) return { outcome: 'unfinished', plies: ply }
     const seat = seatOf(game.raw.currentPlayer())
     const legal = game.getLegalMoves()
     if (!legal.length) return { outcome: 'stuck', plies: ply }
-    const move = seat === aiSeat
+    const move = aiSeats.includes(seat)
       ? ai.pickMove(game.getState().slice, seat)
       : legal[Math.floor(rng.next() * legal.length)]
     const applied = game.applyMove(move)

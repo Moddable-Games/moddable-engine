@@ -235,15 +235,37 @@ export function createSimulator(plugin, opts = {}) {
     return count
   }
 
-  function nextPlayer(playerIndex, continueTurn) {
-    if (continueTurn) return playerIndex
-    if (cycle && cycle.includes(playerIndex)) return cycle[(cycle.indexOf(playerIndex) + 1) % cycle.length]
-    return (playerIndex + 1) % playerCount
+  // A seat the game has put out (`seatOut(slice, seat)`: a chess army that
+  // has left the board) has no turn, and the game passes over it. Without
+  // this the search gave such a seat its turn: it had no move, the position
+  // scored as a draw, and in Los Alamos Vierschach, once one army was gone,
+  // every line the other side could play read as drawn.
+  const seatOut = typeof plugin?.seatOut === 'function' ? plugin.seatOut : null
+  const stepAfter = (playerIndex) => (cycle && cycle.includes(playerIndex)
+    ? cycle[(cycle.indexOf(playerIndex) + 1) % cycle.length]
+    : (playerIndex + 1) % playerCount)
+  const stepBefore = (playerIndex) => (cycle && cycle.includes(playerIndex)
+    ? cycle[(cycle.indexOf(playerIndex) + cycle.length - 1) % cycle.length]
+    : (playerIndex + playerCount - 1) % playerCount)
+  const skippingOut = (step, playerIndex, state) => {
+    let seat = step(playerIndex)
+    if (!seatOut || !state) return seat
+    for (let i = 0; i < playerCount && seat !== playerIndex && seatOut(state, seat); i++) seat = step(seat)
+    return seat
   }
 
-  function previousPlayer(playerIndex) {
-    if (cycle && cycle.includes(playerIndex)) return cycle[(cycle.indexOf(playerIndex) + cycle.length - 1) % cycle.length]
-    return (playerIndex + playerCount - 1) % playerCount
+  function nextPlayer(playerIndex, continueTurn, state) {
+    if (continueTurn) return playerIndex
+    return skippingOut(stepAfter, playerIndex, state)
+  }
+
+  function previousPlayer(playerIndex, state) {
+    return skippingOut(stepBefore, playerIndex, state)
+  }
+
+  // Whether two seats play for one side: the same seat, or partners.
+  function sameSide(a, b) {
+    return a === b || (!!teams && teams.some(team => team.includes(a) && team.includes(b)))
   }
 
   // What the game says has happened after `mover`'s move, as the game says
@@ -316,6 +338,7 @@ export function createSimulator(plugin, opts = {}) {
     evaluatePosition,
     nextPlayer,
     previousPlayer,
+    sameSide,
     outcomeAfter,
     teams,
     cloneState,

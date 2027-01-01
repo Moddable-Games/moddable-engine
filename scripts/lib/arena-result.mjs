@@ -24,3 +24,11 @@ export function teamsOf(game) {
   }
   return null
 }
+
+// The seats the AI plays: its own, and its partners' where the game has
+// sides. A side wins or loses as one, and with a random mover for a partner
+// a Los Alamos team ended most games drawn however well the AI played.
+export function seatsOf(seat, teams) {
+  const team = Array.isArray(teams) ? teams.find(t => t.includes(seat)) : null
+  return team ? [...team] : [seat]
+}
