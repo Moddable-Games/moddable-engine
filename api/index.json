@@ -31,7 +31,7 @@
     {
       "path": "/api/arena/index.json",
       "type": "json",
-      "description": "AI strength — 340 variants, each played by the AI at easy against random movers (276 clearly ahead of chance)",
+      "description": "AI strength — 340 variants, each played by the AI at easy against random movers (299 clearly ahead of chance)",
       "count": 340
     }
   ],
