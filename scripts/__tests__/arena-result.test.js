@@ -35,3 +35,20 @@ describe('the seats the AI plays', () => {
     expect(seatsOf(3, [[0, 2], [3, 1]]).sort()).toEqual([1, 3])
   })
 })
+
+describe('the limits a variant is played under', () => {
+  test('its own budget and ply cap from the budgets file, the run defaults otherwise', async () => {
+    const { limitsFor } = await import('../lib/arena-result.mjs')
+    const fs = await import('fs')
+    const defaults = { budgetMs: 90000, maxPlies: 2000 }
+    const file = JSON.parse(fs.readFileSync(new URL('../arena-budgets.json', import.meta.url), 'utf8'))
+    expect(limitsFor(file.variants, 'shogi/taikyoku-shogi', defaults)).toEqual({ budgetMs: 3600000, maxPlies: 8000 })
+    // A budget alone keeps the default ply cap.
+    expect(limitsFor(file.variants, 'go/standard', defaults)).toEqual({ budgetMs: 900000, maxPlies: 2000 })
+    expect(limitsFor(file.variants, 'chess/standard', defaults)).toEqual(defaults)
+    // Every variant the file names is one the manifest plays.
+    const playable = new Set(JSON.parse(fs.readFileSync(new URL('../../play/playability-manifest.json', import.meta.url), 'utf8'))
+      .filter(e => e.playable).map(e => `${e.family}/${e.variant}`))
+    expect(Object.keys(file.variants).filter(key => !playable.has(key))).toEqual([])
+  })
+})

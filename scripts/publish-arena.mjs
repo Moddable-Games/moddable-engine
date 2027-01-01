@@ -40,7 +40,7 @@ for (const key of Object.keys(results).sort()) {
 
 const out = {
   generated: new Date().toISOString().slice(0, 10),
-  method: 'One AI seat (with its partners, where the game has sides) against random movers, seats alternating, seeded games; unfinished means the game had not ended at the ply cap or when the time budget ran out.',
+  method: 'One AI seat (with its partners, where the game has sides) against random movers, seats alternating, seeded games; unfinished means the game had not ended at the ply cap or when the time budget ran out. A variant too long for the default limits is played under its own (scripts/arena-budgets.json), recorded on its entry as budget (seconds) and plies.',
   difficulty: flag('difficulty', 'easy'),
   budgetSeconds: Number(flag('budget', 90)),
   measured: Object.keys(variants).length,

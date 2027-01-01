@@ -1,0 +1,30 @@
+{
+  "about": "Per-variant arena limits for games too long for the default budget and ply cap. budget is seconds for the variant (and for any one game), plies the cap after which a game counts unfinished. Read by scripts/arena.mjs; each result records the limits it was played under.",
+  "variants": {
+    "go/standard": { "budget": 900 },
+    "go/stoical": { "budget": 900 },
+    "go/one-colour": { "budget": 900 },
+    "go/rengo": { "budget": 900 },
+    "go/phantom-go": { "budget": 900 },
+    "shogi/maka-dai-dai-shogi": { "budget": 1800, "plies": 6000 },
+    "shogi/tai-shogi": { "budget": 2400, "plies": 6000 },
+    "shogi/taikyoku-shogi": { "budget": 3600, "plies": 8000 },
+    "chess/gygax-four-player": { "budget": 1800, "plies": 6000 },
+    "chess/tandem-chess": { "budget": 900 },
+    "chess/shinobi": { "budget": 1800, "plies": 6000 },
+    "chess/shinobiplus": { "budget": 1800, "plies": 6000 },
+    "halma/standard-2p": { "budget": 900, "plies": 10000 },
+    "stern-halma/standard-2p": { "budget": 1200, "plies": 20000 },
+    "stern-halma/standard-3p": { "budget": 1200, "plies": 20000 },
+    "stern-halma/standard-4p": { "budget": 1200, "plies": 20000 },
+    "stern-halma/standard-6p": { "budget": 1200, "plies": 20000 },
+    "backgammon/chouette": { "budget": 900, "plies": 8000 },
+    "backgammon/acey-deucey": { "budget": 900, "plies": 8000 },
+    "lattaque/aviation": { "budget": 1200, "plies": 10000 },
+    "lattaque/dover-patrol": { "budget": 1200, "plies": 10000 },
+    "lattaque/tri-tactics": { "budget": 1200, "plies": 10000 },
+    "standard-52/war": { "budget": 600, "plies": 20000 },
+    "standard-52/bridge": { "budget": 1200, "plies": 10000 },
+    "mancala/congkak": { "budget": 600, "plies": 10000 }
+  }
+}

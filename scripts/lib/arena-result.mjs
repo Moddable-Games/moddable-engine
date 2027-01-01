@@ -32,3 +32,13 @@ export function seatsOf(seat, teams) {
   const team = Array.isArray(teams) ? teams.find(t => t.includes(seat)) : null
   return team ? [...team] : [seat]
 }
+
+// The limits a variant is played under: its own from the budgets file where
+// it has them (budget in seconds, plies), otherwise the run's defaults.
+export function limitsFor(overrides, key, defaults) {
+  const own = (overrides || {})[key] || {}
+  return {
+    budgetMs: own.budget ? own.budget * 1000 : defaults.budgetMs,
+    maxPlies: own.plies || defaults.maxPlies,
+  }
+}

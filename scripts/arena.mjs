@@ -13,6 +13,12 @@
  * A game reaching --plies, or running longer than --budget on its own,
  * without a result is counted unfinished.
  *
+ * Some games are too long for one budget to say anything about them: Go and
+ * the large shogi finish two games in 90 seconds, and halma runs past 2,000
+ * plies. scripts/arena-budgets.json gives those their own budget and ply cap,
+ * which replace --budget and --plies for that variant and are recorded with
+ * its result.
+ *
  * Writes arena.json to --out: per variant, games, AI wins, draws, losses,
  * unfinished, the share of decided games the AI won, what chance alone would
  * give (one in the number of seats, or of teams), and the median game length. A game that
@@ -22,7 +28,7 @@
  * Usage:
  *   node scripts/arena.mjs [family[/variant] ...] [--difficulty easy]
  *     [--games 10] [--budget 60] [--plies 2000] [--seed 1] [--out arena]
- *     [--shard k/n]
+ *     [--shard k/n] [--budgets scripts/arena-budgets.json]
  */
 import fs from 'fs'
 import { join } from 'path'
@@ -33,7 +39,7 @@ await import(join(R, 'packages/play/test-helpers/setup-rules-reader.js'))
 const { createGameForFamily } = await import(R + 'packages/play/src/play.js')
 const { createAI } = await import(R + 'packages/play/src/sdk.js')
 const { createRng } = await import(R + 'packages/core/index.js')
-const { winners, teamsOf, seatsOf } = await import(R + 'scripts/lib/arena-result.mjs')
+const { winners, teamsOf, seatsOf, limitsFor } = await import(R + 'scripts/lib/arena-result.mjs')
 
 function parseArgs(argv) {
   const positional = []
@@ -53,6 +59,9 @@ const maxPlies = Number(flags.plies || 2000)
 const seed = Number(flags.seed || 1)
 const out = flags.out || 'arena'
 const [shard, shards] = (flags.shard || '0/1').split('/').map(Number)
+
+const budgetsFile = flags.budgets || R + 'scripts/arena-budgets.json'
+const overrides = fs.existsSync(budgetsFile) ? JSON.parse(fs.readFileSync(budgetsFile, 'utf8')).variants || {} : {}
 
 const manifest = JSON.parse(fs.readFileSync(R + 'play/playability-manifest.json', 'utf8')).filter(entry => entry.playable)
 const wanted = (entry) => !positional.length || positional.some(name => name === entry.family || name === `${entry.family}/${entry.variant}`)
@@ -78,7 +87,7 @@ function aheadOfTheField(game, aiSeat) {
 }
 
 // One game: the AI in `aiSeat`, every other seat moving at random.
-function playGame(family, variant, aiSeat, gameSeed, deadline) {
+function playGame(family, variant, aiSeat, gameSeed, deadline, maxPlies) {
   const game = createGameForFamily(family, { variant, rngSeed: gameSeed })
   const ai = createAI(family, variant, { difficulty, rngSeed: gameSeed })
   const rng = createRng(gameSeed * 7919 + 1)
@@ -115,6 +124,7 @@ const results = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) 
 for (const entry of variants) {
   const key = `${entry.family}/${entry.variant}`
   if (results[key]) continue
+  const limits = limitsFor(overrides, key, { budgetMs, maxPlies })
   const tally = { games: 0, win: 0, draw: 0, loss: 0, unfinished: 0, stuck: 0, plies: [], seats: 0, error: null, scored: 0, ahead: 0 }
   const started = Date.now()
   try {
@@ -125,8 +135,8 @@ for (const entry of variants) {
     const teams = teamsOf(probe)
     tally.sides = teams ? teams.length : seats
     for (let g = 0; g < maxGames; g++) {
-      if (g >= 2 && Date.now() - started > budgetMs) break
-      const { outcome, plies, ahead } = playGame(entry.family, entry.variant, g % seats, seed + g, Date.now() + budgetMs)
+      if (g >= 2 && Date.now() - started > limits.budgetMs) break
+      const { outcome, plies, ahead } = playGame(entry.family, entry.variant, g % seats, seed + g, Date.now() + limits.budgetMs, limits.maxPlies)
       if (ahead !== null && ahead !== undefined) { tally.scored++; if (ahead) tally.ahead++ }
       tally.games++
       tally[outcome]++
@@ -144,6 +154,7 @@ for (const entry of variants) {
     ...(tally.scored && { aheadShare: Math.round((tally.ahead / tally.scored) * 100) / 100 }),
     medianPlies: sorted.length ? sorted[sorted.length >> 1] : null,
     seconds: Math.round((Date.now() - started) / 1000),
+    ...(overrides[key] && { budget: limits.budgetMs / 1000, plies: limits.maxPlies }),
     ...(tally.error && { error: tally.error }),
   }
   fs.writeFileSync(file, JSON.stringify(results, null, 1) + '\n')
