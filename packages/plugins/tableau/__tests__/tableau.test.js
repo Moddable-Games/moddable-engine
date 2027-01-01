@@ -2065,6 +2065,15 @@ describe('tableaus (Oicho-Kabu)', () => {
     expect(settleWith([v[3], v[3], v[3]], [v[2], v[4]]).stacks).toEqual([70, 130, 100])
   })
 
+  test('the policy bets the most on a tableau showing a 1 or a 4, and otherwise skips', () => {
+    // A tie goes to the dealer: a bet loses on every first card but the two
+    // that may make Shippin, which pays double.
+    const bet = (first) => ({ ...base, dealer: 0, stacks: [100, 100, 100], tableaus: first.map(n => ({ cards: [v[n]], bets: [] })), punters: [1, 2], phase: 'bet', next: 1 })
+    const pick = (s) => plugin.policy(s, 1, plugin.getLegalMoves(s, turn(1)), { difficulty: 'easy', random: () => 0 })
+    expect(pick(bet([7, 4, 9, 2]))).toEqual({ action: 'bet', value: '2 for 10' })
+    expect(pick(bet([7, 8, 9, 2]))).toEqual({ action: 'skip' })
+  })
+
   test('a total of three or less must draw and seven or more may not; four to six is the bettor\'s choice', () => {
     const s = { ...base, dealer: 0, tableaus: [{ cards: [v[1]], bets: [{ seat: 1, amount: 5 }] }, { cards: [v[5]], bets: [{ seat: 2, amount: 5 }] }, { cards: [v[7]], bets: [] }, { cards: [v[3]], bets: [] }], deck: [v[2], v[1], v[6], v[7], v[8]], punters: [1, 2], phase: 'bet', next: 2 }
     const after = plugin.applyMove({ action: 'skip' }, { ...s, punters: [1, 2] }, turn(2))
