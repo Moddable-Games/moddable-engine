@@ -276,7 +276,7 @@ if (similar.copies > COPIES_CEILING) {
 //     count may only fall. Before adding a hook, look for the shared rule in
 //     packages/rule/src/rules/ - or write one there, so the next variant
 //     that wants it is configuration.
-const VARIANT_HOOKS_CEILING = 45
+const VARIANT_HOOKS_CEILING = 44
 const variantHooks = countVariantHooks(ROOT)
 if (variantHooks.total > VARIANT_HOOKS_CEILING) {
   errors.push(

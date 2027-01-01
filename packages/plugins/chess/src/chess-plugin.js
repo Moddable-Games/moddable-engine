@@ -8,7 +8,7 @@ import { hasPieceValue, hasPositionTables } from './evaluate.js'
 export const CONFIG_KEYS = new Set([
   'actions', 'advancement', 'afterMove', 'alsoRoyal', 'bareKing', 'capturesTo', 'castling', 'checkThreshold', 'cols', 'demotionMap', 'doubleStep',
   'gating', 'initialHands', 'matedArmy',
-  'dropFirst', 'dropMayNotCheck', 'dropRegion', 'dropRegions', 'dropZone', 'drops', 'custodial', 'dropsCompulsory', 'dropsFor', 'enPassant', 'hexPawnConfig', 'initState', 'moveApply', 'moveFilter', 'noCheck',
+  'dropFirst', 'dropMayNotCheck', 'dropRegion', 'dropRegions', 'dropZone', 'drops', 'custodial', 'dropsCompulsory', 'dropsFor', 'enPassant', 'hexPawnConfig', 'initState', 'moveApply', 'moveFilter', 'mustCross', 'noCheck',
   'dropNoDoubled', 'repetition', 'antiRoyal', 'pull', 'captureBy', 'kingFirstLeap', 'enPassantAlso', 'teamRoyal', 'enPassantLasts', 'hostage', 'throws', 'captureValues', 'victories', 'fileMasterPromotion', 'squareCapture', 'arrangement', 'pawnOfPawns', 'kingSwap', 'citadels',
   'onTurnEnd', 'pawnCaptureDirections', 'pawnStartCells', 'ranks', 'pawnConfig', 'pawnMoveDirections', 'pawnStartRow',
   'pawnDropRanks', 'pawnType', 'placementDistinctColor', 'placementPieces', 'placementZone', 'playerCount',
@@ -1539,7 +1539,25 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   }
 
 
+  // `mustCross: { size: 2 }`: the board is ruled into blocks of size × size
+  // cells, and a move must end in a block other than the one it began in.
+  // Grid Chess: "A move is only legal if the piece crosses at least one grid
+  // line", and "Check only exists if the checking piece's attack crosses a
+  // grid line". A straight line cannot leave a block and come back into it,
+  // so a move crosses a line exactly when its two ends lie in different blocks.
+  const crossSize = config.mustCross ? config.mustCross.size : 0
+  function sameBlock(a, b) {
+    const [r1, c1] = topology.toRC(a)
+    const [r2, c2] = topology.toRC(b)
+    return Math.floor(r1 / crossSize) === Math.floor(r2 / crossSize) && Math.floor(c1 / crossSize) === Math.floor(c2 / crossSize)
+  }
+  const crossing = (moves) => (crossSize ? moves.filter(m => m.to === undefined || m.to === m.from || !sameBlock(m.from, m.to)) : moves)
+
   function generateMovesForPiece(from, slice, playerIdx, viewBoard) {
+    return crossing(generateMovesForPieceAnywhere(from, slice, playerIdx, viewBoard))
+  }
+
+  function generateMovesForPieceAnywhere(from, slice, playerIdx, viewBoard) {
     const piece = getCell(slice.board, from)
     if (!piece) return []
     const pConfig = pieceConfigs[piece.type]
@@ -2346,6 +2364,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   function pieceAttacks(from, target, piece, board) {
     const pConfig = pieceConfigs[piece.type]
     if (!pConfig) return false
+    if (crossSize && sameBlock(from, target)) return false
     // An Anti-King "may not capture opposing pieces", so it attacks none.
     if (antiRoyal.has(piece.type)) return false
     // Where pieces capture by approach and withdrawal, a piece attacks what
