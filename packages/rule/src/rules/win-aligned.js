@@ -54,6 +54,26 @@ export function createAlignedWinRule(config = {}) {
     })
   }
 
+  // How many of `cells` stand off the nearest line through any one of them:
+  // 0 is aligned. Counted only for a handful of pieces, which is what the
+  // rule is for (three Musketeers).
+  function offLine(cells, state) {
+    const axes = typeof config.axes === 'function' ? config.axes(state) : config.axes
+    let best = cells.length
+    for (const anchor of cells) {
+      for (const axis of axes || []) {
+        const line = lineThrough(anchor, axis, state)
+        best = Math.min(best, cells.filter(cell => !line.has(cell)).length)
+      }
+    }
+    return best
+  }
+
+  // What a piece off the line is worth to the side it would bring nearer to
+  // losing (or winning): enough to steer the search, well short of a piece.
+  const OFF_LINE = 60
+  const NEAR_PIECES = 6
+
   return {
     id: 'win.aligned',
     description: 'A side whose pieces all stand on one line, however far apart, has lost (or won).',
@@ -73,6 +93,26 @@ export function createAlignedWinRule(config = {}) {
     },
 
     hooks: {
+      // The AI's reading: each watched side's pieces off their nearest line.
+      // The enemies in Three Musketeers had nothing pointing them at the one
+      // way they win.
+      evaluate(state, ctx) {
+        const playerCount = ctx?.playerCount || 2
+        const pieces = (config.cells || boardPieces)(state)
+        const seats = config.seats || Array.from({ length: playerCount }, (_, seat) => seat)
+        let score = 0
+        for (const seat of seats) {
+          const mine = pieces
+            .filter(([, piece]) => piece && piece.owner === seat && (!types || types.includes(piece.type)))
+            .map(([cell]) => cell)
+          if (mine.length < atLeast || mine.length > NEAR_PIECES) continue
+          // Pieces off the line keep a losing side safe, and a winning one away.
+          const value = (outcome === 'loses' ? OFF_LINE : -OFF_LINE) * offLine(mine, state)
+          score += seat === ctx.playerIndex ? value : -value
+        }
+        return score
+      },
+
       checkWin(state, ctx) {
         const playerCount = ctx?.playerCount || 2
         const pieces = (config.cells || boardPieces)(state)

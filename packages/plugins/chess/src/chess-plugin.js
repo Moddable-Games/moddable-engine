@@ -1,5 +1,5 @@
 import { warnUnknownConfigKeys } from '../../../core/index.js'
-import { rider, leaper, compose, divergent, confine, positional, reboundRider, targeted, warp, cross, inwardOnly, fromConfig, OFFSETS, orientSpec, UNVALUED, createReachValue, createStandingFor } from '../../../piece-behaviour/index.js'
+import { rider, leaper, compose, divergent, confine, positional, reboundRider, targeted, warp, cross, inwardOnly, fromConfig, OFFSETS, orientSpec, UNVALUED, createReachValue, createStandingFor, scarcity } from '../../../piece-behaviour/index.js'
 import { randomBackRank } from './variants/chess960.js'
 import { hasPieceValue, hasPositionTables } from './evaluate.js'
 // Every config key this plugin reads. Exported so the corpus guard and the
@@ -4603,6 +4603,32 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     }
     if (!hasPositionTables(board) && standingFor()) {
       score += standing(pieces, seat)
+    }
+    if (roomMatters.length) score += roomValue(slice, seat)
+    return score
+  }
+
+  // Where a seat with no move loses rather than draws, how few moves it has
+  // left counts against it. Fox and Hounds: a Fox with no move is trapped.
+  // Chess counted no such thing, and the AI as the Hounds marched forward
+  // until it had no move and the game was drawn. A seat that wins with no
+  // move is left out: counting the Musketeers' moves taught their enemies to
+  // hand them pieces, and the enemies lost more often.
+  const meaningFor = (owner) => (Array.isArray(config.stalemateMeaning) ? config.stalemateMeaning[owner] : config.stalemateMeaning)
+  const roomMatters = Array.from({ length: config.playerCount || 2 }, (_, owner) => owner)
+    .filter(owner => meaningFor(owner) === 'loss')
+  // Counted only for a side of a few pieces, which is how a side runs out of
+  // moves (one Fox, three Musketeers, a bare King): listing every move of a
+  // full army in every position searched would halve the search.
+  const ROOM_PIECES = 4
+  function roomValue(slice, seat) {
+    let score = 0
+    for (const owner of roomMatters) {
+      const own = allPositions().filter(pos => getCell(slice.board, pos)?.owner === owner)
+      if (own.length > ROOM_PIECES) continue
+      let moves = 0
+      for (const pos of own) moves += generateMovesForPiece(pos, slice, owner).length
+      score += owner === seat ? -scarcity(moves) : scarcity(moves)
     }
     return score
   }

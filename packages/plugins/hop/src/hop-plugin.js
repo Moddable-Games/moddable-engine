@@ -1,5 +1,6 @@
 import { reachedZone, piecesOutcome } from '../../../rule/index.js'
 import { warnUnknownConfigKeys } from '../../../core/index.js'
+import { scarcity } from '../../../piece-behaviour/index.js'
 
 export const CONFIG_KEYS = new Set([
   'directions', 'start', 'goals', 'campLock', 'hop', 'vocabulary', 'setup',
@@ -347,17 +348,13 @@ export function createHopPlugin(variantConfig = {}, context = {}) {
       // the Soldiers only advance, so counting their own moves would teach
       // them to hang back, while the Officers live or die by theirs.
       if (goals[s].size) value -= sign * stillToFill(slice.board, s)
-      else if (config.noMovesLoses) value -= sign * ROOM / (movesFor({ ...slice, toMove: s }, s).length + 1)
+      else if (config.noMovesLoses) value -= sign * scarcity(movesFor({ ...slice, toMove: s }, s).length)
       else value += sign * 3 * movesFor({ ...slice, toMove: s }, s).length
     }
     return value
   }
-  // Where a side left without a move loses, room counts for most where there
-  // is least of it: a side's last few moves are worth far more than its
-  // thirtieth. Counted move for move, fifteen Geese valued their own thirty
-  // moves above the Fox's four, drifted sideways instead of closing in, and
-  // lost every game on running out of forward moves.
-  const ROOM = 120
+  // Where a side left without a move loses, its room counts by how little is
+  // left (piece-behaviour's `scarcity` says why).
 
   // How far a side is from filling its goal: each open goal cell, and for each
   // piece outside, the steps to the nearest open one. Distance to the goal as

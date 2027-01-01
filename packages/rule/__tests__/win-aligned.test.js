@@ -47,3 +47,17 @@ describe('win.aligned', () => {
     expect(judge(rule({ seats: [0], axes: () => [[1, 0]] }), board([[2, 0], [22, 0]]))).toBe(1)
   })
 })
+
+describe('win.aligned: the AI reading', () => {
+  const read = (state, playerIndex) => rule({ seats: [0] }).hooks.evaluate(state, { playerCount: 2, playerIndex })
+  it('the watched side scores higher the further its pieces are from any one line', () => {
+    const twoOff = board([[0, 0], [12, 0], [24, 0]])
+    const oneOff = board([[0, 0], [10, 0], [24, 0]])
+    expect(read(twoOff, 0)).toBeGreaterThan(read(oneOff, 0))
+  })
+  it('and its opponent scores higher the nearer they are', () => {
+    const twoOff = board([[0, 0], [12, 0], [24, 0]])
+    const oneOff = board([[0, 0], [10, 0], [24, 0]])
+    expect(read(oneOff, 1)).toBeGreaterThan(read(twoOff, 1))
+  })
+})
