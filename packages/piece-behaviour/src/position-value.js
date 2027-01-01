@@ -24,7 +24,13 @@ const PER_MOVE = 35
 // what a search counts as a win. Taikyoku Shogi's Hook Mover reaches most of
 // its 36×36 board, and counted by its moves it was worth four Kings.
 const MAX_VALUE = 3000
+// Cells a reach is averaged over: every cell up to 64, then a spread of them.
+// The largest boards take fewer, since every type is valued on the first
+// move: at 64 cells, Taikyoku's two hundred types took a quarter of a second,
+// most of a move's time at the easiest level.
 const SAMPLE_CELLS = 64
+const SAMPLE_CELLS_LARGE = 16
+const LARGE_BOARD = 256
 const PULL = 4
 const SHELTER = 60
 
@@ -34,15 +40,17 @@ const SHELTER = 60
 // listed this way keeps the unvalued worth.
 export function createReachValue({ cells, boardLength, movesFrom }) {
   const values = new Map()
+  // One empty board for every piece: listing moves only reads it.
+  const empty = new Array(boardLength).fill(null)
   return function reachValue(type) {
     if (values.has(type)) return values.get(type)
     let value = UNVALUED
     try {
-      const stride = Math.max(1, Math.floor(cells.length / SAMPLE_CELLS))
-      const empty = new Array(boardLength).fill(null)
+      const samples = cells.length > LARGE_BOARD ? SAMPLE_CELLS_LARGE : SAMPLE_CELLS
+      const stride = Math.max(1, Math.floor(cells.length / samples))
       let moves = 0, sampled = 0
       for (let i = 0; i < cells.length; i += stride) {
-        moves += new Set(movesFrom(cells[i], empty.slice(), type).map(move => move.to)).size
+        moves += new Set(movesFrom(cells[i], empty, type).map(move => move.to)).size
         sampled++
       }
       if (sampled) value = Math.min(MAX_VALUE, Math.max(UNVALUED, UNVALUED + PER_MOVE * moves / sampled))
