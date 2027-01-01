@@ -387,3 +387,27 @@ describe('nothing is ever destroyed', () => {
     }
   })
 })
+
+// "Un chef privé de mobilité est un chef mort." An encircled chief stood on
+// as a living chief for the last-chief-standing win, so once every party had
+// been encircled or killed the game went on with nobody to move: 3 random
+// games in 30 ended stuck.
+describe('an encircled chief is a dead chief', () => {
+  it('is laid down as a body, and its party is out with its pieces obeying the chief in power', () => {
+    const game = position({
+      ...CHIEFS,
+      [at(7, 8)]: { ...CORPSE },
+      [at(8, 7)]: piece('militant', 1),
+      [at(5, 5)]: piece('reporter', 0),
+      [at(2, 2)]: piece('militant', 3),
+    })
+    const move = game.getLegalMoves().find(m => m.from === at(5, 5) && m.to === at(7, 7))
+    expect(move).toBeDefined()
+    game.applyMove(move)
+    expect(cellAt(game, at(8, 7))).toMatchObject({ owner: -1 })
+    expect(cellAt(game, at(8, 8))).toEqual({ ...CORPSE, encircledChief: 3 })
+    const players = game.getState().players
+    expect(players.eliminated).toContain(3)
+    expect(players.controlledBy?.[3] ?? null).toBeNull()
+  })
+})

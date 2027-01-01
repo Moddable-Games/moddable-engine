@@ -45,6 +45,71 @@ function isEncircled(board, seat) {
   return orthogonal(chiefPos).every(adj => isCorpse(board[adj]))
 }
 
+// "Un chef privé de mobilité est un chef mort": an encircled chief is laid
+// down as a body, marked with the party it led so the turn can tell its
+// zombies (who obey the chief in power) from a party whose chief was killed
+// (whose pieces go to the killer). Left standing, it counted as a living
+// chief for the last-chief-standing win, and once every party had been
+// encircled or killed the game went on with nobody to move.
+// A body laid down can close the ring round another chief, so it is asked
+// again until none is.
+function layDownEncircledChiefs(board) {
+  let laid = true
+  while (laid) {
+    laid = false
+    for (const seat of [0, 1, 2, 3]) {
+      if (!isEncircled(board, seat)) continue
+      const at = board.findIndex(c => c && c.type === 'chief' && c.owner === seat)
+      board[at] = { ...CORPSE, encircledChief: seat }
+      laid = true
+    }
+  }
+}
+
+// What a piece's move does beyond moving it: a reporter's splash, an
+// assassin's victim, and the body or piece left to put down.
+function settleMove(ctx) {
+  const { move, captured, board, slice } = ctx
+  const mover = board[move.to]
+  if (!mover) return
+
+  // The reporter kills by proximity, so it has no `captured` of its own.
+  // "il eclabousse sa victime": every living enemy orthogonally adjacent to
+  // where it lands dies, and "une piece tuee reste dans la case ou elle a
+  // ete eclaboussee" - the bodies stay put, so there is nothing to place.
+  //
+  // Whether it also splashes its own pieces is not stated in either source.
+  // Enemies only, which is the reading both articles' wording supports.
+  if (mover.type === 'reporter') {
+    for (const adj of orthogonal(move.to)) {
+      const target = board[adj]
+      if (isLiving(target) && target.owner !== mover.owner) board[adj] = { ...CORPSE }
+    }
+    return
+  }
+
+  if (!captured) return
+
+  // "le cadavre de sa victime prend sa place de depart" - the assassin
+  // cannot dress the scene, so its victim drops where the assassin set out
+  // from. No choice, so no second phase.
+  if (mover.type === 'assassin') {
+    board[move.from] = { ...CORPSE }
+    return
+  }
+
+  // The diplomat moves the living; the necromobile moves the dead. Both pick
+  // up what was on the square and put it down again elsewhere, so both hand
+  // back the piece exactly as it was.
+  if (mover.type === 'diplomat' || mover.type === 'necromobile') {
+    slice._pending = { type: captured.type, owner: captured.owner }
+    return
+  }
+
+  // Chief and militant kill, and choose where the body goes.
+  slice._pending = { ...CORPSE }
+}
+
 export const djambi = {
   key: 'djambi',
   slug: 'djambi',
@@ -114,45 +179,8 @@ export const djambi = {
   },
 
   afterMove(ctx) {
-    const { move, captured, board, slice, playerIdx } = ctx
-    const mover = board[move.to]
-    if (!mover) return
-
-    // The reporter kills by proximity, so it has no `captured` of its own.
-    // "il eclabousse sa victime": every living enemy orthogonally adjacent to
-    // where it lands dies, and "une piece tuee reste dans la case ou elle a
-    // ete eclaboussee" - the bodies stay put, so there is nothing to place.
-    //
-    // Whether it also splashes its own pieces is not stated in either source.
-    // Enemies only, which is the reading both articles' wording supports.
-    if (mover.type === 'reporter') {
-      for (const adj of orthogonal(move.to)) {
-        const target = board[adj]
-        if (isLiving(target) && target.owner !== mover.owner) board[adj] = { ...CORPSE }
-      }
-      return
-    }
-
-    if (!captured) return
-
-    // "le cadavre de sa victime prend sa place de depart" - the assassin
-    // cannot dress the scene, so its victim drops where the assassin set out
-    // from. No choice, so no second phase.
-    if (mover.type === 'assassin') {
-      board[move.from] = { ...CORPSE }
-      return
-    }
-
-    // The diplomat moves the living; the necromobile moves the dead. Both pick
-    // up what was on the square and put it down again elsewhere, so both hand
-    // back the piece exactly as it was.
-    if (mover.type === 'diplomat' || mover.type === 'necromobile') {
-      slice._pending = { type: captured.type, owner: captured.owner }
-      return
-    }
-
-    // Chief and militant kill, and choose where the body goes.
-    slice._pending = { ...CORPSE }
+    settleMove(ctx)
+    layDownEncircledChiefs(ctx.board)
   },
 
   actions: {
@@ -173,6 +201,7 @@ export const djambi = {
       },
       apply(move, { board, slice }) {
         board[move.to] = { ...slice._pending }
+        layDownEncircledChiefs(board)
         return { board, sliceKeys: { _pending: null } }
       },
     },
@@ -183,8 +212,8 @@ export const djambi = {
   turnEffects(state, ctx) {
     const board = state.board
     // Seats already out. Without this the elimination re-fires on every
-            // later move, and the dead party's pieces are handed to whoever
-            // moved last - control drifted from the killer to a bystander.
+    // later move, and the dead party's pieces are handed to whoever moved
+    // last - control drifted from the killer to a bystander.
     const eliminated = ctx.eliminated || []
 
     // "cette case confere des tours de jeu supplementaires au joueur qui y
@@ -198,17 +227,15 @@ export const djambi = {
       const hasChief = board.some(c => c && c.type === 'chief' && c.owner === seat)
 
       // "les pieces restantes passent sous le controle du parti qui vient de
-      // tuer le chef."
-      if (!hasChief) return { eliminate: seat, controlTo: ctx.currentPlayer, interleave: inPower }
-
-      // "Ses pieces deviennent des zombies, et obeiront aveuglement au chef
-      // installe au pouvoir." With nobody in the centre there is no one to
-      // obey, so the pieces simply stop.
-      if (isEncircled(board, seat)) return { eliminate: seat, controlTo: inPower, interleave: inPower }
+      // tuer le chef." A chief encircled was laid down as a body marked with
+      // its party, and "Ses pieces deviennent des zombies, et obeiront
+      // aveuglement au chef installe au pouvoir": with nobody in the centre
+      // there is no one to obey, so the pieces simply stop.
+      if (hasChief) continue
+      const encircled = board.some(c => c && c.encircledChief === seat)
+      return { eliminate: seat, controlTo: encircled ? inPower : ctx.currentPlayer, interleave: inPower }
     }
 
     return { interleave: inPower }
   },
-
-  // Answers one question only: is it over.
 }
