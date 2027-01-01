@@ -145,18 +145,14 @@ export function createMinimax(simulator, opts = {}) {
 
         let score
         if (paranoid) {
-          const { state: newState, continueTurn } = simulator.applyMove(scratch, move, playerIndex)
-          const nextPlayer = simulator.nextPlayer(playerIndex, continueTurn)
-          score = paranoidSearch(newState, nextPlayer, playerIndex, playerIndex, depth - 1, alpha, beta, 1)
-        } else if (useMakeUnmake) {
+          score = paranoidMoveScore(scratch, move, playerIndex, playerIndex, depth - 1, alpha, beta, 1)
+        } else if (useMakeUnmake && !chanceOf(scratch, move, playerIndex)) {
           const undo = simulator.makeMove(scratch, move, playerIndex)
           const nextPlayer = simulator.nextPlayer(playerIndex, false)
           score = -negamax(scratch, nextPlayer, playerIndex, depth - 1, -beta, -alpha, 1)
           simulator.unmakeMove(scratch, move, undo)
         } else {
-          const { state: newState, continueTurn } = simulator.applyMove(scratch, move, playerIndex)
-          const nextPlayer = simulator.nextPlayer(playerIndex, continueTurn)
-          score = childScore(newState, nextPlayer, playerIndex, playerIndex, depth - 1, alpha, beta, 1)
+          score = moveScore(scratch, move, playerIndex, playerIndex, depth - 1, alpha, beta, 1)
         }
         // A budget that ran out inside this move's search left its score
         // half-made: the search returns whatever it had, 0 or the position as
@@ -335,8 +331,7 @@ export function createMinimax(simulator, opts = {}) {
     let best = maximizing ? -Infinity : Infinity
     for (const move of orderMovesForSearch(moves, null, state, current, safePly)) {
       if (spent()) break
-      const { state: next, continueTurn } = simulator.applyMove(state, move, current)
-      const score = paranoidSearch(next, simulator.nextPlayer(current, continueTurn), searcher, current, depth - 1, alpha, beta, ply + 1)
+      const score = paranoidMoveScore(state, move, current, searcher, depth - 1, alpha, beta, ply + 1)
       if (maximizing) {
         if (score > best) best = score
         if (score > alpha) alpha = score
@@ -361,6 +356,18 @@ export function createMinimax(simulator, opts = {}) {
   // Captures played out until the position is quiet, the searcher choosing
   // the best of them and every other seat the worst for the searcher; either
   // may decline to capture and stand on the position as it is.
+  // A move in a paranoid search, a move left to chance averaged over its
+  // outcomes as `moveScore` does.
+  function paranoidMoveScore(state, move, mover, searcher, depth, alpha, beta, ply) {
+    const scoreOf = (played, lo, hi) => {
+      const { state: next, continueTurn } = simulator.applyMove(state, played, mover)
+      return paranoidSearch(next, simulator.nextPlayer(mover, continueTurn), searcher, mover, depth, lo, hi, ply)
+    }
+    const outcomes = chanceOf(state, move, mover)
+    if (!outcomes) return scoreOf(move, alpha, beta)
+    return averaged(outcomes, played => scoreOf(played, -Infinity, Infinity))
+  }
+
   function paranoidQuiesce(state, current, searcher, alpha, beta, maxQuiesce) {
     nodesSearched++
     const standPat = simulator.evaluatePosition(state, searcher)
@@ -437,10 +444,15 @@ export function createMinimax(simulator, opts = {}) {
     if (simulator.hasMakeUnmake) {
       for (const move of ordered) {
         if (spent()) break
-        const undo = simulator.makeMove(state, move, currentPlayer)
-        const nextPlayer = simulator.nextPlayer(currentPlayer, false)
-        const score = -negamax(state, nextPlayer, maximizingPlayer, depth - 1, -beta, -alpha, ply + 1)
-        simulator.unmakeMove(state, move, undo)
+        let score
+        if (chanceOf(state, move, currentPlayer)) {
+          score = moveScore(state, move, currentPlayer, maximizingPlayer, depth - 1, alpha, beta, ply + 1)
+        } else {
+          const undo = simulator.makeMove(state, move, currentPlayer)
+          const nextPlayer = simulator.nextPlayer(currentPlayer, false)
+          score = -negamax(state, nextPlayer, maximizingPlayer, depth - 1, -beta, -alpha, ply + 1)
+          simulator.unmakeMove(state, move, undo)
+        }
 
         if (score > best) { best = score; bestMove = move }
         if (score > alpha) { alpha = score; flag = TT_EXACT }
@@ -459,9 +471,7 @@ export function createMinimax(simulator, opts = {}) {
     } else {
       for (const move of ordered) {
         if (spent()) break
-        const { state: newState, continueTurn } = simulator.applyMove(state, move, currentPlayer)
-        const nextPlayer = simulator.nextPlayer(currentPlayer, continueTurn)
-        const score = childScore(newState, nextPlayer, currentPlayer, maximizingPlayer, depth - 1, alpha, beta, ply + 1)
+        const score = moveScore(state, move, currentPlayer, maximizingPlayer, depth - 1, alpha, beta, ply + 1)
 
         if (score > best) { best = score; bestMove = move }
         if (score > alpha) { alpha = score; flag = TT_EXACT }
@@ -493,6 +503,35 @@ export function createMinimax(simulator, opts = {}) {
   function childScore(state, next, mover, maximizingPlayer, depth, alpha, beta, ply) {
     if (next === mover) return negamax(state, next, maximizingPlayer, depth, alpha, beta, ply)
     return -negamax(state, next, maximizingPlayer, depth, -beta, -alpha, ply)
+  }
+
+  // A move left to chance is worth what its outcomes are worth on average,
+  // each by its odds (engine#276). The search had rolled the dice from its own
+  // copy of the game's generator and planned around that one future, which
+  // is not the one that comes. Each outcome is searched with the full window:
+  // a cut-off earned against one roll says nothing of another.
+  const chanceOf = (state, move, player) => (simulator.chanceOutcomes ? simulator.chanceOutcomes(state, move, player) : null)
+  // Outcomes the budget ran out before are left out, and the average is over
+  // the odds of those searched: a sum of some outcomes' shares reads as a
+  // position nearer level than any of them.
+  function averaged(outcomes, scoreOf) {
+    let total = 0
+    let covered = 0
+    for (const { move, probability } of outcomes) {
+      if (spent()) break
+      total += probability * scoreOf(move)
+      covered += probability
+    }
+    return covered > 0 ? total / covered : 0
+  }
+  function moveScore(state, move, mover, maximizingPlayer, depth, alpha, beta, ply) {
+    const scoreOf = (played, lo, hi) => {
+      const { state: next, continueTurn } = simulator.applyMove(state, played, mover)
+      return childScore(next, simulator.nextPlayer(mover, continueTurn), mover, maximizingPlayer, depth, lo, hi, ply)
+    }
+    const outcomes = chanceOf(state, move, mover)
+    if (!outcomes) return scoreOf(move, alpha, beta)
+    return averaged(outcomes, played => scoreOf(played, -Infinity, Infinity))
   }
 
   // Below the root, the moves the simulator offers a search: the legal ones,

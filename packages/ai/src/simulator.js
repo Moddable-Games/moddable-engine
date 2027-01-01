@@ -58,6 +58,17 @@ export function createSimulator(plugin, opts = {}) {
     ? (state, playerIndex) => plugin.pseudoLegalMoves(state, getFullState(state, playerIndex))
     : getLegalMoves
 
+  // A move whose result is left to chance (a throw of the dice) and what can
+  // come of it, as the plugin says (`chanceOutcomes(move, slice, full)`: each
+  // outcome as a move that plays it, with its `probability`). null for a move
+  // the player decides alone, or where the plugin does not say.
+  const chanceOutcomes = typeof plugin?.chanceOutcomes === 'function'
+    ? (state, move, playerIndex) => {
+      const outcomes = plugin.chanceOutcomes(move, state, getFullState(state, playerIndex))
+      return outcomes && outcomes.length ? outcomes : null
+    }
+    : null
+
   // The search used to deep-copy the whole slice before every simulated move,
   // defending against a plugin that writes to the state it is handed. None of
   // them do: `applymove-is-pure.test.js` plays every playable variant and fails
@@ -298,6 +309,7 @@ export function createSimulator(plugin, opts = {}) {
   return {
     getLegalMoves,
     searchMoves,
+    chanceOutcomes,
     applyMove,
     checkTerminal,
     noMovesOutcome,

@@ -1,7 +1,7 @@
 import { warnUnknownConfigKeys } from '../../../core/index.js'
-import { rider, leaper, compose, divergent, confine, positional, reboundRider, targeted, warp, cross, inwardOnly, fromConfig, OFFSETS, orientSpec } from '../../../piece-behaviour/index.js'
+import { rider, leaper, compose, divergent, confine, positional, reboundRider, targeted, warp, cross, inwardOnly, fromConfig, OFFSETS, orientSpec, UNVALUED, createReachValue, createStandingValue } from '../../../piece-behaviour/index.js'
 import { randomBackRank } from './variants/chess960.js'
-import { UNVALUED_PIECE, hasPieceValue, hasPositionTables } from './evaluate.js'
+import { hasPieceValue, hasPositionTables } from './evaluate.js'
 // Every config key this plugin reads. Exported so the corpus guard and the
 // authoring docs share one source of truth, and kept separate from `defaults`,
 // which only lists the keys that carry a default value.
@@ -304,6 +304,31 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return Boolean(move.castle) && move.rookFrom !== undefined && named.has(getCell(board, move.rookFrom)?.type)
   }
   const describeThrow = (value) => (Array.isArray(value) ? value.join(' and ') : String(value))
+
+  // What a throw can come to, for the AI: each set of faces as a throw that
+  // plays it, with its odds. Two dice showing 3 and 5 are one outcome of
+  // twice the odds of a pair, since which die shows which face changes
+  // nothing here.
+  function throwOutcomes(move) {
+    if (!throwSpec || move.action !== 'throw' || move.value !== undefined) return null
+    const faces = throwSpec.faces || [1, 2, 3, 4, 5, 6]
+    const dice = throwSpec.dice || 1
+    const counts = new Map()
+    const roll = (prefix) => {
+      if (prefix.length === dice) {
+        const key = [...prefix].sort((a, b) => a - b).join(',')
+        counts.set(key, (counts.get(key) || 0) + 1)
+        return
+      }
+      for (const face of faces) roll([...prefix, face])
+    }
+    roll([])
+    const total = faces.length ** dice
+    return [...counts].map(([key, count]) => {
+      const value = key.split(',').map(Number)
+      return { move: { action: 'throw', value: dice > 1 ? value : value[0] }, probability: count / total }
+    })
+  }
 
   function applyMoveThrowing(inner, move, slice, full) {
     if (move.action === 'throw') {
@@ -4465,93 +4490,55 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return hunted === opponent ? -pressure : pressure
   }
 
-  // What the AI adds to the family's count on boards its tables were not
-  // drawn for: the pieces it has no value for, and where the pieces stand.
-  //
-  // The count knows the pieces of orthodox chess and its common fairies, and
-  // gives any other piece a Pawn's worth, so on a board of pieces of its own
-  // (Gygax Chess's Mage and Warrior alike) the search would trade anything
-  // for anything. A piece is worth what it reaches instead: the moves it has
-  // from a spread of cells on an empty board, which gives an orthodox Queen,
-  // Rook and Pawn close to their usual values.
-  //
-  // The count's position tables are for the 8×8 board only. Elsewhere a
-  // search that counts material alone has no reason to move a piece that is
-  // not about to capture, and armies on a large board shuffle in place until
-  // the quiet-move limit draws the game. Each step between a piece and the
-  // nearest King it is playing against counts against its side, so pieces
-  // that have nothing to take close in.
-  //
-  // What the pull takes toward the enemy must not be what covers its own
-  // King. Each piece touching a King of its own side counts for that side, so
-  // a search too shallow to see the seat that would strike (in Gygax Chess for
-  // Four, two seats on) still sees what it gives up by moving a King's cover.
-  const MOBILITY_VALUE = 35
-  const PULL = 4
-  const SHELTER = 60
-  const SAMPLE_CELLS = 64
-  const reachValues = new Map()
-  function reachValue(type, boardLength) {
-    if (reachValues.has(type)) return reachValues.get(type)
-    let value = UNVALUED_PIECE
-    try {
-      const cells = allPositions()
-      const stride = Math.max(1, Math.floor(cells.length / SAMPLE_CELLS))
-      const empty = new Array(boardLength).fill(null)
-      let moves = 0, sampled = 0
-      for (let i = 0; i < cells.length; i += stride) {
-        const board = empty.slice()
-        board[cells[i]] = { type, owner: 0 }
-        moves += generateMovesForPiece(cells[i], { board }, 0).length
-        sampled++
-      }
-      if (sampled) value = Math.max(UNVALUED_PIECE, UNVALUED_PIECE + MOBILITY_VALUE * moves / sampled)
-    } catch {
-      value = UNVALUED_PIECE
-    }
-    reachValues.set(type, value)
-    return value
+  // What the AI adds to the family's count: the worth of pieces the count has
+  // no value for, by how far they reach, and on boards its position tables
+  // were not drawn for (anything but 8×8), where the pieces stand
+  // (piece-behaviour's position-value.js says why). Gygax Chess's Mage had
+  // been worth the same as its Warrior, and four armies on its large board
+  // shuffled until the quiet-move limit drew every game.
+  let reachValue = null
+  let standingMade = false
+  let standing = null
+  function standingFor() {
+    if (standingMade) return standing
+    standingMade = true
+    if (!topology || typeof topology.distance !== 'function') return null
+    standing = createStandingValue({
+      teamOf,
+      distance: topology.distance,
+      touching: typeof topology.chebyshev === 'function'
+        ? (a, b) => topology.chebyshev(a, b) === 1
+        : (a, b) => topology.distance(a, b) === 1,
+    })
+    return standing
   }
   function positionEvaluate(slice, seat) {
     if (!slice || !Array.isArray(slice.board)) return 0
     const board = slice.board
+    if (!reachValue) {
+      reachValue = createReachValue({
+        cells: allPositions(),
+        boardLength: board.length,
+        movesFrom: (cell, empty, type) => {
+          empty[cell] = { type, owner: 0 }
+          return generateMovesForPiece(cell, { board: empty }, 0)
+        },
+      })
+    }
     let score = endgameEvaluate(slice, seat)
-    const pull = hasPositionTables(board) || typeof topology?.distance !== 'function'
-      ? null
-      : []
-    const royals = []
+    const pieces = []
     for (const pos of allPositions()) {
       const cell = board[pos]
       if (!cell) continue
-      if (isRoyal(cell.type, cell.owner)) {
-        royals.push([pos, cell.owner])
-        continue
-      }
-      if (!hasPieceValue(cell.type)) {
-        const extra = reachValue(cell.type, board.length) - UNVALUED_PIECE
+      const royal = isRoyal(cell.type, cell.owner)
+      if (!royal && !hasPieceValue(cell.type)) {
+        const extra = reachValue(cell.type) - UNVALUED
         score += cell.owner === seat ? extra : -extra
       }
-      if (pull) pull.push([pos, cell.owner])
+      pieces.push({ pos, owner: cell.owner, royal })
     }
-    if (pull && royals.length) {
-      const touching = typeof topology.chebyshev === 'function'
-        ? (a, b) => topology.chebyshev(a, b) === 1
-        : (a, b) => topology.distance(a, b) === 1
-      for (const [pos, owner] of pull) {
-        const team = teamOf(owner)
-        let nearest = Infinity
-        let covers = false
-        for (const [royal, royalOwner] of royals) {
-          if (team.includes(royalOwner)) {
-            if (royalOwner === owner && touching(pos, royal)) covers = true
-            continue
-          }
-          const steps = topology.distance(pos, royal)
-          if (steps < nearest) nearest = steps
-        }
-        const worth = (covers ? SHELTER : 0) - (nearest === Infinity ? 0 : PULL * nearest)
-        score += owner === seat ? worth : -worth
-      }
+    if (!hasPositionTables(board) && standingFor()) {
+      score += standing(pieces, seat)
     }
     return score
   }
@@ -4691,6 +4678,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       : undefined,
     checkWinConditionOnly,
     positionEvaluate,
+    chanceOutcomes: throwSpec ? (move) => throwOutcomes(move) : undefined,
     // What the seat panel shows where a die is thrown or captures are scored:
     // the seat's points, and the throw of the seat to move.
     describeSeat: throwSpec || captureValues ? (slice, seat) => {

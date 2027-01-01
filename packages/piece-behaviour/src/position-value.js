@@ -1,0 +1,108 @@
+// What a piece is worth by how far it moves, and what a position is worth by
+// where its pieces stand: the two things a family's count of material cannot
+// know about a board or a piece it was not written for.
+//
+// A family's count knows its own pieces and gives any other a Pawn's worth, so
+// on a board of pieces of its own (Gygax Chess's Mage and Warrior alike, or
+// Taikyoku Shogi's two hundred types) the search would trade anything for
+// anything. A piece is worth what it reaches instead: the moves it has from a
+// spread of cells on an empty board, which gives an orthodox Queen, Rook and
+// Pawn close to their usual values.
+//
+// A search that counts material alone has no reason to move a piece that is
+// not about to capture, and armies on a large board shuffle in place until the
+// quiet-move limit draws the game. Each step between a piece and the nearest
+// royal it plays against counts against its side, so pieces with nothing to
+// take close in. What closes in must not be what covers its own royal: each
+// piece touching a royal of its own side counts for that side, so a search too
+// shallow to see the seat that would strike still sees what it gives up by
+// moving the cover.
+
+export const UNVALUED = 100
+const PER_MOVE = 35
+// The most a piece is worth by its reach: well below a royal and far below
+// what a search counts as a win. Taikyoku Shogi's Hook Mover reaches most of
+// its 36×36 board, and counted by its moves it was worth four Kings.
+const MAX_VALUE = 3000
+const SAMPLE_CELLS = 64
+const PULL = 4
+const SHELTER = 60
+
+// `movesFrom(cell, board, type)` lists the moves a piece of `type` standing
+// alone on `board` has from `cell`. What counts is the cells they reach: a
+// bent slider reaches one cell by many paths. A piece whose moves cannot be
+// listed this way keeps the unvalued worth.
+export function createReachValue({ cells, boardLength, movesFrom }) {
+  const values = new Map()
+  return function reachValue(type) {
+    if (values.has(type)) return values.get(type)
+    let value = UNVALUED
+    try {
+      const stride = Math.max(1, Math.floor(cells.length / SAMPLE_CELLS))
+      const empty = new Array(boardLength).fill(null)
+      let moves = 0, sampled = 0
+      for (let i = 0; i < cells.length; i += stride) {
+        moves += new Set(movesFrom(cells[i], empty.slice(), type).map(move => move.to)).size
+        sampled++
+      }
+      if (sampled) value = Math.min(MAX_VALUE, Math.max(UNVALUED, UNVALUED + PER_MOVE * moves / sampled))
+    } catch {
+      value = UNVALUED
+    }
+    values.set(type, value)
+    return value
+  }
+}
+
+// The worth of where the pieces stand: `teamOf(owner)` the seats that do not
+// play against it, `distance(a, b)` steps between two cells and
+// `touching(a, b)` whether two cells are next to each other. What it returns
+// scores `pieces` (every piece as { pos, owner, royal }) for `seat`, every
+// other side's standing counting against `seat` as its material does.
+//
+// A royal seldom moves, so the steps from each cell a royal has stood on to
+// every other cell are kept: on Taikyoku Shogi's board, eight hundred pieces
+// measured against each royal on every position searched had cost more than
+// the rest of the count together.
+export function createStandingValue({ teamOf, distance, touching }) {
+  // Per royal cell, the steps to each cell and whether it touches, indexed
+  // by cell: an array reads a numbered cell faster than a map does.
+  const fields = new Map()
+  function fieldOf(royal) {
+    let field = fields.get(royal)
+    if (!field) {
+      field = { steps: [], beside: [] }
+      fields.set(royal, field)
+    }
+    return field
+  }
+  return function standingValue(pieces, seat) {
+    const royals = pieces.filter(piece => piece.royal)
+    if (!royals.length) return 0
+    let score = 0
+    const teams = new Map()
+    for (const piece of pieces) {
+      if (piece.royal) continue
+      let team = teams.get(piece.owner)
+      if (!team) teams.set(piece.owner, team = teamOf(piece.owner))
+      let nearest = Infinity
+      let covers = false
+      for (const royal of royals) {
+        const field = fieldOf(royal.pos)
+        let steps = field.steps[piece.pos]
+        if (steps === undefined) {
+          steps = field.steps[piece.pos] = distance(piece.pos, royal.pos)
+          field.beside[piece.pos] = touching(piece.pos, royal.pos)
+        }
+        if (team.includes(royal.owner)) {
+          if (royal.owner === piece.owner && field.beside[piece.pos]) covers = true
+          continue
+        }
+        if (steps < nearest) nearest = steps
+      }
+      const worth = (covers ? SHELTER : 0) - (nearest === Infinity ? 0 : PULL * nearest)
+      score += piece.owner === seat ? worth : -worth
+    }
+    return score
+  }
+}

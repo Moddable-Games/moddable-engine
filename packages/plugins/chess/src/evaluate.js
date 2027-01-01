@@ -1,3 +1,5 @@
+import { UNVALUED } from '../../../piece-behaviour/index.js'
+
 const PIECE_VALUES = {
   king: 20000, queen: 900, rook: 500, bishop: 330, knight: 320, pawn: 100,
   archbishop: 650, chancellor: 830, cardinal: 650, marshal: 830,
@@ -10,7 +12,7 @@ const PIECE_VALUES = {
 
 // What the count gives a piece it has no value for. The plugin, which knows
 // how such a piece moves, adds what it is worth beyond this.
-export const UNVALUED_PIECE = 100
+const UNVALUED_PIECE = UNVALUED
 export const hasPieceValue = (type) => Object.prototype.hasOwnProperty.call(PIECE_VALUES, type)
 
 // The board the position tables are drawn for. Anywhere else the count is

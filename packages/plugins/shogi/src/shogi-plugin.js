@@ -1,5 +1,6 @@
 import { warnUnknownConfigKeys, readPosition } from '../../../core/index.js'
-import { fromConfig, betzaToSpec, orientSpec } from '../../../piece-behaviour/index.js'
+import { fromConfig, betzaToSpec, orientSpec, UNVALUED, createReachValue, createStandingValue } from '../../../piece-behaviour/index.js'
+import { hasPieceValue, HAND_SHARE } from './evaluate.js'
 // Boards larger than this search untested moves below the AI's root.
 const PSEUDO_LEGAL_SEARCH_CELLS = 400
 
@@ -577,7 +578,68 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
     return false
   }
 
+  // What the AI adds to the family's count: the worth of pieces the count has
+  // no value for, by how far they reach, and where the pieces stand
+  // (piece-behaviour's position-value.js says why). Taikyoku Shogi's two
+  // hundred piece types had counted alike, and its armies went thousands of
+  // plies without a capture.
+  let reachValue = null
+  const extras = new Map()
+  let standingMade = false
+  let standing = null
+  function standingFor() {
+    if (standingMade) return standing
+    standingMade = true
+    if (!topology || typeof topology.distance !== 'function') return null
+    standing = createStandingValue({
+      teamOf,
+      distance: topology.distance,
+      touching: typeof topology.chebyshev === 'function'
+        ? (a, b) => topology.chebyshev(a, b) === 1
+        : (a, b) => topology.distance(a, b) === 1,
+    })
+    return standing
+  }
+  const teamOf = (seat) => (config.teams || []).find(team => team.includes(seat)) || [seat]
+  function positionEvaluate(slice, seat) {
+    if (!slice || !Array.isArray(slice.board)) return 0
+    const board = slice.board
+    if (!reachValue) {
+      reachValue = createReachValue({
+        cells: playableCells(board),
+        boardLength: board.length,
+        movesFrom: (cell, empty, type) => {
+          const piece = { type, owner: 0 }
+          empty[cell] = piece
+          return generatePieceMoves(empty, cell, piece, 0)
+        },
+      })
+    }
+    const extra = (type) => {
+      let value = extras.get(type)
+      if (value === undefined) extras.set(type, value = hasPieceValue(type) ? 0 : reachValue(type) - UNVALUED)
+      return value
+    }
+    let score = 0
+    const pieces = []
+    for (const pos of playableCells(board)) {
+      const cell = board[pos]
+      if (!cell) continue
+      const royal = royals.has(cell.type)
+      if (!royal) score += cell.owner === seat ? extra(cell.type) : -extra(cell.type)
+      pieces.push({ pos, owner: cell.owner, royal })
+    }
+    for (const [owner, hand] of (slice.hands || []).entries()) {
+      for (const type of hand || []) score += (owner === seat ? 1 : -1) * Math.round(extra(type) * HAND_SHARE)
+    }
+    if (standingFor()) {
+      score += standing(pieces, seat)
+    }
+    return score
+  }
+
   const plugin = {
+    positionEvaluate,
     sliceName: 'shogi',
     // `applyMove` returns a new slice and does not touch the one it is handed,
     // so the search does not have to hand it a private copy. Proved rather than
