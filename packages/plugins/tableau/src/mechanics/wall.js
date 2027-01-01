@@ -42,6 +42,8 @@ import { topScorers } from '../scores.js'
 //                              # it ready with the first discard, and is locked
 //
 // dealerKeeps may also be `never`: the deal passes after every hand.
+//
+//     keepLimit: 3             # the most hands in a row one dealer deals
 
 const WINDS = ['east', 'south', 'west', 'north']
 
@@ -65,6 +67,7 @@ function settings(ctx) {
     counters: Number(c.counters ?? 0),
     noten: Number(c.noten ?? 0),
     dealerKeeps: c.dealerKeeps || 'always',
+    keepLimit: Number(c.keepLimit) > 0 ? Number(c.keepLimit) : null,
     swapCalling: c.swapCalling !== false,
     liability: !!c.liability,
     lastDiscardWinOnly: c.lastDiscard === 'win',
@@ -309,11 +312,18 @@ function endHand(slice, dealerKeeps, ctx, payment = null, counters = slice.count
   if (payment) payment.forEach((v, i) => { scores[i] += v })
   let dealer = slice.dealer
   let roundWind = slice.roundWind
+  // However often the dealer wins or the wall runs out, no more than
+  // `keepLimit` hands in a row with the same seats (Wikipedia, old Hong Kong
+  // rules: "some players will set a limit of three consecutive hands allowed
+  // with the same seat positions and prevailing wind"). Without a limit, a
+  // table on which nobody completes a hand replays the same deal for ever.
+  const streak = slice.dealerStreak || 1
+  if (dealerKeeps && s.keepLimit !== null && streak >= s.keepLimit) dealerKeeps = false
   if (!dealerKeeps) {
     dealer = nextSeat(slice.dealer)
     if (dealer === slice.firstDealer) roundWind++
   }
-  const next = { ...slice, scores, dealer, roundWind, counters, lastHand: slice.lastHand }
+  const next = { ...slice, scores, dealer, roundWind, counters, lastHand: slice.lastHand, dealerStreak: dealerKeeps ? streak + 1 : 1 }
   if (roundWind >= s.rounds) {
     const leaders = topScorers(scores)
     for (const i of leaders) scores[i] += slice.pot / leaders.length
@@ -530,6 +540,7 @@ const SETTINGS = [
   { key: 'startingPoints', label: 'Points to start', type: 'number', min: 0, max: 100000, default: 0 },
   { key: 'deadWall', label: 'Tiles in the dead wall', type: 'number', min: 0, max: 20, default: 0 },
   { key: 'multipleWinners', label: 'More than one player may win on a discard', type: 'boolean', default: false },
+  { key: 'keepLimit', label: 'Most hands in a row for one dealer', type: 'number', min: 1, max: 20, hint: 'After this many the deal passes on, however the last hand ended. Blank: no limit.' },
   { key: 'dealerKeeps', label: 'The dealer keeps the deal', type: 'select', values: [{ value: 'always', label: 'On winning or a draw' }, { value: 'tenpai', label: 'On winning, or a draw while waiting' }, { value: 'never', label: 'Never: the deal passes every hand' }], default: 'always' },
   { key: 'swapCalling', label: 'A claimed tile may be discarded again at once', type: 'boolean', default: true },
   { key: 'kongAfterClaim', label: 'A claimed pung may be made a kong', type: 'boolean', default: true },

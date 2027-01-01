@@ -2257,6 +2257,29 @@ describe('wall (Hong Kong mahjong)', () => {
   })
 
 
+  test('with a keep limit, the deal passes after that many hands in a row, however the last ended', () => {
+    // Wikipedia (Mahjong, old Hong Kong rules): "some players will set a
+    // limit of three consecutive hands allowed with the same seat positions
+    // and prevailing wind". A drawn hand otherwise keeps the deal for ever.
+    const limited = createTableauPluginFor('mahjong')({ game: 'wall', scoring: 'hong-kong', minimum: 3, rounds: 1, keepLimit: 3 }, { definition: { players: ['east', 'south', 'west', 'north'], components: { deck: { type: 'mahjong-136', flowers: 8 } } } })
+    const drawnHand = (p, extra) => {
+      used.clear()
+      const junk = () => hand('bamboo_1', 'bamboo_5', 'bamboo_9', 'circles_1', 'circles_5', 'circles_9', 'characters_1', 'characters_5', 'characters_9', 'wind_east', 'wind_south', 'wind_west', 'wind_north')
+      const red = t('dragon_red')
+      const s = table([[red, ...junk()], junk(), junk(), junk()], { wall: [], ...extra })
+      return p.applyMove({ action: 'discard', cards: [red], to: 'discard' }, { ...s, phase: 'discard', flags: {}, next: 0 }, turn(0))
+    }
+    const second = drawnHand(limited, { dealerStreak: 2 })
+    expect(second.lastHand).toMatchObject({ drawn: true })
+    expect(second.dealer).toBe(0)
+    expect(second.dealerStreak).toBe(3)
+    const third = drawnHand(limited, { dealerStreak: 3 })
+    expect(third.dealer).toBe(1)
+    expect(third.dealerStreak).toBe(1)
+    // Without a limit the dealer deals again.
+    expect(drawnHand(plugin, { dealerStreak: 3 }).dealer).toBe(0)
+  })
+
   test('computer seats play an East round out, and every point paid is received', () => {
     const game = createGameForFamily('mahjong', { variant: 'hong-kong', rngSeed: 3 })
     const ai = createAI('mahjong', 'hong-kong', { difficulty: 'medium', definition: game.raw.definition, rngSeed: 3 })
