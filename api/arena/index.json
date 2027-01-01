@@ -4,7 +4,7 @@
   "difficulty": "easy",
   "budgetSeconds": 90,
   "measured": 340,
-  "clearlyAhead": 299,
+  "clearlyAhead": 301,
   "variants": {
     "agon/standard": {
       "games": 10,
@@ -1194,15 +1194,15 @@
     },
     "chess/kriegspiel": {
       "games": 10,
-      "win": 2,
-      "draw": 8,
+      "win": 6,
+      "draw": 4,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 253,
-      "seconds": 28,
+      "medianPlies": 189,
+      "seconds": 43,
       "clearlyAhead": false
     },
     "chess/legan-chess": {
@@ -2622,29 +2622,33 @@
       "clearlyAhead": true
     },
     "go/13x13": {
-      "games": 2,
-      "win": 2,
+      "games": 10,
+      "win": 10,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 369,
-      "seconds": 142,
+      "medianPlies": 286,
+      "seconds": 522,
+      "budget": 1200,
+      "plies": 2000,
       "clearlyAhead": true
     },
     "go/9x9": {
-      "games": 4,
-      "win": 4,
+      "games": 10,
+      "win": 10,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 133,
-      "seconds": 101,
+      "medianPlies": 135,
+      "seconds": 228,
+      "budget": 400,
+      "plies": 2000,
       "clearlyAhead": true
     },
     "go/capture-go": {
@@ -2687,44 +2691,46 @@
       "clearlyAhead": true
     },
     "go/one-colour": {
-      "games": 5,
-      "win": 4,
+      "games": 10,
+      "win": 10,
       "draw": 0,
-      "loss": 1,
+      "loss": 0,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.8,
+      "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 769,
-      "seconds": 924,
-      "budget": 900,
+      "medianPlies": 551,
+      "seconds": 1237,
+      "budget": 2400,
       "plies": 2000,
       "clearlyAhead": true
     },
     "go/phantom-go": {
-      "games": 4,
-      "win": 1,
+      "games": 10,
+      "win": 10,
       "draw": 0,
-      "loss": 3,
+      "loss": 0,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.25,
+      "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 163,
-      "seconds": 122,
-      "clearlyAhead": false
+      "medianPlies": 141,
+      "seconds": 233,
+      "budget": 900,
+      "plies": 2000,
+      "clearlyAhead": true
     },
     "go/rengo": {
-      "games": 10,
-      "win": 6,
+      "games": 9,
+      "win": 8,
       "draw": 0,
-      "loss": 4,
+      "loss": 1,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.6,
-      "chance": 0.25,
-      "medianPlies": 663,
-      "seconds": 645,
+      "winShare": 0.89,
+      "chance": 0.5,
+      "medianPlies": 516,
+      "seconds": 975,
       "budget": 900,
       "plies": 2000,
       "clearlyAhead": true
@@ -2743,46 +2749,48 @@
       "clearlyAhead": true
     },
     "go/standard": {
-      "games": 4,
-      "win": 1,
-      "draw": 0,
-      "loss": 2,
-      "unfinished": 1,
-      "stuck": 0,
-      "winShare": 0.33,
-      "chance": 0.5,
-      "medianPlies": 755,
-      "seconds": 935,
-      "budget": 900,
-      "plies": 2000,
-      "clearlyAhead": false
-    },
-    "go/stoical": {
-      "games": 5,
-      "win": 4,
-      "draw": 0,
-      "loss": 0,
-      "unfinished": 1,
-      "stuck": 0,
-      "winShare": 1,
-      "chance": 0.5,
-      "medianPlies": 778,
-      "seconds": 1028,
-      "budget": 900,
-      "plies": 2000,
-      "clearlyAhead": true
-    },
-    "go/toroidal-go": {
-      "games": 2,
-      "win": 2,
+      "games": 10,
+      "win": 10,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 254,
-      "seconds": 95,
+      "medianPlies": 658,
+      "seconds": 1364,
+      "budget": 2400,
+      "plies": 2000,
+      "clearlyAhead": true
+    },
+    "go/stoical": {
+      "games": 10,
+      "win": 9,
+      "draw": 0,
+      "loss": 1,
+      "unfinished": 0,
+      "stuck": 0,
+      "winShare": 0.9,
+      "chance": 0.5,
+      "medianPlies": 597,
+      "seconds": 1250,
+      "budget": 2400,
+      "plies": 2000,
+      "clearlyAhead": true
+    },
+    "go/toroidal-go": {
+      "games": 10,
+      "win": 10,
+      "draw": 0,
+      "loss": 0,
+      "unfinished": 0,
+      "stuck": 0,
+      "winShare": 1,
+      "chance": 0.5,
+      "medianPlies": 208,
+      "seconds": 393,
+      "budget": 900,
+      "plies": 2000,
       "clearlyAhead": true
     },
     "halma/standard-2p": {
@@ -3656,9 +3664,9 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 1158,
-      "seconds": 2017,
-      "budget": 1800,
+      "medianPlies": 2284,
+      "seconds": 2685,
+      "budget": 2400,
       "plies": 6000,
       "clearlyAhead": true
     },
@@ -3872,7 +3880,13 @@
       "chance": 0.14,
       "medianPlies": 131,
       "seconds": 0,
-      "clearlyAhead": false
+      "clearlyAhead": false,
+      "randomSeat": {
+        "games": 10,
+        "win": 0,
+        "draw": 0,
+        "loss": 10
+      }
     },
     "standard-52/bridge": {
       "games": 10,
@@ -4065,7 +4079,13 @@
       "chance": 0.1,
       "medianPlies": 93,
       "seconds": 0,
-      "clearlyAhead": false
+      "clearlyAhead": false,
+      "randomSeat": {
+        "games": 10,
+        "win": 1,
+        "draw": 0,
+        "loss": 9
+      }
     },
     "standard-52/president": {
       "games": 10,
@@ -4176,7 +4196,13 @@
       "chance": 0.08,
       "medianPlies": 861,
       "seconds": 0,
-      "clearlyAhead": false
+      "clearlyAhead": false,
+      "randomSeat": {
+        "games": 10,
+        "win": 2,
+        "draw": 0,
+        "loss": 8
+      }
     },
     "standard-dice/craps": {
       "games": 10,
@@ -4189,7 +4215,13 @@
       "chance": 0.5,
       "medianPlies": 56,
       "seconds": 0,
-      "clearlyAhead": false
+      "clearlyAhead": false,
+      "randomSeat": {
+        "games": 10,
+        "win": 3,
+        "draw": 0,
+        "loss": 7
+      }
     },
     "standard-dice/farkle": {
       "games": 10,
