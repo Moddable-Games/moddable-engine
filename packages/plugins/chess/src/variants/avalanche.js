@@ -30,8 +30,13 @@ export const avalanche = {
   key: 'avalanche',
   slug: 'avalanche',
 
-  moveFilter(moves, state) {
-    if (state._pushPhase) return moves.filter(m => m.action === 'push')
+  // The push is the pusher's alone. Asked for the other side's moves while a
+  // push was pending (the win check asks whether the opponent can move), the
+  // filter offered it pushes too, found none, and the game was called a
+  // stalemate and drawn with moves still to play.
+  moveFilter(moves, state, ctx) {
+    const pushing = state._pushPhase && (state._pusher === undefined || state._pusher === null || ctx?.currentPlayer === state._pusher)
+    if (pushing) return moves.filter(m => m.action === 'push')
     return moves.filter(m => m.action !== 'push')
   },
 
@@ -40,6 +45,7 @@ export const avalanche = {
     if (ctx.slice._pushPhase) return false
     if (!pushes(ctx.slice.board, ctx.playerIdx, ctx).length) return false
     ctx.slice._pushPhase = true
+    ctx.slice._pusher = ctx.playerIdx
     return true
   },
 
@@ -64,7 +70,7 @@ export const avalanche = {
           })
           setCell(board, move.to, { ...pawn, type: checking || 'queen', wasPromoted: true })
         }
-        const sliceKeys = { _pushPhase: false }
+        const sliceKeys = { _pushPhase: false, _pusher: null }
         if (isInCheck(board, playerIdx)) sliceKeys._pushLost = playerIdx
         return { board, sliceKeys }
       },

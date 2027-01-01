@@ -30,6 +30,19 @@ describe('Avalanche Chess (engine#213)', () => {
     expect(g.getState().slice.board[sq('d6')]).toMatchObject({ type: 'pawn', owner: 1 })
   })
 
+  it('a push still to make decides nothing, though the other side has none of its own', () => {
+    // White has no pawns, so Black could push nothing. Asked, mid-turn,
+    // whether Black could move, the filter offered Black only pushes, found
+    // none, and the game was called a stalemate and drawn with moves to play.
+    const g = game('k7/7p/8/8/8/8/8/R3K3')
+    play(g, 'a1', 'a2')
+    expect(g.getLegalMoves().every(m => m.action === 'push')).toBe(true)
+    expect(g.checkWin()).toBeNull()
+    play(g, 'h7', 'h6')
+    expect(g.checkWin()).toBeNull()
+    expect(g.getLegalMoves().length).toBeGreaterThan(0)
+  })
+
   it('a push that checks the pusher loses at once', () => {
     // The only Black pawn is on d3. Pushed to d2 it attacks c1 and e1.
     const safe = game('k7/8/8/8/8/3p4/8/2K5')
