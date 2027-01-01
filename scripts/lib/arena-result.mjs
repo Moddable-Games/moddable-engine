@@ -42,3 +42,13 @@ export function limitsFor(overrides, key, defaults) {
     maxPlies: own.plies || defaults.maxPlies,
   }
 }
+
+// Beside each variant's result, what the same seat scored played at random
+// on the same seeds (arena --seat random), where that run measured it.
+export function withRandomSeat(variants, randomRun) {
+  const out = { ...variants }
+  for (const [key, entry] of Object.entries(randomRun || {})) {
+    if (out[key]) out[key] = { ...out[key], randomSeat: { games: entry.games, win: entry.win, draw: entry.draw, loss: entry.loss } }
+  }
+  return out
+}

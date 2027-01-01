@@ -25,10 +25,15 @@
  * keeps a score per seat also gets aheadShare: how often the AI ended above
  * the other seats' average.
  *
+ * With --seat random the AI's seat moves at random as well, on the same
+ * seeds: what a player with no strategy scores in that seat. Against a house
+ * or the dice (Blackjack, Craps) that, not one in the number of seats, is
+ * what the AI's result should be read against.
+ *
  * Usage:
  *   node scripts/arena.mjs [family[/variant] ...] [--difficulty easy]
  *     [--games 10] [--budget 60] [--plies 2000] [--seed 1] [--out arena]
- *     [--shard k/n] [--budgets scripts/arena-budgets.json]
+ *     [--shard k/n] [--budgets scripts/arena-budgets.json] [--seat random]
  */
 import fs from 'fs'
 import { join } from 'path'
@@ -57,6 +62,7 @@ const maxGames = Number(flags.games || 10)
 const budgetMs = Number(flags.budget || 60) * 1000
 const maxPlies = Number(flags.plies || 2000)
 const seed = Number(flags.seed || 1)
+const randomSeat = flags.seat === 'random'
 const out = flags.out || 'arena'
 const [shard, shards] = (flags.shard || '0/1').split('/').map(Number)
 
@@ -99,7 +105,7 @@ function playGame(family, variant, aiSeat, gameSeed, deadline, maxPlies) {
     const seat = seatOf(game.raw.currentPlayer())
     const legal = game.getLegalMoves()
     if (!legal.length) return { outcome: 'stuck', plies: ply }
-    const move = aiSeats.includes(seat)
+    const move = aiSeats.includes(seat) && !randomSeat
       ? ai.pickMove(game.getState().slice, seat)
       : legal[Math.floor(rng.next() * legal.length)]
     const applied = game.applyMove(move)

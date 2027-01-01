@@ -52,3 +52,16 @@ describe('the limits a variant is played under', () => {
     expect(Object.keys(file.variants).filter(key => !playable.has(key))).toEqual([])
   })
 })
+
+describe('the random-seat yardstick', () => {
+  test('a random-seat run is attached beside the AI result for the variants it measured', async () => {
+    const { withRandomSeat } = await import('../lib/arena-result.mjs')
+    const variants = { 'standard-52/blackjack': { games: 40, win: 10 }, 'chess/standard': { games: 10, win: 10 } }
+    const random = { 'standard-52/blackjack': { games: 40, win: 2, draw: 0, loss: 38, unfinished: 0 }, 'go/standard': { games: 2, win: 1, draw: 0, loss: 1 } }
+    const out = withRandomSeat(variants, random)
+    expect(out['standard-52/blackjack'].randomSeat).toEqual({ games: 40, win: 2, draw: 0, loss: 38 })
+    expect(out['chess/standard'].randomSeat).toBeUndefined()
+    expect(out['go/standard']).toBeUndefined()
+    expect(variants['standard-52/blackjack'].randomSeat).toBeUndefined()
+  })
+})
