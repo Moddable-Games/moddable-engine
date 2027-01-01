@@ -46,6 +46,13 @@ describe('a per-player royal type', () => {
     expect(hands ? hands[0] : []).not.toContain('chancellor')
   })
 
+  // Shinobi's page: "The Jonin is the royal piece". Undeclared, Black had no
+  // royal and White drew every game against random movers, twenty-five
+  // pieces to one.
+  it("checkmates Shinobi's Jonin", () => {
+    expect(setup('shinobi', 'j7/1Q6/1R6/8/8/8/8/7K').checkWin()).toBe(0)
+  })
+
   it('still reads a plain string for a symmetric variant', () => {
     expect(setup('standard', 'k7/1Q6/1R6/8/8/8/8/7K').checkWin()).toBe(0)
   })
