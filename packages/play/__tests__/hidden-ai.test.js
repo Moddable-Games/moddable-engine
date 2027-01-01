@@ -129,3 +129,35 @@ describe('tries that can only capture go first', () => {
     expect(ai.pickMove(slice, 0)).toMatchObject({ from: sq('e4'), to: sq('d5') })
   })
 })
+
+// Kriegspiel's referee announces every check with its direction, and both
+// players hear it. The AI drew won games stalemating a King it could not
+// find, its belief rebuilt from the opening army each move (engine#279).
+describe('an announced check narrows down where the unseen King stands', () => {
+  it("after 1.e4 e5 2.d4 Ke7 3.Bg5+, White's belief puts Black's King on the Bishop's diagonal, not on e8", () => {
+    const game = createGameForFamily('chess', { variant: 'kriegspiel', rngSeed: 3 })
+    const sq = (name) => (8 - Number(name[1])) * 8 + (name.charCodeAt(0) - 97)
+    for (const [from, to] of [['e2', 'e4'], ['e7', 'e5'], ['d2', 'd4'], ['e8', 'e7'], ['c1', 'g5']]) {
+      const move = game.getLegalMoves().find(m => m.from === sq(from) && m.to === sq(to))
+      game.applyMove(move)
+    }
+    const plugin = findFamilyPlugin(game.raw.registry.getPlugins(), 'chess')
+    const slice = game.getState().slice
+    expect(slice._checkAxes).toEqual({ 1: [expect.any(String)] })
+    const view = plugin.projectForSeat(slice, 0)
+    // Black has moved twice, so its King is within two steps of e8: of those
+    // squares only the ones the Bishop checks along its diagonal remain.
+    expect([...view._kingSquares[0][1]].sort((a, b) => a - b)).toEqual([sq('d8'), sq('e7'), sq('f6')])
+    const belief = plugin.beliefForSeat(slice, 0)
+    const kingAt = belief.board.findIndex(c => c && c.owner === 1 && c.type === 'king')
+    expect([sq('d8'), sq('e7'), sq('f6')]).toContain(kingAt)
+    expect(belief._kingSquares).toBeNull()
+  })
+
+  it("a seat's view carries only its own track", () => {
+    const game = played('chess', 'kriegspiel', 6)
+    const plugin = findFamilyPlugin(game.raw.registry.getPlugins(), 'chess')
+    const view = plugin.projectForSeat(game.getState().slice, 1)
+    expect(Object.keys(view._kingSquares)).toEqual(['1'])
+  })
+})

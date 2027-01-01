@@ -10,8 +10,9 @@ import { boardPieces } from '../board-pieces.js'
 //   sees      'own' (the default): the cells holding the seat's own pieces;
 //             'own-and-moves': those, and every cell they can move to
 //   announce  'captures': every capture is announced to both players, with
-//             its square (Kriegspiel's referee). What the game keeps of it,
-//             and shows each seat, is the game's to say.
+//             its square (Kriegspiel's referee); 'captures-and-checks': those,
+//             and every check with the line it is given along. What the game
+//             keeps of it, and shows each seat, is the game's to say.
 //
 // What the game supplies:
 //
@@ -28,13 +29,13 @@ import { boardPieces } from '../board-pieces.js'
 // this rule's answer when the rule is switched on; see
 // packages/game/src/rule-registry.js.
 const SEES = ['own', 'own-and-moves']
-const ANNOUNCES = ['captures']
+const ANNOUNCES = ['captures', 'captures-and-checks']
 
 export function createVisibilityRule(config = {}) {
   const sees = config.sees || 'own'
   if (!SEES.includes(sees)) throw new Error(`visibility: sees must be "own" or "own-and-moves", not "${sees}"`)
   const announce = config.announce || null
-  if (announce !== null && !ANNOUNCES.includes(announce)) throw new Error(`visibility: announce must be "captures", not "${announce}"`)
+  if (announce !== null && !ANNOUNCES.includes(announce)) throw new Error(`visibility: announce must be one of ${ANNOUNCES.join(', ')}, not "${announce}"`)
 
   return {
     id: 'visibility',

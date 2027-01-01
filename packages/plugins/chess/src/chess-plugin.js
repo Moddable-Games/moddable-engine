@@ -3915,6 +3915,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     }
     const view = { ...slice, board, hidden, halfmoveClock: null }
     if (slice.castlingRights) view.castlingRights = { [seat]: slice.castlingRights[seat] }
+    if (slice._kingSquares) view._kingSquares = { [seat]: slice._kingSquares[seat] }
     const pawn = slice.enPassantPawn
     if (pawn !== null && pawn !== undefined && knowledge.get(pawn) !== 'known') {
       view.enPassantTarget = null
@@ -4031,6 +4032,130 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     return result && result.state ? { ...result, state: next } : next
   }
 
+  // `visibility: { announce: captures-and-checks }`. Kriegspiel: "When a move
+  // gives check, the referee announces check and specifies the direction":
+  // along a rank, a file, either diagonal, or by a Knight, and "The exact
+  // location of the checking piece is not revealed". After each move
+  // `_checkAxes` holds, for each seat then in check, the line each checking
+  // piece attacks along: a direction of the board and its opposite, named by
+  // the greater of the two, or 'leap' for a piece not in line with the King.
+  //
+  // Every seat hears it, so every seat can narrow down where an enemy King
+  // stands, move by move. `_kingSquares[seat][owner]` is where `seat` can
+  // still place `owner`'s King from what it has been told: its opening square
+  // at first, one King's step wider each time that side moves, never a square
+  // the seat's own pieces stand on or attack unless a check was announced,
+  // and, when one was, only squares one of its pieces attacks along the line
+  // announced. A seat's view carries only its own. The AI's belief puts the
+  // King there; rebuilt from the opening army each move, it stalemated bare
+  // Kings it could not find.
+  let announcesChecks = false
+  const axisName = (d) => {
+    const back = d.map(x => -x)
+    return String(d) > String(back) ? String(d) : String(back)
+  }
+  // The direction that walks from one cell to another over empty cells.
+  function lineBetween(board, from, target) {
+    const limit = allPositions().length
+    for (const d of allDirections()) {
+      let at = topology.step(from, d)
+      for (let n = 0; at !== null && at !== undefined && n < limit; n++) {
+        if (at === target) return d
+        if (getCell(board, at)) break
+        at = topology.step(at, d)
+      }
+    }
+    return null
+  }
+  const axisOfAttack = (board, from, target) => {
+    const line = lineBetween(board, from, target)
+    return line ? axisName(line) : 'leap'
+  }
+  function checkAxes(board, owner) {
+    const axes = new Set()
+    for (const royal of allPositions()) {
+      const cell = getCell(board, royal)
+      if (!cell || cell.owner !== owner || !isRoyal(cell.type, owner)) continue
+      for (const pos of allPositions()) {
+        const piece = getCell(board, pos)
+        if (piece && piece.owner !== owner && pieceAttacks(pos, royal, piece, board)) axes.add(axisOfAttack(board, pos, royal))
+      }
+    }
+    return [...axes].sort()
+  }
+  const royalOrigins = (owner) => allPositions().filter(pos => {
+    const piece = originBoard ? getCell(originBoard, pos) : null
+    return piece && piece.owner === owner && isRoyal(piece.type, owner)
+  })
+  // One King's step wider: every neighbour, and from its opening square the
+  // two-cell step castling makes.
+  function widen(squares, owner) {
+    const out = new Set(squares)
+    for (const pos of squares) {
+      for (const d of allDirections()) {
+        const next = topology.step(pos, d)
+        if (next !== null && next !== undefined) out.add(next)
+      }
+    }
+    for (const origin of royalOrigins(owner)) {
+      if (!squares.includes(origin)) continue
+      for (const d of topology.getDirections('orthogonal')) {
+        const one = topology.step(origin, d)
+        const two = one !== null && one !== undefined ? topology.step(one, d) : null
+        if (two !== null && two !== undefined) out.add(two)
+      }
+    }
+    return [...out]
+  }
+  // The squares where `owner`'s King can stand, as far as a seat with only
+  // `own` (its own pieces) to go on knows: attacked along an announced line
+  // when `axes` says it is in check, and not attacked at all when it isn't.
+  function kingSquaresFitting(squares, own, axes) {
+    const open = squares.filter(pos => !getCell(own, pos))
+    if (!axes) return open.filter(pos => !isSquareAttacked(own, pos, -1))
+    return open.filter(pos => allPositions().some(from => {
+      const piece = getCell(own, from)
+      return piece && pieceAttacks(from, pos, piece, own) && axes.includes(axisOfAttack(own, from, pos))
+    }))
+  }
+  function trackKings(previous, state, mover) {
+    const seats = [...new Set(allPositions().map(pos => getCell(originBoard, pos)?.owner).filter(o => o !== undefined))]
+    const out = {}
+    for (const seat of seats) {
+      const own = Array.isArray(state.board) ? state.board.map(c => (c && c.owner === seat ? c : null)) : {}
+      if (!Array.isArray(state.board)) for (const pos of allPositions()) if (getCell(state.board, pos)?.owner === seat) own[pos] = getCell(state.board, pos)
+      out[seat] = {}
+      for (const owner of seats) {
+        if (owner === seat) continue
+        const axes = state._checkAxes?.[owner] || null
+        let squares = previous?.[seat]?.[owner] ?? royalOrigins(owner)
+        if (mover === owner) squares = widen(squares, owner)
+        let fitting = kingSquaresFitting(squares, own, axes)
+        // Nothing fits when something the seat could not see blocked one of
+        // its lines: start again from every square that fits what it was told.
+        if (!fitting.length) fitting = kingSquaresFitting(allPositions(), own, axes)
+        out[seat][owner] = fitting.length ? fitting : squares
+      }
+    }
+    return out
+  }
+  function applyMoveAnnouncingChecks(inner, move, slice, full) {
+    const result = inner(move, slice, full)
+    // A belief handed to a search carries `_kingSquares: null`: what the
+    // referee would say inside a search is no use to it.
+    if (!announcesChecks || slice._kingSquares === null || !originBoard) return result
+    const state = result && result.state ? result.state : result
+    if (!state || !state.board) return result
+    const checks = {}
+    for (const owner of new Set(allPositions().map(pos => getCell(state.board, pos)?.owner).filter(o => o !== undefined))) {
+      if (isInCheck(state.board, owner)) checks[owner] = checkAxes(state.board, owner)
+    }
+    const mover = move.from !== undefined ? getCell(slice.board, move.from)?.owner : undefined
+    const next = { ...state, _checkAxes: Object.keys(checks).length ? checks : null }
+    next._kingSquares = trackKings(slice._kingSquares, next, mover)
+    return result && result.state ? { ...result, state: next } : next
+  }
+
   // Which of the pieces a seat believes in it gives up first when it knows
   // fewer stand: the least valuable, as the captured piece's kind is not
   // announced and a Pawn is the likeliest loss.
@@ -4092,9 +4217,26 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       const spot = [...hidden].find(pos => !getCell(board, pos))
       if (spot !== undefined) board[spot] = { type: royal, owner }
     }
+    // Where checks are announced, the seat's King track says where each enemy
+    // King can be: one outside it is moved to the likeliest square in it,
+    // the one with most of the track around it.
+    const track = view._kingSquares?.[seat]
+    for (const owner of track ? opponents : []) {
+      const squares = (track[owner] || []).filter(pos => hidden.has(pos))
+      if (!squares.length) continue
+      const royal = royalTypeFor(owner)
+      const at = allPositions().find(pos => getCell(board, pos)?.type === royal && getCell(board, pos)?.owner === owner)
+      if (at !== undefined && squares.includes(at)) continue
+      const inTrack = new Set(squares)
+      const around = (pos) => allDirections().filter(d => inTrack.has(topology.step(pos, d))).length
+      const spot = squares.reduce((best, pos) => (around(pos) > around(best) ? pos : best), squares[0])
+      const king = at !== undefined ? board[at] : { type: royal, owner }
+      if (at !== undefined) board[at] = getCell(board, spot) || null
+      board[spot] = king
+    }
     const castlingRights = { ...(view.castlingRights || {}) }
     for (const owner of opponents) castlingRights[owner] = { king: false, queen: false }
-    return { ...view, board, castlingRights, halfmoveClock: 0, hidden: undefined }
+    return { ...view, board, castlingRights, halfmoveClock: 0, hidden: undefined, _kingSquares: null }
   }
 
   // A move as a seat tries it: which piece, where to, and what it becomes.
@@ -4781,6 +4923,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       goalRule && goalRule.rotation ? applyMoveTrackingRotation : null,
       config.matedArmy ? applyMoveSettlingMates : null,
       applyMoveAnnouncingCaptures,
+      applyMoveAnnouncingChecks,
     ].filter(Boolean).reduce((inner, wrap) =>
       (move, slice, full) => wrap(inner, move, slice, full), applyMove),
     getLegalMoves,
@@ -4825,7 +4968,8 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     withVisibility(knowledge, settings) {
       knowledgeOf = knowledge
       seesItsMoves = settings.sees === 'own-and-moves'
-      announcesCaptures = settings.announce === 'captures'
+      announcesCaptures = settings.announce === 'captures' || settings.announce === 'captures-and-checks'
+      announcesChecks = settings.announce === 'captures-and-checks'
       return { projectForSeat, legalMovesForSeat, matchMove, beliefForSeat, probesForSeat }
     },
     positionKey,
