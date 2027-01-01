@@ -35,7 +35,7 @@ export const CONFIG_KEYS = new Set([
   // settings a player chooses before a game, on the play page
   'options',
   // trick-taking
-  'trump', 'leadsWith', 'breaking', 'firstTrickForbids', 'passing', 'bidding', 'partnerships', 'scoring', 'target',
+  'trump', 'leadsWith', 'breaking', 'firstTrickForbids', 'passing', 'bidding', 'partnerships', 'scoring', 'target', 'floor',
   'auction', 'bowers', 'goingAlone', 'handSizes', 'trumpAnytime', 'follow', 'refill',
   // war
   'warFaceDown',
@@ -45,7 +45,7 @@ export const CONFIG_KEYS = new Set([
   'draw', 'spinner', 'scoreFives',
   // patience
   'columns', 'faceUp', 'build', 'lift', 'supermove', 'emptyColumn', 'foundations', 'completeRuns',
-  'freeCells', 'stock', 'drawCount', 'foundationToTableau', 'suitsInPlay',
+  'freeCells', 'stock', 'drawCount', 'foundationToTableau', 'suitsInPlay', 'quietLimit',
   // melds: laying (melds on the table), knocking (melds in hand)
   'dealByPlayers', 'rummyDoubles', 'knock', 'bonuses', 'stockFloor', 'cardsEach',
   'values', 'initialMeld', 'canasta', 'redThree', 'goingOut',
@@ -73,7 +73,7 @@ export const CONFIG_KEYS = new Set([
   'talon', 'excuseHigh', 'rankOrder', 'trull', 'target', 'trischaken', 'trischakenLead',
   // wall (mahjong)
   'minimum', 'handSize', 'multipleWinners', 'readyOnOriginal', 'dealerBonus', 'continuedDealBonus',
-  'startingPoints', 'deadWall', 'riichi', 'riichiWall', 'furiten', 'counters', 'noten', 'dealerKeeps',
+  'startingPoints', 'deadWall', 'riichi', 'riichiWall', 'furiten', 'counters', 'noten', 'dealerKeeps', 'keepLimit',
   'swapCalling', 'liability', 'lastDiscard', 'kongAfterClaim', 'maxKongs', 'limit',
   // a hand per double: trains, branching
   'tilesPerPlayer', 'blankDouble', 'afterStart', 'publicTrain', 'openingArms', 'doubleToes',
