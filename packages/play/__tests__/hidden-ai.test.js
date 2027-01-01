@@ -161,3 +161,22 @@ describe('an announced check narrows down where the unseen King stands', () => {
     expect(Object.keys(view._kingSquares)).toEqual(['1'])
   })
 })
+
+// Phantom Go's AI searched a board without the opponent's stones, where a
+// pass looks safe, and lost most games to a random mover whose stones filled
+// what it took for its own territory (engine#282). Every point it might still
+// play, its own eyes aside, is tried before it passes: a refused try costs
+// nothing.
+describe('a Phantom Go seat tries every open point before it passes', () => {
+  it('the pass comes after every point not its own eye', () => {
+    const game = played('go', 'phantom-go', 40)
+    const slice = game.getState().slice
+    const seat = game.getState().players.currentIndex
+    const tries = aiFor('go', 'phantom-go').triesFor(slice, seat)
+    const passAt = tries.findIndex(t => t.action === 'pass')
+    const plugin = findFamilyPlugin(game.raw.registry.getPlugins(), 'go')
+    const open = plugin.probesForSeat(slice, seat)
+    expect(open.length).toBeGreaterThan(0)
+    for (const point of open) expect(tries.findIndex(t => t.coord === point.coord)).toBeLessThan(passAt)
+  })
+})

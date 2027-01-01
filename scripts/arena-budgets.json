@@ -11,7 +11,7 @@
       "budget": 2400
     },
     "go/rengo": {
-      "budget": 900
+      "budget": 1200
     },
     "go/phantom-go": {
       "budget": 900
@@ -98,6 +98,15 @@
     "mahjong/taiwanese": {
       "budget": 900,
       "plies": 8000
+    },
+    "go/9x9": {
+      "budget": 400
+    },
+    "go/13x13": {
+      "budget": 1200
+    },
+    "go/toroidal-go": {
+      "budget": 900
     }
   }
 }

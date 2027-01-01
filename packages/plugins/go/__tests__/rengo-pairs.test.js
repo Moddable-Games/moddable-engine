@@ -67,3 +67,15 @@ describe('Rengo seats four players on two sides (engine#162)', () => {
     expect(outcome === null || outcome === undefined).toBe(false)
   })
 })
+
+// The arena measured Rengo as four seats for themselves, with the AI's
+// partner moving at random, though a side wins as one.
+describe('seats sharing a colour are partners', () => {
+  const teamsOf = (variant) => createGameForFamily('go', { variant }).raw.registry.getPlugins().find(p => p.sliceName === 'go').teams
+  it('Rengo names its two pairs', () => {
+    expect(teamsOf('rengo')).toEqual([[0, 2], [1, 3]])
+  })
+  it('a two-seat game has none', () => {
+    expect(teamsOf('standard')).toBeNull()
+  })
+})

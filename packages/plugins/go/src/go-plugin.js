@@ -478,6 +478,18 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
     return moves
   }
 
+  // Tries worth making before a pass: every point empty on the seat's own
+  // board but its own eyes. A try on a hidden stone is refused at no cost,
+  // and searched from a board without the opponent's stones a pass looks
+  // safe: the AI passed with the board its own as far as it could see, while
+  // a random mover's stones filled it, and lost most games (engine#282).
+  const searchCandidates = createGoCandidateMoves()
+  function probesForSeat(slice, seat) {
+    const view = projectForSeat(slice, seat)
+    const points = legalMovesForSeat(slice, seat).filter(m => m.action !== 'pass')
+    return searchCandidates(view, seat, points)
+  }
+
   // The legal move a try stands for, or null when the referee turns it down.
   function matchMove(tried, legal) {
     if (tried.action === 'pass') return legal.find(m => m.action === 'pass') || null
@@ -526,6 +538,12 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
     pieceTypes: ['stone'],
     vocabulary: VOCABULARY,
     config,
+    // Partners, where seats share a colour (pair play): [[0, 2], [1, 3]].
+    // A side wins as one, so whoever measures a seat measures its side. The
+    // search is not handed these: it already plays a colour, not a seat.
+    teams: sides.length < playerColours.length
+      ? sides.map(colour => playerColours.map((c, seat) => (c === colour ? seat : -1)).filter(seat => seat >= 0))
+      : null,
 
     init(pluginConfig, capabilities) {
       return hooks.init(pluginConfig, capabilities)
@@ -586,7 +604,7 @@ export function createGoPlugin(variantConfig = {}, context = {}) {
     // secret", and ordinary Go holds none.
     withVisibility(knowledge) {
       knowledgeOf = knowledge
-      return { projectForSeat, describeMoveForSeat, legalMovesForSeat, matchMove }
+      return { projectForSeat, describeMoveForSeat, legalMovesForSeat, matchMove, probesForSeat }
     },
   }
 }
