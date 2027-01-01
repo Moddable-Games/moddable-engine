@@ -32,6 +32,22 @@ describe('what a piece is worth by its reach', () => {
     expect(reach('still')).toBe(UNVALUED)
   })
 
+  test('each piece is measured standing alone, whatever was measured before it', () => {
+    const seen = []
+    const alone = createReachValue({
+      cells,
+      boardLength: 10,
+      movesFrom: (cell, board, type) => {
+        seen.push(board.filter(Boolean).length === 1 && board[cell]?.type === type)
+        return []
+      },
+    })
+    alone('first')
+    alone('second')
+    expect(seen.length).toBe(20)
+    expect(seen.every(Boolean)).toBe(true)
+  })
+
   test('no piece is worth more than the cap, however far it reaches', () => {
     const wide = [...Array(4000).keys()]
     const far = createReachValue({ cells: wide, boardLength: 4000, movesFrom: (cell) => wide.map(to => ({ to })) })

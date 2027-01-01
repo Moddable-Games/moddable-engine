@@ -601,25 +601,29 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
     return standing
   }
   const teamOf = (seat) => (config.teams || []).find(team => team.includes(seat)) || [seat]
-  function positionEvaluate(slice, seat) {
-    if (!slice || !Array.isArray(slice.board)) return 0
-    const board = slice.board
+  function extraFor(board, type) {
+    let value = extras.get(type)
+    if (value !== undefined) return value
     if (!reachValue) {
       reachValue = createReachValue({
         cells: playableCells(board),
         boardLength: board.length,
-        movesFrom: (cell, empty, type) => {
-          const piece = { type, owner: 0 }
-          empty[cell] = piece
-          return generatePieceMoves(empty, cell, piece, 0)
-        },
+        movesFrom: (cell, board) => generatePieceMoves(board, cell, board[cell], 0),
       })
     }
-    const extra = (type) => {
-      let value = extras.get(type)
-      if (value === undefined) extras.set(type, value = hasPieceValue(type) ? 0 : reachValue(type) - UNVALUED)
-      return value
-    }
+    extras.set(type, value = hasPieceValue(type) ? 0 : reachValue(type) - UNVALUED)
+    return value
+  }
+  // Every type in the opening position is valued as the game is set up, so
+  // the first move's clock is not spent on it: Taikyoku's two hundred types
+  // take a sixth of the easiest level's time for a move.
+  function valuePieces(board) {
+    for (const pos of playableCells(board)) if (board[pos]) extraFor(board, board[pos].type)
+  }
+  function positionEvaluate(slice, seat) {
+    if (!slice || !Array.isArray(slice.board)) return 0
+    const board = slice.board
+    const extra = (type) => extraFor(board, type)
     let score = 0
     const pieces = []
     for (const pos of playableCells(board)) {
@@ -680,6 +684,9 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
           throw new Error(`Unmapped piece type "${board[i].type}" at cell ${i}. Declare its movement in pieceMoves or remove it from setup.`)
         }
       }
+      reachValue = null
+      extras.clear()
+      if (config.rows * config.cols > PSEUDO_LEGAL_SEARCH_CELLS) valuePieces(board)
 
       // Validate: vocabulary entries with player ownership must have piece definitions
       for (const [type, def] of Object.entries(VOCABULARY)) {

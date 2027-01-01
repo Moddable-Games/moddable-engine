@@ -34,8 +34,9 @@ const LARGE_BOARD = 256
 const PULL = 4
 const SHELTER = 60
 
-// `movesFrom(cell, board, type)` lists the moves a piece of `type` standing
-// alone on `board` has from `cell`. What counts is the cells they reach: a
+// `movesFrom(cell, board, type)` lists the moves a piece of `type` has from
+// `cell`, where it stands alone on `board` (placed there, and taken off
+// after, by this function). What counts is the cells they reach: a
 // bent slider reaches one cell by many paths. A piece whose moves cannot be
 // listed this way keeps the unvalued worth.
 export function createReachValue({ cells, boardLength, movesFrom }) {
@@ -50,7 +51,12 @@ export function createReachValue({ cells, boardLength, movesFrom }) {
       const stride = Math.max(1, Math.floor(cells.length / samples))
       let moves = 0, sampled = 0
       for (let i = 0; i < cells.length; i += stride) {
-        moves += new Set(movesFrom(cells[i], empty, type).map(move => move.to)).size
+        empty[cells[i]] = { type, owner: 0 }
+        try {
+          moves += new Set(movesFrom(cells[i], empty, type).map(move => move.to)).size
+        } finally {
+          empty[cells[i]] = null
+        }
         sampled++
       }
       if (sampled) value = Math.min(MAX_VALUE, Math.max(UNVALUED, UNVALUED + PER_MOVE * moves / sampled))

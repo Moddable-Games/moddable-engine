@@ -4538,10 +4538,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       reachValue = createReachValue({
         cells: allPositions(),
         boardLength: board.length,
-        movesFrom: (cell, empty, type) => {
-          empty[cell] = { type, owner: 0 }
-          return generateMovesForPiece(cell, { board: empty }, 0)
-        },
+        movesFrom: (cell, board) => generateMovesForPiece(cell, { board }, 0),
       })
     }
     let score = endgameEvaluate(slice, seat)
