@@ -32,6 +32,7 @@ await import(join(R, 'packages/play/test-helpers/setup-rules-reader.js'))
 const { createGameForFamily } = await import(R + 'packages/play/src/play.js')
 const { createAI } = await import(R + 'packages/play/src/sdk.js')
 const { createRng } = await import(R + 'packages/core/index.js')
+const { winners, teamsOf } = await import(R + 'scripts/lib/arena-result.mjs')
 
 function parseArgs(argv) {
   const positional = []
@@ -55,17 +56,6 @@ const [shard, shards] = (flags.shard || '0/1').split('/').map(Number)
 const manifest = JSON.parse(fs.readFileSync(R + 'play/playability-manifest.json', 'utf8')).filter(entry => entry.playable)
 const wanted = (entry) => !positional.length || positional.some(name => name === entry.family || name === `${entry.family}/${entry.variant}`)
 const variants = manifest.filter(wanted).filter((_, index) => index % shards === shard)
-
-// Which seats a result says won: a seat, a seat's name, partners, or none
-// for a draw.
-function winners(result, names) {
-  if (result === null || result === undefined || result === 'draw') return []
-  if (typeof result === 'number') return [result]
-  if (typeof result === 'string') return names.includes(result) ? [names.indexOf(result)] : []
-  if (Array.isArray(result.team)) return result.team
-  if (typeof result.winner === 'number') return [result.winner]
-  return []
-}
 
 function scoreOf(game) {
   const plugin = game.raw.registry.getPlugins().find(p => typeof p.score === 'function')
@@ -109,7 +99,7 @@ function playGame(family, variant, aiSeat, gameSeed, deadline) {
     if (result === 'scoring') result = scoreOf(game)
     const ahead = aheadOfTheField(game, aiSeat)
     if (result === 'draw') return { outcome: 'draw', plies: ply + 1, ahead }
-    const won = winners(result, names)
+    const won = winners(result, names, teamsOf(game))
     if (!won.length) return { outcome: 'draw', plies: ply + 1, result, ahead }
     return { outcome: won.includes(aiSeat) ? 'win' : 'loss', plies: ply + 1, ahead }
   }
@@ -130,8 +120,8 @@ for (const entry of variants) {
     const seats = probe.raw.definition?.players?.names?.length || 2
     tally.seats = seats
     // Partners win together, so chance is one in the number of teams.
-    const teams = probe.raw.registry.getPlugins().find(p => Array.isArray(p.config?.teams))?.config.teams
-    tally.sides = teams && teams.length ? teams.length : seats
+    const teams = teamsOf(probe)
+    tally.sides = teams ? teams.length : seats
     for (let g = 0; g < maxGames; g++) {
       if (g >= 2 && Date.now() - started > budgetMs) break
       const { outcome, plies, ahead } = playGame(entry.family, entry.variant, g % seats, seed + g, Date.now() + budgetMs)

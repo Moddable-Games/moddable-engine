@@ -385,6 +385,9 @@ const SETTINGS = [
 ]
 
 export const trickTaking = {
+  // The partnerships played, for whoever reads a result: the seat named as
+  // winner is the first of its side.
+  teams: (ctx) => settings(ctx).teams,
   groupsBySuit: true,
   settings: SETTINGS,
 

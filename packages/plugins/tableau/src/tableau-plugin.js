@@ -199,6 +199,13 @@ export function createTableauPluginFor(family) {
         return result === undefined ? null : result
       },
 
+      // The partnerships the shape plays, or none: a result names one seat
+      // of the winning side, and its partners share the win.
+      get teams() {
+        const teams = mechanic && mechanic.teams ? mechanic.teams(ctx) : []
+        return teams.length ? teams : null
+      },
+
       // A seat sees its own hand. Everyone else's is only a count of backs,
       // and so is anything the game deals face down.
       //

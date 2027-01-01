@@ -228,6 +228,9 @@ const SETTINGS = [
 ]
 
 export const partnershipMelds = {
+  // The partnerships played, for whoever reads a result: the seat named as
+  // winner is the first of its side.
+  teams: (ctx) => settings(ctx).teams,
   settings: SETTINGS,
   init(base, ctx) {
     return dealHand({ seed: ctx.seed || 1, scores: [0, 0], finished: null, next: null, hands: base.hands }, 0, ctx)
