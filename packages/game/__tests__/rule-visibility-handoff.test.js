@@ -27,7 +27,7 @@ describe('visibility hand-off', () => {
       return { projectForSeat: (slice, seat) => ({ seat }) }
     }
     wrapPluginWithRules(plugin, registry(), [{ visibility: { sees: 'own' } }])
-    expect(handed.settings).toEqual({ sees: 'own' })
+    expect(handed.settings).toEqual({ sees: 'own', announce: null })
     expect([...handed.knowledge({ board: [{ owner: 0 }, { owner: 1 }] }, 0)]).toEqual([[0, 'known'], [1, 'unknown']])
     expect(plugin.projectForSeat({}, 1)).toEqual({ seat: 1 })
   })

@@ -3877,6 +3877,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // (withVisibility, below): a map of every square to 'known' or 'unknown'.
   let knowledgeOf = null
   let seesItsMoves = false
+  let announcesCaptures = false
 
   function getVisibility(slice, full, viewerIndex) {
     return knowledgeOf ? knowledgeOf(slice, viewerIndex) : null
@@ -3980,6 +3981,34 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   // unless that square is in view, or one of the seat's own pieces is on it,
   // or a piece of that kind is already accounted for by one in view. Searching
   // the master board instead was an opponent that could see through the fog.
+  // `visibility: { announce: captures }`. Kriegspiel: "When a piece is
+  // captured, the referee announces the square where the capture occurred",
+  // and "All referee announcements are heard by both players". The slice
+  // keeps what was announced, and every seat's view shows it: the last
+  // capture's square (`_capturedAt`, null after a move that took nothing) and
+  // how many pieces each seat has lost (`_announcedLosses`).
+  const countOwned = (board, owner) => allPositions().reduce((n, pos) => n + (getCell(board, pos)?.owner === owner ? 1 : 0), 0)
+  function applyMoveAnnouncingCaptures(inner, move, slice, full) {
+    const result = inner(move, slice, full)
+    if (!announcesCaptures) return result
+    const state = result && result.state ? result.state : result
+    if (!state || !state.board) return result
+    const losses = { ...(slice._announcedLosses || {}) }
+    let took = false
+    for (const owner of new Set(allPositions().map(pos => getCell(slice.board, pos)?.owner).filter(o => o !== undefined))) {
+      const lost = countOwned(slice.board, owner) - countOwned(state.board, owner)
+      if (lost > 0) { losses[owner] = (losses[owner] || 0) + lost; took = true }
+    }
+    const next = { ...state, _capturedAt: took && move.to !== undefined ? move.to : null, _announcedLosses: losses }
+    return result && result.state ? { ...result, state: next } : next
+  }
+
+  // Which of the pieces a seat believes in it gives up first when it knows
+  // fewer stand: the least valuable, as the captured piece's kind is not
+  // announced and a Pawn is the likeliest loss.
+  const believedWorth = (type) => PIECE_VALUES_FOR_BELIEF[type] ?? 500
+  const PIECE_VALUES_FOR_BELIEF = { pawn: 100, knight: 320, bishop: 330, rook: 500, queen: 900 }
+
   function beliefForSeat(slice, seat) {
     const view = projectForSeat(slice, seat)
     const board = Array.isArray(view.board) ? view.board.slice() : { ...view.board }
@@ -4000,6 +4029,32 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       const kind = `${piece.owner}:${piece.type}`
       if ((inView.get(kind) || 0) > 0) { inView.set(kind, inView.get(kind) - 1); continue }
       board[pos] = { ...piece }
+    }
+    // Where every capture is announced a seat knows how many pieces each
+    // opponent has left, though not which. It believes in that many, giving
+    // up the least valuable first. It had believed in the whole opening army
+    // on its opening squares all game, and played into the enemy camp after
+    // pieces taken long before.
+    const losses = view._announcedLosses
+    for (const owner of losses ? opponents : []) {
+      const standing = allPositions().filter(pos => getCell(originBoard, pos)?.owner === owner).length - (losses[owner] || 0)
+      const believed = allPositions()
+        .filter(pos => getCell(board, pos)?.owner === owner && getCell(board, pos).type !== royalTypeFor(owner))
+        .sort((a, b) => believedWorth(getCell(board, a).type) - believedWorth(getCell(board, b).type))
+      let excess = believed.length + 1 - standing
+      for (const pos of believed) {
+        if (excess <= 0) break
+        board[pos] = null
+        excess--
+      }
+    }
+    // The square a capture was announced on holds the piece that made it,
+    // unless that was the seat itself.
+    const taken = view._capturedAt
+    if (taken !== null && taken !== undefined && !getCell(board, taken)) {
+      const owner = [...opponents][0]
+      const stand = allPositions().find(pos => getCell(board, pos)?.owner === owner && getCell(board, pos).type !== royalTypeFor(owner))
+      if (stand !== undefined) { board[taken] = board[stand]; board[stand] = null }
     }
     // A King the seat cannot place on its opening square still stands
     // somewhere it cannot see: a game without one is not chess to search.
@@ -4671,6 +4726,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
       transferSpec ? applyMoveTransferring : null,
       goalRule && goalRule.rotation ? applyMoveTrackingRotation : null,
       config.matedArmy ? applyMoveSettlingMates : null,
+      applyMoveAnnouncingCaptures,
     ].filter(Boolean).reduce((inner, wrap) =>
       (move, slice, full) => wrap(inner, move, slice, full), applyMove),
     getLegalMoves,
@@ -4715,6 +4771,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
     withVisibility(knowledge, settings) {
       knowledgeOf = knowledge
       seesItsMoves = settings.sees === 'own-and-moves'
+      announcesCaptures = settings.announce === 'captures'
       return { projectForSeat, legalMovesForSeat, matchMove, beliefForSeat }
     },
     positionKey,

@@ -7,8 +7,11 @@ import { boardPieces } from '../board-pieces.js'
 // War, where they also see every square their pieces can move to. Any game of
 // the same shape on any board.
 //
-//   sees   'own' (the default): the cells holding the seat's own pieces;
-//          'own-and-moves': those, and every cell they can move to
+//   sees      'own' (the default): the cells holding the seat's own pieces;
+//             'own-and-moves': those, and every cell they can move to
+//   announce  'captures': every capture is announced to both players, with
+//             its square (Kriegspiel's referee). What the game keeps of it,
+//             and shows each seat, is the game's to say.
 //
 // What the game supplies:
 //
@@ -25,10 +28,13 @@ import { boardPieces } from '../board-pieces.js'
 // this rule's answer when the rule is switched on; see
 // packages/game/src/rule-registry.js.
 const SEES = ['own', 'own-and-moves']
+const ANNOUNCES = ['captures']
 
 export function createVisibilityRule(config = {}) {
   const sees = config.sees || 'own'
   if (!SEES.includes(sees)) throw new Error(`visibility: sees must be "own" or "own-and-moves", not "${sees}"`)
+  const announce = config.announce || null
+  if (announce !== null && !ANNOUNCES.includes(announce)) throw new Error(`visibility: announce must be "captures", not "${announce}"`)
 
   return {
     id: 'visibility',
@@ -40,10 +46,11 @@ export function createVisibilityRule(config = {}) {
     pluginOffers: ['withVisibility'],
     // Read by the plugin's withVisibility: what a seat sees decides what it
     // may try (a seat that sees its moves has nothing to try blind).
-    settings: { sees },
+    settings: { sees, announce },
 
     configSchema: {
       sees: { type: 'string', default: 'own', enum: SEES },
+      announce: { type: 'string', default: null, enum: ANNOUNCES },
       everyCell: { type: 'function', default: null },
       reach: { type: 'function', default: null },
       cells: { type: 'function', default: null },

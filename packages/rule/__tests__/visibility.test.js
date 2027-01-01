@@ -24,7 +24,12 @@ describe('visibility', () => {
   })
 
   it('tells the plugin what a seat sees', () => {
-    expect(createVisibilityRule({ sees: 'own-and-moves' }).settings).toEqual({ sees: 'own-and-moves' })
+    expect(createVisibilityRule({ sees: 'own-and-moves' }).settings).toEqual({ sees: 'own-and-moves', announce: null })
+    expect(createVisibilityRule({ announce: 'captures' }).settings).toEqual({ sees: 'own', announce: 'captures' })
+  })
+
+  it('refuses an announcement it does not know', () => {
+    expect(() => createVisibilityRule({ announce: 'checks' })).toThrow(/announce must be/)
   })
 
   it('refuses a sees it does not know', () => {
