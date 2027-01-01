@@ -47,3 +47,18 @@ describe('where pieces stand, on a board without position tables', () => {
     expect(sim.evaluatePosition(game.getState().slice, 0)).toBe(0)
   })
 })
+
+// Yalta's cells are named by sector, file and rank, so its board is an
+// object. The count read it as an array, found no pieces, and scored every
+// position level: the AI lost its army as fast as a random mover did.
+describe('a board of named cells', () => {
+  test('Yalta: a seat without its Queen scores lower', () => {
+    const game = createGameForFamily('chess', { variant: 'yalta-chess', rngSeed: 1 })
+    const sim = createSimulatorForFamily('chess', game.getState(), { variant: 'yalta-chess' })
+    const slice = game.getState().slice
+    const board = { ...slice.board }
+    const queen = Object.keys(board).find(cell => board[cell] && board[cell].owner === 0 && board[cell].type === 'queen')
+    board[queen] = null
+    expect(sim.evaluatePosition({ ...slice, board }, 0)).toBeLessThan(sim.evaluatePosition(slice, 0) - 500)
+  })
+})

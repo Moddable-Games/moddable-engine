@@ -1,5 +1,5 @@
 import { warnUnknownConfigKeys } from '../../../core/index.js'
-import { rider, leaper, compose, divergent, confine, positional, reboundRider, targeted, warp, cross, inwardOnly, fromConfig, OFFSETS, orientSpec, UNVALUED, createReachValue, createStandingValue } from '../../../piece-behaviour/index.js'
+import { rider, leaper, compose, divergent, confine, positional, reboundRider, targeted, warp, cross, inwardOnly, fromConfig, OFFSETS, orientSpec, UNVALUED, createReachValue, createStandingFor } from '../../../piece-behaviour/index.js'
 import { randomBackRank } from './variants/chess960.js'
 import { hasPieceValue, hasPositionTables } from './evaluate.js'
 // Every config key this plugin reads. Exported so the corpus guard and the
@@ -4521,14 +4521,7 @@ export function createChessPlugin(variantConfig = {}, context = {}) {
   function standingFor() {
     if (standingMade) return standing
     standingMade = true
-    if (!topology || typeof topology.distance !== 'function') return null
-    standing = createStandingValue({
-      teamOf,
-      distance: topology.distance,
-      touching: typeof topology.chebyshev === 'function'
-        ? (a, b) => topology.chebyshev(a, b) === 1
-        : (a, b) => topology.distance(a, b) === 1,
-    })
+    standing = createStandingFor(topology, teamOf)
     return standing
   }
   function positionEvaluate(slice, seat) {

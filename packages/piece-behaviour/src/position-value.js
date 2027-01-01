@@ -120,3 +120,51 @@ export function createStandingValue({ teamOf, distance, touching }) {
     return score
   }
 }
+
+// How far apart two cells are and whether they touch, from whatever the board
+// offers: its own distance where it has one, otherwise steps between
+// neighbouring cells, counted outward from each royal once. A board that gave
+// only its neighbours (Yalta's three sectors) had no pull at all, and its
+// armies shuffled until the quiet-move limit drew every game.
+export function boardMeasures(topology) {
+  if (!topology) return null
+  if (typeof topology.distance === 'function') {
+    return {
+      distance: topology.distance,
+      touching: typeof topology.chebyshev === 'function'
+        ? (a, b) => topology.chebyshev(a, b) === 1
+        : (a, b) => topology.distance(a, b) === 1,
+    }
+  }
+  if (typeof topology.neighbours !== 'function') return null
+  const around = (cell) => {
+    const diagonal = typeof topology.diagonalNeighbours === 'function' ? topology.diagonalNeighbours(cell) : []
+    return [...topology.neighbours(cell), ...diagonal]
+  }
+  const fromCell = new Map()
+  function stepsFrom(source) {
+    let steps = fromCell.get(source)
+    if (steps) return steps
+    steps = new Map([[source, 0]])
+    const queue = [source]
+    for (let i = 0; i < queue.length; i++) {
+      const next = steps.get(queue[i]) + 1
+      for (const cell of around(queue[i])) {
+        if (!steps.has(cell)) { steps.set(cell, next); queue.push(cell) }
+      }
+    }
+    fromCell.set(source, steps)
+    return steps
+  }
+  return {
+    // The second cell is the royal: one count outward from it serves every piece.
+    distance: (a, b) => stepsFrom(b).get(a) ?? Infinity,
+    touching: (a, b) => stepsFrom(b).get(a) === 1,
+  }
+}
+
+// The standing reading for a board, or null where the board measures nothing.
+export function createStandingFor(topology, teamOf) {
+  const measures = boardMeasures(topology)
+  return measures ? createStandingValue({ teamOf, ...measures }) : null
+}

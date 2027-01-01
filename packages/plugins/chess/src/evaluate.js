@@ -76,6 +76,18 @@ export function chessEvaluate(state, playerIndex) {
   let score = 0
   const board = state.board
   if (!board) return 0
+  // A board whose cells are named rather than numbered (Yalta's three
+  // sectors) is an object, and counting it as an array found no pieces: its
+  // AI saw every position as level and lost its army as fast as a random
+  // mover did.
+  if (!Array.isArray(board)) {
+    for (const piece of Object.values(board)) {
+      if (!piece) continue
+      const value = PIECE_VALUES[piece.type] || UNVALUED_PIECE
+      score += piece.owner === playerIndex ? value : -value
+    }
+    return score
+  }
   const is8x8 = hasPositionTables(board)
 
   for (let i = 0; i < board.length; i++) {

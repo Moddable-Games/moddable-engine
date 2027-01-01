@@ -1,5 +1,5 @@
 import { warnUnknownConfigKeys, readPosition } from '../../../core/index.js'
-import { fromConfig, betzaToSpec, orientSpec, UNVALUED, createReachValue, createStandingValue } from '../../../piece-behaviour/index.js'
+import { fromConfig, betzaToSpec, orientSpec, UNVALUED, createReachValue, createStandingFor } from '../../../piece-behaviour/index.js'
 import { hasPieceValue, HAND_SHARE } from './evaluate.js'
 // Boards larger than this search untested moves below the AI's root.
 const PSEUDO_LEGAL_SEARCH_CELLS = 400
@@ -590,14 +590,7 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
   function standingFor() {
     if (standingMade) return standing
     standingMade = true
-    if (!topology || typeof topology.distance !== 'function') return null
-    standing = createStandingValue({
-      teamOf,
-      distance: topology.distance,
-      touching: typeof topology.chebyshev === 'function'
-        ? (a, b) => topology.chebyshev(a, b) === 1
-        : (a, b) => topology.distance(a, b) === 1,
-    })
+    standing = createStandingFor(topology, teamOf)
     return standing
   }
   const teamOf = (seat) => (config.teams || []).find(team => team.includes(seat)) || [seat]

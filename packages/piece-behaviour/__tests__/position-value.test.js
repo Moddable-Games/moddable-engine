@@ -1,4 +1,4 @@
-import { UNVALUED, createReachValue, createStandingValue } from '../src/position-value.js'
+import { UNVALUED, createReachValue, createStandingValue, boardMeasures, createStandingFor } from '../src/position-value.js'
 
 // A line of cells 0..9, as a board of one row.
 const cells = [...Array(10).keys()]
@@ -80,5 +80,31 @@ describe('what a position is worth by where the pieces stand', () => {
 
   test('a board without royals is worth nothing by standing', () => {
     expect(standing([{ pos: 3, owner: 0, royal: false }], 0)).toBe(0)
+  })
+})
+
+describe('measuring a board that gives only its neighbours', () => {
+  // A ring of twelve named cells, each touching the next.
+  const names = [...Array(12).keys()].map(i => `c${i}`)
+  const ring = { neighbours: (cell) => { const i = names.indexOf(cell); return [names[(i + 1) % 12], names[(i + 11) % 12]] } }
+
+  test('distance is the steps between cells, either way round', () => {
+    const { distance, touching } = boardMeasures(ring)
+    expect(distance('c3', 'c0')).toBe(3)
+    expect(distance('c10', 'c0')).toBe(2)
+    expect(touching('c1', 'c0')).toBe(true)
+    expect(touching('c2', 'c0')).toBe(false)
+  })
+
+  test('so the pull toward the other King applies there too', () => {
+    const standing = createStandingFor(ring, (seat) => [seat])
+    const kings = [{ pos: 'c0', owner: 0, royal: true }, { pos: 'c6', owner: 1, royal: true }]
+    expect(standing([...kings, { pos: 'c5', owner: 0, royal: false }], 0))
+      .toBeGreaterThan(standing([...kings, { pos: 'c2', owner: 0, royal: false }], 0))
+  })
+
+  test('a board with neither a distance nor neighbours measures nothing', () => {
+    expect(boardMeasures({})).toBeNull()
+    expect(createStandingFor({}, (seat) => [seat])).toBeNull()
   })
 })
