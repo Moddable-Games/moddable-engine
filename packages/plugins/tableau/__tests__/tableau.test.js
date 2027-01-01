@@ -690,6 +690,16 @@ describe('dominoes', () => {
     expect(s.lastHand.gain).toBe(12 - 1)
   })
 
+  test('the policy keeps a play for its next turn before shedding the heaviest tile', () => {
+    // On 3-5, the 5-6 is the heaviest tile, and after it only the 1-3 plays.
+    // The 1-3 leaves the 5-6, 1-1 and 1-2 all playable. With no boneyard, a
+    // hand that runs out of plays passes, and the AI shedding by weight alone
+    // won Block no more often than random play.
+    const s = line(block, { first: { id: '3_5', low: 3, high: 5, double: false }, hands: [['5_6', '1_3', '1_1', '1_2'], ['0_0']] })
+    const chosen = block.policy(s, 0, block.getLegalMoves(s, turn(0)), { difficulty: 'easy', random: () => 0 })
+    expect(chosen.cards).toEqual(['1_3'])
+  })
+
   test('All Fives draws from the boneyard until a tile plays', () => {
     const s = line(fives, { first: { id: '3_5', low: 3, high: 5, double: false }, hands: [['0_1'], ['6_6']], drawPile: ['2_2', '1_3'] })
     expect(fives.getLegalMoves(s, turn(0))).toEqual([{ action: 'draw' }])

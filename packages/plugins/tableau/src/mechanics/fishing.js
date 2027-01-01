@@ -319,6 +319,9 @@ const SETTINGS = [
 ]
 
 export const fishing = {
+  // The partnerships played, for whoever reads a result: the seat named as
+  // winner is the first of its side.
+  teams: (ctx) => settings(ctx).teams,
   settings: SETTINGS,
   init(base, ctx) {
     const s = settings(ctx)

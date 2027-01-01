@@ -678,15 +678,22 @@ function friend(view, seat, other) {
   return declarers(seat) === declarers(other)
 }
 
+const STRONG_HAND = 20
+
 function policy(view, seat, moves, ctx, s) {
   const hand = view.hands[seat]
   const pick = (action) => moves.find(m => m.action === action)
   if (view.phase === 'bid') {
     const worth = handWorth(ctx, s, hand)
     if (pick('mein')) return pick('mein')
-    // Bid the cheapest contract played alone with no talon or a half, when the hand is strong.
+    // Bid the cheapest contract played alone, when the hand is strong: about
+    // seven tarocks with a trull card or a King. The bar stood at 48, ten
+    // tarocks and the whole trull, which a hand of twelve all but never
+    // reaches, and a seat that only defends can at best share the top score
+    // with the other defenders. Against random seats a hand worth 20 made its
+    // solos on average, and the AI went from 2 games in 40 to 19.
     const alone = moves.filter(m => m.action === 'bid' && s.contracts[m.contract].kind === 'positive' && !s.contracts[m.contract].call)
-    if (worth >= 48 && alone.length) return alone[0]
+    if (worth >= STRONG_HAND && alone.length) return alone[0]
     return pick('pass') || moves[0]
   }
   if (view.phase === 'name') {

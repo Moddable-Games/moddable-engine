@@ -177,6 +177,9 @@ const SETTINGS = [
 ]
 
 export const pegging = {
+  // The partnerships played, for whoever reads a result: the seat named as
+  // winner is the first of its side.
+  teams: (ctx) => settings(ctx).teams,
   settings: SETTINGS,
   init(base, ctx) {
     return deal({ seed: ctx.seed || 1, scores: Array(settings(ctx).sides).fill(0), finished: null, next: null }, 0, ctx)

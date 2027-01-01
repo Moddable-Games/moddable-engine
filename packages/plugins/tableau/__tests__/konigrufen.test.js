@@ -281,3 +281,19 @@ describe('Königrufen', () => {
     expect(slice.scores.reduce((a, b) => a + b, 0)).toBe(0)
   })
 })
+
+describe('Königrufen: the policy bids a strong hand', () => {
+  // Seven tarocks with the Sküs, a King and a Queen: worth 21 by the policy's
+  // own count. It had bid alone only on a hand worth 48, ten tarocks with the
+  // whole trull, so it all but never declared and could at best share the top
+  // score with the defenders beside it.
+  test('a seat after forehand holding seven tarocks bids a contract alone', () => {
+    let slice = start(5)
+    slice = act(slice, { action: 'mein', value: 'Mein Spiel' })
+    const seat = slice.next
+    const hand = ['excuse', 'trumps_21', 'trumps_18', 'trumps_12', 'trumps_9', 'trumps_6', 'trumps_3', 'hearts_K', 'spades_Q', 'clubs_7', 'clubs_8', 'diamonds_A']
+    slice = { ...slice, hands: slice.hands.map((h, i) => (i === seat ? hand : h)) }
+    const chosen = plugin.policy(plugin.projectForSeat(slice, seat), seat, moves(slice, seat), { difficulty: 'easy' })
+    expect(chosen.action).toBe('bid')
+  })
+})
