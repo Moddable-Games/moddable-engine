@@ -118,7 +118,8 @@ export function solveLayout(start, { legal, home, play, card, budget = 60000 }) 
   const seen = new Set([layoutKey(first.slice)])
   const heap = createHeap()
   // Each entry: the layout, the moves to it, and how many.
-  heap.push(distance(first.slice, card), { slice: first.slice, path: first.moves, length: first.moves.length })
+  const startAway = distance(first.slice, card)
+  heap.push(startAway, { slice: first.slice, path: first.moves, length: first.moves.length })
   let expanded = 0
   let nearest = null
   while (heap.size && expanded < budget) {
@@ -138,5 +139,7 @@ export function solveLayout(start, { legal, home, play, card, budget = 60000 }) 
       heap.push(away + PATH_WEIGHT * path.length, { slice: after.slice, path, length: path.length })
     }
   }
-  return nearest ? { moves: nearest.path, solved: false } : null
+  // A line that ends no nearer than it began gains nothing; the caller has
+  // its own judgement for that.
+  return nearest && nearest.away < startAway ? { moves: nearest.path, solved: false } : null
 }
