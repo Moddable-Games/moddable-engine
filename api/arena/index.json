@@ -4,7 +4,7 @@
   "difficulty": "easy",
   "budgetSeconds": 90,
   "measured": 341,
-  "clearlyAhead": 311,
+  "clearlyAhead": 312,
   "variants": {
     "agon/standard": {
       "games": 10,
@@ -3416,22 +3416,22 @@
       "clearlyAhead": true
     },
     "nyout/standard": {
-      "games": 10,
-      "win": 7,
+      "games": 30,
+      "win": 23,
       "draw": 0,
-      "loss": 3,
+      "loss": 7,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.7,
+      "winShare": 0.77,
       "chance": 0.5,
-      "medianPlies": 106,
+      "medianPlies": 98,
       "seconds": 0,
-      "clearlyAhead": false,
+      "clearlyAhead": true,
       "randomSeat": {
-        "games": 10,
-        "win": 6,
+        "games": 30,
+        "win": 16,
         "draw": 0,
-        "loss": 4
+        "loss": 14
       }
     },
     "pachisi/seven-shell": {
