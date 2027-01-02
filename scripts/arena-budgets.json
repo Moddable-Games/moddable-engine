@@ -110,6 +110,10 @@
     },
     "standard-52/klondike": {
       "budget": 400
+    },
+    "chess/four-handed-chess": {
+      "budget": 900,
+      "plies": 6000
     }
   }
 }
