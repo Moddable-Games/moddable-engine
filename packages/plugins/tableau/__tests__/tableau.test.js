@@ -1866,6 +1866,32 @@ describe('play chips: house (Blackjack), shooting (Craps), holdem (Poker)', () =
   const bjBase = bj.init({ hands: [[], [], []], community: [], drawPile: [] }, noRng)
   const table = (boxes, house, shoe, extra = {}) => ({ ...bjBase, phase: 'play', bets: [0, 10, 10], stacks: [0, 90, 90], boxes: [[], ...boxes], house, shoe, insured: [0, 0, 0], active: { seat: 1, box: 0 }, next: 1, revealed: false, ...extra })
 
+  // Basic strategy, from the table in Wikipedia's Blackjack article. The AI
+  // had played a short version of it: it hit a hard 16 against a ten where
+  // the table surrenders, stood on a soft 18 against a nine where it hits,
+  // and split every 8s and Aces but never 9s.
+  test('the computer plays basic strategy', () => {
+    const first = [{ action: 'hit' }, { action: 'stand' }, { action: 'double' }, { action: 'surrender' }]
+    const play = (cards, up, moves = first) => bj.policy(table([[{ cards, bet: 10 }]], [up, 'clubs_2'], []), 1, moves, { random: () => 0 }).action
+    expect(play(['spades_10', 'hearts_6'], 'diamonds_K')).toBe('surrender')
+    expect(play(['spades_10', 'hearts_6'], 'diamonds_7')).toBe('hit')
+    expect(play(['spades_A', 'hearts_7'], 'diamonds_9')).toBe('hit')
+    expect(play(['spades_A', 'hearts_7'], 'diamonds_4')).toBe('double')
+    expect(play(['spades_A', 'hearts_7'], 'diamonds_4', first.slice(0, 2))).toBe('stand')
+    expect(play(['spades_9', 'hearts_9'], 'diamonds_6', [...first, { action: 'split' }])).toBe('split')
+    expect(play(['spades_9', 'hearts_9'], 'diamonds_7', [...first, { action: 'split' }])).toBe('stand')
+    expect(play(['spades_10', 'hearts_2'], 'diamonds_3')).toBe('hit')
+  })
+
+  // A surrender hands back half a bet, so a stack can be left at half a chip:
+  // more than nothing, less than any bet. Such a player was still asked to
+  // bet, had no move, and the game waited for ever (7 arena games in 200).
+  test('a player who cannot cover the smallest bet is not asked to bet', () => {
+    const betting = { ...bjBase, phase: 'bet', stacks: [0, 90, 0.5], bets: [0, 0, 0], next: 1, round: 0 }
+    const after = bj.applyMove({ action: 'bet', value: '10' }, betting, turn(1))
+    expect(after.phase).not.toBe('bet')
+  })
+
   test('an Ace counts eleven unless that busts; Ace and a ten is Blackjack', () => {
     expect(blackjackTotal(['spades_A', 'hearts_6'], ctx)).toEqual({ value: 17, soft: true })
     expect(blackjackTotal(['spades_A', 'hearts_6', 'clubs_9'], ctx)).toEqual({ value: 16, soft: false })

@@ -1,5 +1,6 @@
 import { shuffledDeck } from '../round-rng.js'
-import { chipSettings, betsFor, richest } from './chips.js'
+import { chipSettings, betsFor, canBet, richest } from './chips.js'
+import { basicStrategy, strategyMove } from './house-strategy.js'
 
 // House: Blackjack (engine#184). The first seat is the house, which "has no
 // choices - their play is entirely rule-determined"; every other seat plays
@@ -44,7 +45,10 @@ const punters = (slice) => slice.stacks.map((_, i) => i).filter(i => i !== 0)
 
 function startRound(slice, ctx) {
   const s = settings(ctx)
-  const playing = punters(slice).filter(i => slice.stacks[i] > 0)
+  // A player left with less than the smallest bet is out: half a chip back
+  // from a surrender was a stack that sat at the table and could not bet,
+  // and the game waited on it for ever.
+  const playing = punters(slice).filter(i => canBet(slice.stacks[i], ctx))
   if (slice.round >= s.rounds || !playing.length) {
     return { ...slice, phase: 'over', finished: richest(slice.stacks, punters(slice)), next: null }
   }
@@ -199,7 +203,7 @@ export const house = {
     if (move.action === 'bet') {
       const bets = slice.bets.map((b, i) => (i === seat ? Number(move.value) : b))
       const stacks = slice.stacks.map((v, i) => (i === seat ? v - Number(move.value) : v))
-      const waiting = punters(slice).filter(i => slice.stacks[i] > 0 && !bets[i])
+      const waiting = punters(slice).filter(i => canBet(slice.stacks[i], ctx) && !bets[i])
       const next = { ...slice, bets, stacks }
       return waiting.length ? { ...next, next: waiting[0] } : deal(next, ctx)
     }
@@ -297,16 +301,12 @@ export const house = {
     const pick = (action) => moves.find(m => m.action === action)
     if (view.phase === 'bet') return moves[0]
     if (view.phase === 'insurance') return pick('decline')
+    // Basic strategy, as Wikipedia's table gives it (house-strategy.js). A
+    // pair is read as a pair only while it may be split.
     const box = view.boxes[seat][view.active.box]
-    const up = valueOfRank(view.house[0], ctx)
     const t = total(box.cards, ctx)
-    const rank = ctx.card(box.cards[0]).rank
-    if (pick('split') && (rank === 'A' || rank === '8')) return pick('split')
-    if (pick('double') && (t.value === 11 || (t.value === 10 && up <= 9))) return pick('double')
-    if (t.soft) return t.value >= 18 ? pick('stand') : pick('hit')
-    if (t.value >= 17) return pick('stand')
-    if (t.value >= 12 && up <= 6) return pick('stand')
-    return pick('hit')
+    const pair = pick('split') ? valueOfRank(box.cards[0], ctx) : null
+    return strategyMove(basicStrategy({ value: t.value, soft: t.soft, pair, upcard: valueOfRank(view.house[0], ctx) }), moves)
   },
 
   describe(move) {
