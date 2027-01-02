@@ -3,6 +3,8 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2027-01-02
+- The easier AI levels no longer play a losing move that merely looked level with the best. They draw their move from the best few, and the search had scored every move after the first only as far as it needed to know it was no better, so a lost line could come back tied with the best and be drawn. Each move within reach of the draw now gets its true score
+- Shax's AI reads the last placements through to the full board, which decides the game: the game names that horizon, and the search reads to it. With the fix above, 43 wins in 60 against a random mover, from 38
 - The AI solves FreeCell: it searches the whole deal to a win, best first, and replays the line, where looking one move ahead it lost every deal. Where the search runs out of room it plays to the nearest layout it found and searches again from there
 - Chicago (Four-Deal Bridge) plays: four deals, each with its own dealer and vulnerability, games scored at once (500 vulnerable, 300 not), part scores carried until a game, 100 for a part score in the last deal, and a passed-out deal dealt again by the same dealer. Rubber Bridge now deals first from North, as its page says
 - An AI given a seed plays the same moves every time. Its choice among the best few moves came from Math.random whatever the seed, so a test of what it does could pass or fail by chance, and an arena run could not be repeated

@@ -135,6 +135,18 @@ export function createMinimax(simulator, opts = {}) {
 
     const effectiveMaxDepth = getEffectiveDepth(scratch, maxDepth)
     let bestResults = moves.map(m => ({ move: m, score: -Infinity }))
+    // Where the move is drawn from the best few, each of them needs its true
+    // score, not alpha-beta's bound. Searched against the best so far, every
+    // move worse than it came back scored level with it, a lost line
+    // included, and the draw among "equals" played it: the deeper the search
+    // the more lines ended decided and tied, so reading Shax's placements to
+    // the end made the AI lose more. A move more than `margin` below the best
+    // is weighed at under e^-10, so only that far below does a bound do.
+    // A search of more than two seats has its own guard against a move that
+    // loses (guardedSelect, below); given true scores, a Gygax seat's many
+    // Dragon moves all ranked first and used up its scans.
+    const drawing = topN > 1 && spread > 0 && !paranoid
+    const margin = drawing ? 10 * spread * mistakeScale : 0
 
     for (let depth = 1; depth <= effectiveMaxDepth; depth++) {
       if (outOfBudget()) break
@@ -150,15 +162,16 @@ export function createMinimax(simulator, opts = {}) {
         cutShort = false
 
         let score
+        const floor = alpha - margin
         if (paranoid) {
-          score = paranoidMoveScore(scratch, move, playerIndex, playerIndex, depth - 1, alpha, beta, 1)
+          score = paranoidMoveScore(scratch, move, playerIndex, playerIndex, depth - 1, floor, beta, 1)
         } else if (useMakeUnmake && !chanceOf(scratch, move, playerIndex)) {
           const undo = simulator.makeMove(scratch, move, playerIndex)
           const nextPlayer = simulator.nextPlayer(playerIndex, false, scratch)
-          score = childScore(scratch, nextPlayer, playerIndex, playerIndex, depth - 1, alpha, beta, 1)
+          score = childScore(scratch, nextPlayer, playerIndex, playerIndex, depth - 1, floor, beta, 1)
           simulator.unmakeMove(scratch, move, undo)
         } else {
-          score = moveScore(scratch, move, playerIndex, playerIndex, depth - 1, alpha, beta, 1)
+          score = moveScore(scratch, move, playerIndex, playerIndex, depth - 1, floor, beta, 1)
         }
         // A budget that ran out inside this move's search left its score
         // half-made: the search returns whatever it had, 0 or the position as
@@ -668,14 +681,21 @@ export function createMinimax(simulator, opts = {}) {
     return pool[pool.length - 1].move
   }
 
+  // How deep to read: the difficulty's depth, held down on a wide board, and
+  // raised to the game's `horizon` where the game names one - the plies to a
+  // moment it knows decides the game, with the tree small enough to read to
+  // it (Shax: once the board fills, the last man placed comes off and a side
+  // with no man beside the hole has lost; the last few placements decide it,
+  // and at three plies the AI lost 4 games in 10 to a random mover).
   function getEffectiveDepth(state, baseDepth) {
-    if (!boardSizeLimit) return baseDepth
+    const horizon = simulator.plugin?.horizon ? simulator.plugin.horizon(state) || 0 : 0
+    if (!boardSizeLimit) return Math.max(baseDepth, horizon)
     const moves = searchMoves(state, 0)
     const branchingFactor = moves.length
-    if (branchingFactor > 80) return Math.min(baseDepth, 3)
-    if (branchingFactor > 40) return Math.min(baseDepth, 4)
-    if (branchingFactor > 20) return Math.min(baseDepth, 6)
-    return baseDepth
+    if (branchingFactor > 80) return Math.max(Math.min(baseDepth, 3), horizon)
+    if (branchingFactor > 40) return Math.max(Math.min(baseDepth, 4), horizon)
+    if (branchingFactor > 20) return Math.max(Math.min(baseDepth, 6), horizon)
+    return Math.max(baseDepth, horizon)
   }
 
   function hashState(state, playerIndex) {

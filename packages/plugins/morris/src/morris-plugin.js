@@ -23,6 +23,9 @@ const VOCABULARY = { man: { symbols: { 0: 'w', 1: 'b' } } }
 //   three men's morris  3 pieces, move anywhere, a line wins outright
 //   picaria             3 pieces, step along the lines, the centre barred
 //                       until each player has placed one
+// How many placements may remain for the search to read to a full board.
+const HORIZON_PLACEMENTS = 6
+
 export function createMorrisPlugin(variantConfig = {}, context = {}) {
   const defaults = {
     playerCount: 2,
@@ -255,6 +258,16 @@ export function createMorrisPlugin(variantConfig = {}, context = {}) {
         lastMill: null,
         lastPlaced: null,
       }
+    },
+
+    // Where a full board decides the game (Shax), the plies to it and to the
+    // first move after: the last man placed comes off, and the side to move
+    // needs a man beside the hole. Named once few enough placements remain
+    // to read them all.
+    horizon(slice) {
+      if (!config.fullBoardRemovesLast || !slice?.placed) return 0
+      const left = slice.placed.reduce((n, placed) => n + Math.max(0, config.piecesPerPlayer - placed), 0)
+      return left > 0 && left <= HORIZON_PLACEMENTS ? left + 2 : 0
     },
 
     getLegalMoves(slice, full) {
