@@ -107,6 +107,9 @@
     },
     "go/toroidal-go": {
       "budget": 900
+    },
+    "standard-52/klondike": {
+      "budget": 400
     }
   }
 }

@@ -171,7 +171,7 @@ function runLimit(slice, s, toEmpty) {
   return (freeCells + 1) * 2 ** Math.max(0, empty)
 }
 
-function movesFor(slice, ctx) {
+export function movesFor(slice, ctx) {
   const s = settings(ctx)
   const out = []
   const sources = []
@@ -238,22 +238,61 @@ const SETTINGS = [
 // ends at a layout with no plan, and the search starts again from there.
 const PLANS = new Map()
 const PLAN_LIMIT = 50000
-const exactKey = (slice) => `${slice.columns.map(col => col.map(x => x.id).join(',')).join('|')}/${slice.cells.join(',')}/${Object.values(slice.foundations).map(p => p.length).join(',')}`
+const exactKey = (slice) => `${slice.columns.map(col => col.map(x => x.id).join(',')).join('|')}/${slice.cells.join(',')}/${Object.values(slice.foundations).map(p => p.length).join(',')}/${slice.stock.length}/${slice.waste.join(',')}`
 
-// The cards that can go home now: each column's last card and each free
-// cell's, without working out every other move.
-function homeMoves(slice, ctx) {
+// The cards that can go home now: each column's last card, each free cell's
+// and the waste's top, without working out every other move.
+export function homeMoves(slice, ctx) {
   const out = []
   const tops = [...slice.columns.filter(col => col.length && col[col.length - 1].up).map(col => col[col.length - 1].id), ...slice.cells.filter(Boolean)]
+  if (slice.waste.length) tops.push(slice.waste[slice.waste.length - 1])
   for (const id of tops) if (foundationKey(slice, id, ctx)) out.push({ action: 'move', cards: [id], to: 'foundation' })
   return out
 }
 
-function plannedMove(view, moves, ctx) {
-  const hidden = view.columns.some(col => col.some(x => x.id === null))
-  if (hidden || view.stock.length || view.waste.length) return null
+// The layout with every card the player has not seen put somewhere, at
+// random: the face-down cards and the stock. Null when the cards unseen do
+// not fill the places hidden (a deck this cannot account for).
+function guessHidden(view, ctx, random) {
+  const seen = new Set([...view.waste, ...view.cells.filter(Boolean), ...Object.values(view.foundations).flat()])
+  for (const col of view.columns) for (const x of col) if (x.id !== null) seen.add(x.id)
+  const unseen = ctx.deck.map(c => c.id).filter(id => !seen.has(id))
+  const places = view.stock.length + view.columns.reduce((n, col) => n + col.filter(x => x.id === null).length, 0)
+  if (unseen.length !== places) return null
+  for (let i = unseen.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[unseen[i], unseen[j]] = [unseen[j], unseen[i]]
+  }
+  let k = 0
+  return {
+    ...view,
+    columns: view.columns.map(col => col.map(x => (x.id === null ? { id: unseen[k++], up: false } : x))),
+    stock: view.stock.map(() => unseen[k++]),
+  }
+}
+
+// How many layouts a search may look at: a whole deal seen face up is
+// searched once, a guessed one again each time a card turns up that the
+// guess got wrong.
+const SEEN_BUDGET = 60000
+const GUESSED_BUDGET = 8000
+
+// The next move of a line that wins the deal. A deal seen whole (FreeCell) is
+// solved once and its line replayed. Otherwise the cards not yet seen are
+// guessed, the deal solved as if the guess were right, and its line followed
+// for as long as every card that turns up is the one guessed: the first that
+// is not ends the plan, and the next move guesses afresh from what is now
+// known (engine#285). Plans are kept by the layout as the player sees it.
+export function plannedMove(view, moves, ctx, random = Math.random) {
+  // Spider clears whole runs instead of building foundations, and 104 cards
+  // guessed were more than this search could plan: no run was completed in
+  // three deals, at over two minutes a deal.
+  if (settings(ctx).completeRuns) return null
+  const hidden = view.stock.length > 0 || view.columns.some(col => col.some(x => x.id === null))
   const key = exactKey(view)
   if (!PLANS.has(key)) {
+    const start = hidden ? guessHidden(view, ctx, random) : view
+    if (!start) return null
     const s = settings(ctx)
     const card = {
       rank: (id) => rankOf(ctx, id),
@@ -261,17 +300,19 @@ function plannedMove(view, moves, ctx) {
       colourOfSuit: (suit) => (RED.has(suit) ? 'red' : 'black'),
       find: (suit, rank) => ctx.deck.find(c => c.suit === suit && c.rankValue === rank)?.id,
     }
-    const line = solveLayout(view, {
+    const line = solveLayout(start, {
       legal: (slice) => movesFor(slice, ctx),
       home: (slice) => homeMoves(slice, ctx),
       play: (move, slice) => patience.applyToLayout(move, slice, 0, ctx, false),
       card,
+      budget: hidden ? GUESSED_BUDGET : SEEN_BUDGET,
     })
     if (PLANS.size > PLAN_LIMIT) PLANS.clear()
-    if (!line) { PLANS.set(key, null); return null }
-    let slice = view
+    // A guess that leads nowhere says nothing about the next guess.
+    if (!line) { if (!hidden) PLANS.set(key, null); return null }
+    let slice = start
     for (const move of line.moves) {
-      PLANS.set(exactKey(slice), move)
+      PLANS.set(exactKey(hidden ? patience.project(slice) : slice), move)
       slice = patience.applyToLayout(move, slice, 0, ctx)
       if (s.quietMoves === null && slice.finished !== null) break
     }
@@ -389,12 +430,12 @@ export const patience = {
     return null
   },
 
-  // A layout the player sees all of, with no stock, is solved whole and the
-  // line found replayed (FreeCell). Otherwise: home first, then a move that
+  // The move a line that wins the deal plays next (see plannedMove). Where
+  // no line is found: home first, then a move that
   // uncovers a face-down card, then the stock. Shuffling a run between
   // columns uncovers nothing, so it is the last resort.
-  policy(view, seat, moves, ctx) {
-    const planned = ctx && plannedMove(view, moves, ctx)
+  policy(view, seat, moves, ctx, random) {
+    const planned = ctx && plannedMove(view, moves, ctx, random)
     if (planned) return planned
     const uncovers = (m) => view.columns.some(col => {
       const at = col.findIndex(x => x.id === m.cards[0])

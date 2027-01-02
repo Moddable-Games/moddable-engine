@@ -1,5 +1,6 @@
-// A whole-deal solver for a patience layout the player can see all of
-// (FreeCell deals every card face up). A policy that looks one move ahead,
+// A whole-deal solver for a patience layout with every card known: FreeCell
+// deals every card face up, and a Klondike deal with its face-down cards and
+// stock filled in by a guess (see `plannedMove` in patience.js). A policy that looks one move ahead,
 // or searches only to the next card home, fills the free cells and jams: the
 // dead end lies many moves behind the progress it chases (engine#285). This
 // searches the whole deal to a win, best first, and the line it finds is
@@ -7,8 +8,8 @@
 //
 // The search knows nothing of any one game: it is handed the layout's own
 // legal moves and the function that plays one, and reads the layout only for
-// what every foundation game shares: columns, free cells and foundations
-// built up by suit.
+// what every foundation game shares: columns, free cells, foundations built
+// up by suit, and a stock and waste pile where the game has them.
 //
 //   legal(slice)         the moves from a layout
 //   home(slice)          the moves that put a card home, found cheaply
@@ -36,25 +37,37 @@ function layoutKey(slice) {
   const columns = slice.columns.map(col => col.map(x => x.id).join(',')).sort().join('|')
   const cells = slice.cells.filter(Boolean).sort().join(',')
   const home = Object.keys(slice.foundations).sort().map(key => slice.foundations[key].length).join(',')
-  return `${columns}/${cells}/${home}`
+  return `${columns}/${cells}/${home}/${(slice.stock || []).join(',')}/${(slice.waste || []).join(',')}`
 }
 
-// How far a layout is from done: every card not home, and for each suit the
-// cards piled on the next one it needs, which must all move first. Free cells
-// in use and columns filled cost a little: they are the room a deal is
+// How far a layout is from done: every card not yet home, and for each suit the
+// cards piled on the next one it needs, which must all move first (a card
+// still in the stock or under the waste's top costs the same as two), and the
+// face-down cards. Free
+// cells in use and columns filled cost a little: they are the room a deal is
 // solved with.
+// What each face-down card costs: turning them over is most of what a
+// Klondike deal asks, and a guide that did not count them solved 15 of 30
+// deals seen whole, against 19 with (FreeCell has none).
+const FACE_DOWN = 3
+
 function distance(slice, card) {
-  let total = 0
+  // Every card still to go home.
+  const cells = slice.cells || []
+  let total = 2 * (slice.columns.reduce((n, col) => n + col.length, 0) + (slice.stock || []).length + (slice.waste || []).length + cells.filter(Boolean).length)
   const depth = new Map()
   for (const col of slice.columns) col.forEach((x, at) => depth.set(x.id, col.length - 1 - at))
+  for (const id of slice.stock || []) depth.set(id, 2)
+  const waste = slice.waste || []
+  waste.forEach((id, at) => depth.set(id, at === waste.length - 1 ? 0 : 2))
   for (const [key, pile] of Object.entries(slice.foundations)) {
-    total += (13 - pile.length) * 2
     if (pile.length === 13) continue
     const suit = key.split(':')[0]
     const wanted = card.find(suit, pile.length + 1)
     total += (depth.get(wanted) ?? 0) * 3
   }
-  total += slice.cells.filter(Boolean).length
+  total += FACE_DOWN * slice.columns.reduce((n, col) => n + col.filter(x => !x.up).length, 0)
+  total += cells.filter(Boolean).length
   total += slice.columns.filter(col => col.length).length
   return total
 }
@@ -126,7 +139,6 @@ export function solveLayout(start, { legal, home, play, card, budget = 60000 }) 
     const node = heap.pop()
     expanded++
     for (const move of legal(node.slice)) {
-      if (move.action !== 'move') continue
       const after = autoHome(play(move, node.slice), home, play, card)
       const path = [...node.path, move, ...after.moves]
       if (after.slice.finished === 0) return { moves: path, solved: true }
