@@ -65,7 +65,7 @@
     },
     "backgammon/chouette": {
       "budget": 900,
-      "plies": 8000
+      "plies": 30000
     },
     "backgammon/acey-deucey": {
       "budget": 900,
