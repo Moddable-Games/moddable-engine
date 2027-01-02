@@ -44,7 +44,15 @@ export function createMinimax(simulator, opts = {}) {
   const random = opts.random || Math.random
 
   const orderMoves = opts.orderMoves || null
-  const isCapture = opts.isCapture || defaultIsCapture
+  // A game whose moves take pieces other than the one they land on says
+  // which moves capture (`isCapture(move, board)` on its plugin): Tenjiku's
+  // Fire Demon burns its neighbours from an empty square, and a Lion takes
+  // on the square it steps through. Quiescence reads only captures, and it
+  // had read neither.
+  const pluginIsCapture = simulator.plugin && typeof simulator.plugin.isCapture === 'function'
+    ? (move, board) => simulator.plugin.isCapture(move, board)
+    : null
+  const isCapture = opts.isCapture || pluginIsCapture || defaultIsCapture
   const openingBook = opts.openingBook || null
 
   let tt = new Array(TT_SIZE).fill(null)
@@ -507,7 +515,7 @@ export function createMinimax(simulator, opts = {}) {
         if (score > alpha) { alpha = score; flag = TT_EXACT }
         if (alpha >= beta) {
           flag = TT_LOWER
-          if (!isCapture(move)) {
+          if (!isCapture(move, state && state.board)) {
             if (!movesEqual(move, killers[safePly][0])) {
               killers[safePly][1] = killers[safePly][0]
               killers[safePly][0] = move

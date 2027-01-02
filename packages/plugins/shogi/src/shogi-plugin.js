@@ -816,6 +816,32 @@ export function createShogiPlugin(variantConfig = {}, context = {}) {
       return generated.filter(m => isLegalMove(slice, m, playerIndex, royalsBefore))
     },
 
+    // Which moves take something, for the search's quiescence: besides the
+    // piece on the square moved to, one on the square an area move steps
+    // through, and the neighbours a demon burns where it stops (a piece
+    // promoting into a demon included). A burner moving onto an empty square
+    // took nothing by the board's first reading, and the search never looked
+    // at the reply that burned three pieces and won.
+    isCapture(move, board) {
+      if (!board || move.from === undefined || move.from === null) return false
+      const mover = board[move.from]
+      if (!mover) return false
+      const enemy = (cell) => cell !== undefined && cell !== move.from && board[cell] && board[cell].owner !== mover.owner
+      if (move.to !== move.from && enemy(move.to)) return true
+      if (move.via !== undefined && move.via !== move.to && enemy(move.via)) return true
+      const burner = config.burn && config.burn.type
+      if (!burner) return false
+      const type = move.promote ? (typeof move.promote === 'string' ? move.promote : getPromotedType(mover.type) || mover.type) : mover.type
+      if (type !== burner) return false
+      const topo = topology || buildInternalTopology()
+      for (const offset of [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]) {
+        const cell = topo.leapTargets(move.to, [offset])[0]
+        if (cell === move.via) continue
+        if (enemy(cell) && board[cell].type !== burner) return true
+      }
+      return false
+    },
+
     checkWin(slice, full) {
       const playerIndex = full.__players.currentIndex
       const eliminated = full.__players.eliminated || []

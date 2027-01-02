@@ -3,6 +3,7 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2027-01-02
+- A plugin can tell the search which moves capture; shogi counts a Fire Demon's burn and a capture on the square an area move steps through, so quiescence sees Tenjiku's burns coming
 - A search that draws its move from the best few gives true scores only to moves that could still be drawn: searching every move wide had slowed Taikyoku at easy from two plies to one
 - Arena republished on today's code: 312 of 341 variants clearly ahead of random movers, up from 303; Tenjiku Shogi gets a 900-second budget, and the 1904 Landlord's Game and Nyout are measured over 30 games beside the random-seat yardstick
 - A move that knocks out more than one seat drops them all: Four Player Shogi could stop when a move took one King and left the seat due next with no legal move
