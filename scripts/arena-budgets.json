@@ -20,6 +20,9 @@
       "budget": 2400,
       "plies": 6000
     },
+    "shogi/tenjiku-shogi": {
+      "budget": 900
+    },
     "shogi/tai-shogi": {
       "budget": 2400,
       "plies": 6000

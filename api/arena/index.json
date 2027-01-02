@@ -1,22 +1,22 @@
 {
-  "generated": "2027-01-01",
+  "generated": "2027-01-02",
   "method": "One AI seat (with its partners, where the game has sides) against random movers, seats alternating, seeded games; unfinished means the game had not ended at the ply cap or when the time budget ran out. A variant too long for the default limits is played under its own (scripts/arena-budgets.json), recorded on its entry as budget (seconds) and plies. randomSeat, where present, is the same seat played at random on the same seeds: the yardstick for a game against a house or the dice.",
   "difficulty": "easy",
   "budgetSeconds": 90,
-  "measured": 340,
-  "clearlyAhead": 303,
+  "measured": 341,
+  "clearlyAhead": 311,
   "variants": {
     "agon/standard": {
       "games": 10,
-      "win": 10,
-      "draw": 0,
+      "win": 9,
+      "draw": 1,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 83,
-      "seconds": 46,
+      "medianPlies": 80,
+      "seconds": 93,
       "clearlyAhead": true
     },
     "asalto/fox-and-geese": {
@@ -76,18 +76,18 @@
     },
     "backgammon/chouette": {
       "games": 10,
-      "win": 3,
-      "draw": 2,
+      "win": 5,
+      "draw": 4,
       "loss": 1,
-      "unfinished": 4,
+      "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.75,
+      "winShare": 0.83,
       "chance": 0.33,
-      "aheadShare": 0.67,
+      "aheadShare": 0.6,
       "medianPlies": 7390,
-      "seconds": 8,
+      "seconds": 12,
       "budget": 900,
-      "plies": 8000,
+      "plies": 30000,
       "clearlyAhead": false,
       "randomSeat": {
         "games": 10,
@@ -236,21 +236,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 36,
-      "seconds": 11,
+      "medianPlies": 23,
+      "seconds": 33,
       "clearlyAhead": true
     },
     "chess/alice": {
       "games": 10,
-      "win": 9,
-      "draw": 1,
+      "win": 10,
+      "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 100,
-      "seconds": 23,
+      "medianPlies": 43,
+      "seconds": 49,
       "clearlyAhead": true
     },
     "chess/almost-chess": {
@@ -262,8 +262,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 45,
-      "seconds": 12,
+      "medianPlies": 52,
+      "seconds": 78,
       "clearlyAhead": true
     },
     "chess/amazon-chess": {
@@ -275,21 +275,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 38,
-      "seconds": 11,
+      "medianPlies": 21,
+      "seconds": 44,
       "clearlyAhead": true
     },
     "chess/andernach": {
-      "games": 10,
-      "win": 10,
+      "games": 6,
+      "win": 6,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 114,
-      "seconds": 33,
+      "medianPlies": 91,
+      "seconds": 99,
       "clearlyAhead": true
     },
     "chess/anti-king-chess-2": {
@@ -301,8 +301,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 53,
-      "seconds": 19,
+      "medianPlies": 29,
+      "seconds": 48,
       "clearlyAhead": true
     },
     "chess/antichess": {
@@ -314,21 +314,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 49,
-      "seconds": 1,
+      "medianPlies": 45,
+      "seconds": 3,
       "clearlyAhead": true
     },
     "chess/archchess": {
-      "games": 10,
-      "win": 10,
+      "games": 6,
+      "win": 6,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 64,
-      "seconds": 47,
+      "medianPlies": 111,
+      "seconds": 100,
       "clearlyAhead": true
     },
     "chess/asean": {
@@ -340,8 +340,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 127,
-      "seconds": 15,
+      "medianPlies": 99,
+      "seconds": 70,
       "clearlyAhead": true
     },
     "chess/atomic": {
@@ -353,8 +353,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 11,
-      "seconds": 1,
+      "medianPlies": 6,
+      "seconds": 2,
       "clearlyAhead": true
     },
     "chess/avalanche": {
@@ -366,8 +366,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 53,
-      "seconds": 8,
+      "medianPlies": 46,
+      "seconds": 23,
       "clearlyAhead": true
     },
     "chess/balbos-chess": {
@@ -379,8 +379,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 57,
-      "seconds": 16,
+      "medianPlies": 53,
+      "seconds": 66,
       "clearlyAhead": true
     },
     "chess/benedict": {
@@ -393,7 +393,7 @@
       "winShare": 1,
       "chance": 0.5,
       "medianPlies": 8,
-      "seconds": 1,
+      "seconds": 2,
       "clearlyAhead": true
     },
     "chess/berolina-chess": {
@@ -405,8 +405,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 36,
-      "seconds": 15,
+      "medianPlies": 38,
+      "seconds": 69,
       "clearlyAhead": true
     },
     "chess/berserk": {
@@ -418,21 +418,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 22,
-      "seconds": 14,
+      "medianPlies": 31,
+      "seconds": 38,
       "clearlyAhead": true
     },
     "chess/birds-chess": {
-      "games": 10,
-      "win": 10,
+      "games": 9,
+      "win": 9,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 81,
-      "seconds": 34,
+      "medianPlies": 57,
+      "seconds": 92,
       "clearlyAhead": true
     },
     "chess/breakthrough": {
@@ -444,21 +444,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 24,
-      "seconds": 1,
+      "medianPlies": 21,
+      "seconds": 4,
       "clearlyAhead": true
     },
     "chess/brusky": {
       "games": 10,
-      "win": 9,
-      "draw": 1,
+      "win": 10,
+      "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 54,
-      "seconds": 117,
+      "medianPlies": 40,
+      "seconds": 77,
       "clearlyAhead": true
     },
     "chess/byzantine-chess": {
@@ -470,8 +470,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 72,
-      "seconds": 18,
+      "medianPlies": 71,
+      "seconds": 81,
       "clearlyAhead": true
     },
     "chess/capablanca": {
@@ -483,8 +483,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 44,
-      "seconds": 34,
+      "medianPlies": 40,
+      "seconds": 78,
       "clearlyAhead": true
     },
     "chess/carrera": {
@@ -496,34 +496,34 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 48,
-      "seconds": 34,
+      "medianPlies": 35,
+      "seconds": 73,
       "clearlyAhead": true
     },
     "chess/chak": {
-      "games": 10,
-      "win": 10,
+      "games": 9,
+      "win": 9,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 65,
-      "seconds": 25,
+      "medianPlies": 57,
+      "seconds": 92,
       "clearlyAhead": true
     },
     "chess/chancellor-chess": {
-      "games": 10,
-      "win": 10,
+      "games": 9,
+      "win": 9,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 72,
-      "seconds": 50,
+      "medianPlies": 55,
+      "seconds": 92,
       "clearlyAhead": true
     },
     "chess/chaturanga": {
@@ -535,8 +535,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 94,
-      "seconds": 20,
+      "medianPlies": 89,
+      "seconds": 82,
       "clearlyAhead": true
     },
     "chess/checkless": {
@@ -548,8 +548,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 52,
-      "seconds": 48,
+      "medianPlies": 48,
+      "seconds": 89,
       "clearlyAhead": true
     },
     "chess/chennis": {
@@ -561,8 +561,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 37,
-      "seconds": 14,
+      "medianPlies": 29,
+      "seconds": 21,
       "clearlyAhead": true
     },
     "chess/chigorin": {
@@ -574,13 +574,13 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 41,
-      "seconds": 18,
+      "medianPlies": 45,
+      "seconds": 65,
       "clearlyAhead": true
     },
     "chess/circular-chess": {
-      "games": 10,
-      "win": 10,
+      "games": 9,
+      "win": 9,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
@@ -588,34 +588,34 @@
       "winShare": 1,
       "chance": 0.5,
       "medianPlies": 71,
-      "seconds": 20,
+      "seconds": 94,
       "clearlyAhead": true
     },
     "chess/citadel-chess": {
-      "games": 10,
-      "win": 10,
+      "games": 7,
+      "win": 7,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 171,
-      "seconds": 68,
+      "medianPlies": 100,
+      "seconds": 102,
       "clearlyAhead": true
     },
     "chess/codrus": {
-      "games": 4,
-      "win": 2,
-      "draw": 2,
+      "games": 6,
+      "win": 5,
+      "draw": 1,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 288,
-      "seconds": 92,
-      "clearlyAhead": false
+      "medianPlies": 129,
+      "seconds": 107,
+      "clearlyAhead": true
     },
     "chess/congo": {
       "games": 10,
@@ -626,21 +626,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 51,
-      "seconds": 7,
+      "medianPlies": 30,
+      "seconds": 16,
       "clearlyAhead": true
     },
     "chess/courier": {
-      "games": 10,
-      "win": 10,
+      "games": 6,
+      "win": 6,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 177,
-      "seconds": 85,
+      "medianPlies": 111,
+      "seconds": 102,
       "clearlyAhead": true
     },
     "chess/crazyhouse": {
@@ -652,8 +652,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 29,
-      "seconds": 27,
+      "medianPlies": 26,
+      "seconds": 42,
       "clearlyAhead": true
     },
     "chess/cylinder-chess": {
@@ -665,8 +665,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 47,
-      "seconds": 21,
+      "medianPlies": 39,
+      "seconds": 64,
       "clearlyAhead": true
     },
     "chess/cylindrical-chess": {
@@ -678,22 +678,22 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 49,
-      "seconds": 29,
+      "medianPlies": 39,
+      "seconds": 62,
       "clearlyAhead": true
     },
     "chess/dark-chess": {
       "games": 10,
-      "win": 7,
+      "win": 10,
       "draw": 0,
-      "loss": 3,
+      "loss": 0,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.7,
+      "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 55,
-      "seconds": 17,
-      "clearlyAhead": false
+      "medianPlies": 26,
+      "seconds": 28,
+      "clearlyAhead": true
     },
     "chess/de-vasa": {
       "games": 8,
@@ -704,8 +704,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 60,
-      "seconds": 92,
+      "medianPlies": 68,
+      "seconds": 104,
       "clearlyAhead": true
     },
     "chess/delirious-bughouse": {
@@ -717,8 +717,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 79,
-      "seconds": 100,
+      "medianPlies": 65,
+      "seconds": 102,
       "clearlyAhead": true
     },
     "chess/diana": {
@@ -730,22 +730,22 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 37,
-      "seconds": 3,
+      "medianPlies": 20,
+      "seconds": 6,
       "clearlyAhead": true
     },
     "chess/dice-chess": {
       "games": 10,
-      "win": 7,
-      "draw": 3,
+      "win": 8,
+      "draw": 2,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 28,
-      "seconds": 16,
-      "clearlyAhead": false,
+      "medianPlies": 26,
+      "seconds": 11,
+      "clearlyAhead": true,
       "randomSeat": {
         "games": 10,
         "win": 2,
@@ -762,8 +762,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 63,
-      "seconds": 83,
+      "medianPlies": 49,
+      "seconds": 88,
       "clearlyAhead": true
     },
     "chess/djambi": {
@@ -775,8 +775,8 @@
       "stuck": 0,
       "winShare": 0.8,
       "chance": 0.25,
-      "medianPlies": 128,
-      "seconds": 80,
+      "medianPlies": 122,
+      "seconds": 94,
       "clearlyAhead": true
     },
     "chess/dragon-chess": {
@@ -789,20 +789,20 @@
       "winShare": 1,
       "chance": 0.5,
       "medianPlies": 38,
-      "seconds": 23,
+      "seconds": 66,
       "clearlyAhead": true
     },
     "chess/duck-chess": {
-      "games": 10,
-      "win": 10,
+      "games": 7,
+      "win": 7,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 58,
-      "seconds": 65,
+      "medianPlies": 76,
+      "seconds": 100,
       "clearlyAhead": true
     },
     "chess/einstein-chess": {
@@ -814,8 +814,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 45,
-      "seconds": 10,
+      "medianPlies": 40,
+      "seconds": 66,
       "clearlyAhead": true
     },
     "chess/embassy": {
@@ -827,8 +827,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 56,
-      "seconds": 48,
+      "medianPlies": 51,
+      "seconds": 84,
       "clearlyAhead": true
     },
     "chess/empire": {
@@ -840,8 +840,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 32,
-      "seconds": 19,
+      "medianPlies": 51,
+      "seconds": 74,
       "clearlyAhead": true
     },
     "chess/endgame-chess": {
@@ -853,8 +853,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 67,
-      "seconds": 3,
+      "medianPlies": 75,
+      "seconds": 14,
       "clearlyAhead": true
     },
     "chess/extinction": {
@@ -866,8 +866,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 19,
-      "seconds": 5,
+      "medianPlies": 15,
+      "seconds": 12,
       "clearlyAhead": true
     },
     "chess/fanorona-chess": {
@@ -879,8 +879,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 45,
-      "seconds": 32,
+      "medianPlies": 44,
+      "seconds": 64,
       "clearlyAhead": true
     },
     "chess/fischer-random": {
@@ -892,8 +892,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 39,
-      "seconds": 11,
+      "medianPlies": 46,
+      "seconds": 60,
       "clearlyAhead": true
     },
     "chess/five-check": {
@@ -905,8 +905,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 23,
-      "seconds": 10,
+      "medianPlies": 22,
+      "seconds": 38,
       "clearlyAhead": true
     },
     "chess/flip-chess": {
@@ -918,8 +918,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 42,
-      "seconds": 26,
+      "medianPlies": 35,
+      "seconds": 55,
       "clearlyAhead": true
     },
     "chess/fog-of-war": {
@@ -931,22 +931,24 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 24,
-      "seconds": 3,
+      "medianPlies": 30,
+      "seconds": 24,
       "clearlyAhead": true
     },
     "chess/four-handed-chess": {
       "games": 10,
-      "win": 7,
+      "win": 9,
       "draw": 1,
-      "loss": 1,
-      "unfinished": 1,
+      "loss": 0,
+      "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.88,
+      "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 1418,
+      "medianPlies": 697,
       "seconds": 3,
-      "clearlyAhead": false
+      "budget": 900,
+      "plies": 6000,
+      "clearlyAhead": true
     },
     "chess/giveaway": {
       "games": 10,
@@ -957,34 +959,34 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 42,
-      "seconds": 1,
+      "medianPlies": 45,
+      "seconds": 3,
       "clearlyAhead": true
     },
     "chess/glinski": {
-      "games": 9,
-      "win": 9,
+      "games": 8,
+      "win": 8,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 53,
-      "seconds": 90,
+      "medianPlies": 56,
+      "seconds": 91,
       "clearlyAhead": true
     },
     "chess/grand": {
-      "games": 10,
-      "win": 10,
+      "games": 7,
+      "win": 7,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 71,
-      "seconds": 73,
+      "medianPlies": 67,
+      "seconds": 92,
       "clearlyAhead": true
     },
     "chess/grasshopper": {
@@ -996,8 +998,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 70,
-      "seconds": 12,
+      "medianPlies": 67,
+      "seconds": 75,
       "clearlyAhead": true
     },
     "chess/grid-chess": {
@@ -1009,8 +1011,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 22,
-      "seconds": 6,
+      "medianPlies": 32,
+      "seconds": 33,
       "clearlyAhead": true
     },
     "chess/gustav-iii-chess": {
@@ -1022,21 +1024,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 49,
-      "seconds": 28,
+      "medianPlies": 40,
+      "seconds": 70,
       "clearlyAhead": true
     },
     "chess/gygax": {
-      "games": 5,
-      "win": 5,
+      "games": 3,
+      "win": 3,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 212,
-      "seconds": 124,
+      "medianPlies": 166,
+      "seconds": 98,
       "clearlyAhead": true
     },
     "chess/gygax-four-player": {
@@ -1048,8 +1050,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.25,
-      "medianPlies": 968,
-      "seconds": 1217,
+      "medianPlies": 994,
+      "seconds": 1406,
       "budget": 1800,
       "plies": 6000,
       "clearlyAhead": true
@@ -1069,14 +1071,14 @@
     },
     "chess/hexapawn": {
       "games": 10,
-      "win": 9,
+      "win": 10,
       "draw": 0,
-      "loss": 1,
+      "loss": 0,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.9,
+      "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 9,
+      "medianPlies": 8,
       "seconds": 0,
       "clearlyAhead": true
     },
@@ -1089,8 +1091,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 27,
-      "seconds": 1,
+      "medianPlies": 28,
+      "seconds": 4,
       "clearlyAhead": true
     },
     "chess/hoppel-poppel": {
@@ -1102,8 +1104,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 40,
-      "seconds": 9,
+      "medianPlies": 34,
+      "seconds": 58,
       "clearlyAhead": true
     },
     "chess/horde": {
@@ -1115,8 +1117,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 92,
-      "seconds": 13,
+      "medianPlies": 80,
+      "seconds": 64,
       "clearlyAhead": true
     },
     "chess/hostage-chess": {
@@ -1128,8 +1130,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 42,
-      "seconds": 28,
+      "medianPlies": 37,
+      "seconds": 70,
       "clearlyAhead": true
     },
     "chess/immunization-chess": {
@@ -1141,8 +1143,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 25,
-      "seconds": 10,
+      "medianPlies": 48,
+      "seconds": 71,
       "clearlyAhead": true
     },
     "chess/janus": {
@@ -1154,21 +1156,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 46,
-      "seconds": 31,
+      "medianPlies": 49,
+      "seconds": 78,
       "clearlyAhead": true
     },
     "chess/khans-chess": {
       "games": 10,
-      "win": 10,
+      "win": 9,
       "draw": 0,
-      "loss": 0,
+      "loss": 1,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 1,
+      "winShare": 0.9,
       "chance": 0.5,
-      "medianPlies": 49,
-      "seconds": 22,
+      "medianPlies": 43,
+      "seconds": 67,
       "clearlyAhead": true
     },
     "chess/king-of-the-hill": {
@@ -1180,21 +1182,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 21,
-      "seconds": 6,
+      "medianPlies": 9,
+      "seconds": 14,
       "clearlyAhead": true
     },
     "chess/klein-bottle-chess": {
-      "games": 10,
-      "win": 10,
+      "games": 9,
+      "win": 9,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 70,
-      "seconds": 41,
+      "medianPlies": 55,
+      "seconds": 91,
       "clearlyAhead": true
     },
     "chess/knightmate": {
@@ -1206,22 +1208,22 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 59,
-      "seconds": 11,
+      "medianPlies": 60,
+      "seconds": 69,
       "clearlyAhead": true
     },
     "chess/kriegspiel": {
-      "games": 10,
+      "games": 8,
       "win": 6,
-      "draw": 4,
-      "loss": 0,
+      "draw": 1,
+      "loss": 1,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 1,
+      "winShare": 0.86,
       "chance": 0.5,
-      "medianPlies": 189,
-      "seconds": 43,
-      "clearlyAhead": false
+      "medianPlies": 89,
+      "seconds": 93,
+      "clearlyAhead": true
     },
     "chess/legan-chess": {
       "games": 10,
@@ -1232,8 +1234,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 46,
-      "seconds": 7,
+      "medianPlies": 56,
+      "seconds": 52,
       "clearlyAhead": true
     },
     "chess/los-alamos": {
@@ -1245,8 +1247,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 35,
-      "seconds": 2,
+      "medianPlies": 26,
+      "seconds": 8,
       "clearlyAhead": true
     },
     "chess/los-alamos-vierschach": {
@@ -1258,8 +1260,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 55,
-      "seconds": 54,
+      "medianPlies": 48,
+      "seconds": 97,
       "clearlyAhead": true
     },
     "chess/madrasi": {
@@ -1271,8 +1273,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 64,
-      "seconds": 19,
+      "medianPlies": 44,
+      "seconds": 64,
       "clearlyAhead": true
     },
     "chess/maharaja": {
@@ -1284,8 +1286,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 23,
-      "seconds": 2,
+      "medianPlies": 14,
+      "seconds": 11,
       "clearlyAhead": true
     },
     "chess/makpong": {
@@ -1297,8 +1299,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 24,
-      "seconds": 5,
+      "medianPlies": 14,
+      "seconds": 18,
       "clearlyAhead": true
     },
     "chess/makruk": {
@@ -1310,8 +1312,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 94,
-      "seconds": 15,
+      "medianPlies": 78,
+      "seconds": 87,
       "clearlyAhead": true
     },
     "chess/mansindam": {
@@ -1323,21 +1325,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 23,
-      "seconds": 24,
+      "medianPlies": 33,
+      "seconds": 56,
       "clearlyAhead": true
     },
     "chess/marseillais": {
       "games": 10,
-      "win": 9,
-      "draw": 1,
+      "win": 10,
+      "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
       "medianPlies": 41,
-      "seconds": 31,
+      "seconds": 70,
       "clearlyAhead": true
     },
     "chess/mccooey": {
@@ -1349,8 +1351,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 45,
-      "seconds": 88,
+      "medianPlies": 40,
+      "seconds": 77,
       "clearlyAhead": true
     },
     "chess/medusa-chess": {
@@ -1362,21 +1364,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 37,
-      "seconds": 10,
+      "medianPlies": 40,
+      "seconds": 50,
       "clearlyAhead": true
     },
     "chess/metamachy": {
-      "games": 5,
-      "win": 5,
+      "games": 4,
+      "win": 4,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 151,
-      "seconds": 115,
+      "medianPlies": 146,
+      "seconds": 107,
       "clearlyAhead": true
     },
     "chess/mini-hexchess": {
@@ -1388,8 +1390,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 38,
-      "seconds": 12,
+      "medianPlies": 30,
+      "seconds": 42,
       "clearlyAhead": true
     },
     "chess/minichess": {
@@ -1402,20 +1404,20 @@
       "winShare": 1,
       "chance": 0.5,
       "medianPlies": 17,
-      "seconds": 0,
+      "seconds": 2,
       "clearlyAhead": true
     },
     "chess/mobius-strip-chess": {
-      "games": 10,
-      "win": 10,
+      "games": 6,
+      "win": 6,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 64,
-      "seconds": 35,
+      "medianPlies": 104,
+      "seconds": 102,
       "clearlyAhead": true
     },
     "chess/monster-chess": {
@@ -1427,8 +1429,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 56,
-      "seconds": 21,
+      "medianPlies": 63,
+      "seconds": 57,
       "clearlyAhead": true
     },
     "chess/nightrider": {
@@ -1440,8 +1442,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 54,
-      "seconds": 19,
+      "medianPlies": 40,
+      "seconds": 56,
       "clearlyAhead": true
     },
     "chess/no-castling": {
@@ -1453,8 +1455,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 51,
-      "seconds": 13,
+      "medianPlies": 32,
+      "seconds": 59,
       "clearlyAhead": true
     },
     "chess/no-retreat": {
@@ -1466,47 +1468,47 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 30,
-      "seconds": 8,
+      "medianPlies": 27,
+      "seconds": 42,
       "clearlyAhead": true
     },
     "chess/oblong-chess": {
-      "games": 10,
-      "win": 10,
+      "games": 8,
+      "win": 8,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 146,
-      "seconds": 23,
-      "clearlyAhead": true
-    },
-    "chess/omega-chess": {
-      "games": 10,
-      "win": 10,
-      "draw": 0,
-      "loss": 0,
-      "unfinished": 0,
-      "stuck": 0,
-      "winShare": 1,
-      "chance": 0.5,
-      "medianPlies": 86,
+      "medianPlies": 120,
       "seconds": 95,
       "clearlyAhead": true
     },
-    "chess/omnicide": {
-      "games": 10,
-      "win": 8,
-      "draw": 2,
+    "chess/omega-chess": {
+      "games": 6,
+      "win": 6,
+      "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 314,
-      "seconds": 50,
+      "medianPlies": 90,
+      "seconds": 94,
+      "clearlyAhead": true
+    },
+    "chess/omnicide": {
+      "games": 4,
+      "win": 4,
+      "draw": 0,
+      "loss": 0,
+      "unfinished": 0,
+      "stuck": 0,
+      "winShare": 1,
+      "chance": 0.5,
+      "medianPlies": 373,
+      "seconds": 96,
       "clearlyAhead": true
     },
     "chess/orda-chess": {
@@ -1518,8 +1520,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 48,
-      "seconds": 19,
+      "medianPlies": 52,
+      "seconds": 75,
       "clearlyAhead": true
     },
     "chess/orda-mirror": {
@@ -1531,8 +1533,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 38,
-      "seconds": 17,
+      "medianPlies": 41,
+      "seconds": 65,
       "clearlyAhead": true
     },
     "chess/ouk-chaktrang": {
@@ -1544,8 +1546,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 62,
-      "seconds": 16,
+      "medianPlies": 63,
+      "seconds": 81,
       "clearlyAhead": true
     },
     "chess/patrol": {
@@ -1557,8 +1559,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 46,
-      "seconds": 15,
+      "medianPlies": 36,
+      "seconds": 57,
       "clearlyAhead": true
     },
     "chess/pawns-only": {
@@ -1570,8 +1572,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 26,
-      "seconds": 1,
+      "medianPlies": 18,
+      "seconds": 4,
       "clearlyAhead": true
     },
     "chess/peasants-revolt": {
@@ -1583,8 +1585,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 86,
-      "seconds": 4,
+      "medianPlies": 49,
+      "seconds": 17,
       "clearlyAhead": true
     },
     "chess/petty": {
@@ -1597,7 +1599,7 @@
       "winShare": 1,
       "chance": 0.5,
       "medianPlies": 17,
-      "seconds": 1,
+      "seconds": 3,
       "clearlyAhead": true
     },
     "chess/placement-chess": {
@@ -1609,8 +1611,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 66,
-      "seconds": 17,
+      "medianPlies": 65,
+      "seconds": 72,
       "clearlyAhead": true
     },
     "chess/pocket-knight": {
@@ -1622,8 +1624,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 32,
-      "seconds": 22,
+      "medianPlies": 26,
+      "seconds": 44,
       "clearlyAhead": true
     },
     "chess/poison-chess": {
@@ -1635,8 +1637,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 44,
-      "seconds": 11,
+      "medianPlies": 47,
+      "seconds": 67,
       "clearlyAhead": true
     },
     "chess/progressive": {
@@ -1648,21 +1650,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 53,
-      "seconds": 72,
+      "medianPlies": 37,
+      "seconds": 66,
       "clearlyAhead": true
     },
     "chess/progressive-italian": {
-      "games": 8,
+      "games": 10,
       "win": 8,
-      "draw": 0,
+      "draw": 2,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 78,
-      "seconds": 102,
+      "medianPlies": 45,
+      "seconds": 82,
       "clearlyAhead": true
     },
     "chess/racing-kings": {
@@ -1674,21 +1676,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 34,
-      "seconds": 14,
+      "medianPlies": 24,
+      "seconds": 36,
       "clearlyAhead": true
     },
     "chess/raumschach": {
-      "games": 10,
-      "win": 10,
+      "games": 8,
+      "win": 8,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 71,
-      "seconds": 43,
+      "medianPlies": 74,
+      "seconds": 96,
       "clearlyAhead": true
     },
     "chess/recruitment-chess": {
@@ -1700,8 +1702,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 28,
-      "seconds": 8,
+      "medianPlies": 30,
+      "seconds": 37,
       "clearlyAhead": true
     },
     "chess/rifle": {
@@ -1713,21 +1715,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 53,
-      "seconds": 10,
+      "medianPlies": 55,
+      "seconds": 73,
       "clearlyAhead": true
     },
     "chess/rollerball": {
       "games": 10,
-      "win": 10,
-      "draw": 0,
+      "win": 9,
+      "draw": 1,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 46,
-      "seconds": 3,
+      "medianPlies": 31,
+      "seconds": 7,
       "clearlyAhead": true
     },
     "chess/romanchenkos-chess": {
@@ -1739,8 +1741,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 68,
-      "seconds": 16,
+      "medianPlies": 49,
+      "seconds": 74,
       "clearlyAhead": true
     },
     "chess/s-chess": {
@@ -1752,8 +1754,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 43,
-      "seconds": 22,
+      "medianPlies": 55,
+      "seconds": 84,
       "clearlyAhead": true
     },
     "chess/senterej": {
@@ -1765,8 +1767,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 112,
-      "seconds": 14,
+      "medianPlies": 95,
+      "seconds": 81,
       "clearlyAhead": true
     },
     "chess/shafran": {
@@ -1778,21 +1780,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 53,
-      "seconds": 74,
+      "medianPlies": 42,
+      "seconds": 69,
       "clearlyAhead": true
     },
     "chess/shako": {
-      "games": 10,
-      "win": 10,
+      "games": 9,
+      "win": 9,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 79,
-      "seconds": 59,
+      "medianPlies": 73,
+      "seconds": 101,
       "clearlyAhead": true
     },
     "chess/shatar": {
@@ -1804,8 +1806,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 60,
-      "seconds": 15,
+      "medianPlies": 43,
+      "seconds": 57,
       "clearlyAhead": true
     },
     "chess/shatranj": {
@@ -1817,21 +1819,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 79,
-      "seconds": 12,
+      "medianPlies": 77,
+      "seconds": 70,
       "clearlyAhead": true
     },
     "chess/shatranj-kamil": {
-      "games": 10,
-      "win": 10,
+      "games": 8,
+      "win": 8,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 84,
-      "seconds": 48,
+      "medianPlies": 79,
+      "seconds": 103,
       "clearlyAhead": true
     },
     "chess/shinobi": {
@@ -1843,8 +1845,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 28,
-      "seconds": 13,
+      "medianPlies": 31,
+      "seconds": 51,
       "budget": 1800,
       "plies": 6000,
       "clearlyAhead": true
@@ -1858,8 +1860,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 39,
-      "seconds": 10,
+      "medianPlies": 27,
+      "seconds": 27,
       "budget": 1800,
       "plies": 6000,
       "clearlyAhead": true
@@ -1873,8 +1875,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 24,
-      "seconds": 20,
+      "medianPlies": 29,
+      "seconds": 51,
       "clearlyAhead": true
     },
     "chess/single-check": {
@@ -1886,8 +1888,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 8,
-      "seconds": 1,
+      "medianPlies": 6,
+      "seconds": 5,
       "clearlyAhead": true
     },
     "chess/sittuyin": {
@@ -1899,8 +1901,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 78,
-      "seconds": 23,
+      "medianPlies": 75,
+      "seconds": 95,
       "clearlyAhead": true
     },
     "chess/spartan": {
@@ -1912,8 +1914,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 41,
-      "seconds": 20,
+      "medianPlies": 47,
+      "seconds": 88,
       "clearlyAhead": true
     },
     "chess/spherical-chess": {
@@ -1925,8 +1927,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 38,
-      "seconds": 20,
+      "medianPlies": 32,
+      "seconds": 66,
       "clearlyAhead": true
     },
     "chess/stalemate-wins": {
@@ -1938,8 +1940,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 38,
-      "seconds": 15,
+      "medianPlies": 33,
+      "seconds": 63,
       "clearlyAhead": true
     },
     "chess/standard": {
@@ -1951,35 +1953,35 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 29,
-      "seconds": 11,
+      "medianPlies": 36,
+      "seconds": 67,
       "clearlyAhead": true
     },
     "chess/stupidhouse": {
-      "games": 2,
-      "win": 1,
-      "draw": 0,
-      "loss": 1,
-      "unfinished": 0,
-      "stuck": 0,
-      "winShare": 0.5,
-      "chance": 0.5,
-      "medianPlies": 477,
-      "seconds": 113,
-      "clearlyAhead": false
-    },
-    "chess/suicide-chess": {
-      "games": 10,
-      "win": 5,
-      "draw": 5,
+      "games": 3,
+      "win": 2,
+      "draw": 1,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 44,
-      "seconds": 1,
+      "medianPlies": 219,
+      "seconds": 95,
       "clearlyAhead": false
+    },
+    "chess/suicide-chess": {
+      "games": 10,
+      "win": 8,
+      "draw": 2,
+      "loss": 0,
+      "unfinished": 0,
+      "stuck": 0,
+      "winShare": 1,
+      "chance": 0.5,
+      "medianPlies": 45,
+      "seconds": 3,
+      "clearlyAhead": true
     },
     "chess/synochess": {
       "games": 10,
@@ -1990,34 +1992,34 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 40,
-      "seconds": 26,
+      "medianPlies": 31,
+      "seconds": 37,
       "clearlyAhead": true
     },
     "chess/tamerlane": {
-      "games": 6,
-      "win": 6,
+      "games": 4,
+      "win": 4,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 194,
-      "seconds": 93,
+      "medianPlies": 134,
+      "seconds": 101,
       "clearlyAhead": true
     },
     "chess/tandem-chess": {
-      "games": 10,
-      "win": 7,
-      "draw": 1,
+      "games": 6,
+      "win": 0,
+      "draw": 3,
       "loss": 0,
-      "unfinished": 2,
+      "unfinished": 3,
       "stuck": 0,
-      "winShare": 1,
+      "winShare": null,
       "chance": 0.5,
-      "medianPlies": 393,
-      "seconds": 603,
+      "medianPlies": 2000,
+      "seconds": 1164,
       "budget": 900,
       "plies": 2000,
       "clearlyAhead": false
@@ -2044,8 +2046,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 19,
-      "seconds": 6,
+      "medianPlies": 17,
+      "seconds": 25,
       "clearlyAhead": true
     },
     "chess/toroidal-byzantine": {
@@ -2057,8 +2059,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 40,
-      "seconds": 20,
+      "medianPlies": 41,
+      "seconds": 68,
       "clearlyAhead": true
     },
     "chess/toroidal-chess": {
@@ -2070,8 +2072,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 46,
-      "seconds": 19,
+      "medianPlies": 33,
+      "seconds": 58,
       "clearlyAhead": true
     },
     "chess/torpedo": {
@@ -2083,8 +2085,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 36,
-      "seconds": 12,
+      "medianPlies": 43,
+      "seconds": 71,
       "clearlyAhead": true
     },
     "chess/turkish-great-chess-ii": {
@@ -2096,11 +2098,37 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 65,
-      "seconds": 63,
+      "medianPlies": 53,
+      "seconds": 94,
       "clearlyAhead": true
     },
     "chess/turkish-great-chess-iii": {
+      "games": 5,
+      "win": 5,
+      "draw": 0,
+      "loss": 0,
+      "unfinished": 0,
+      "stuck": 0,
+      "winShare": 1,
+      "chance": 0.5,
+      "medianPlies": 100,
+      "seconds": 95,
+      "clearlyAhead": true
+    },
+    "chess/turkish-great-chess-iv": {
+      "games": 4,
+      "win": 4,
+      "draw": 0,
+      "loss": 0,
+      "unfinished": 0,
+      "stuck": 0,
+      "winShare": 1,
+      "chance": 0.5,
+      "medianPlies": 140,
+      "seconds": 91,
+      "clearlyAhead": true
+    },
+    "chess/ultima": {
       "games": 7,
       "win": 7,
       "draw": 0,
@@ -2109,34 +2137,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 139,
-      "seconds": 97,
-      "clearlyAhead": true
-    },
-    "chess/turkish-great-chess-iv": {
-      "games": 6,
-      "win": 6,
-      "draw": 0,
-      "loss": 0,
-      "unfinished": 0,
-      "stuck": 0,
-      "winShare": 1,
-      "chance": 0.5,
-      "medianPlies": 142,
-      "seconds": 105,
-      "clearlyAhead": true
-    },
-    "chess/ultima": {
-      "games": 10,
-      "win": 10,
-      "draw": 0,
-      "loss": 0,
-      "unfinished": 0,
-      "stuck": 0,
-      "winShare": 1,
-      "chance": 0.5,
-      "medianPlies": 57,
-      "seconds": 34,
+      "medianPlies": 68,
+      "seconds": 95,
       "clearlyAhead": true
     },
     "chess/upside-down": {
@@ -2148,34 +2150,34 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 40,
-      "seconds": 12,
+      "medianPlies": 26,
+      "seconds": 30,
       "clearlyAhead": true
     },
     "chess/vierschach": {
-      "games": 8,
-      "win": 7,
-      "draw": 1,
+      "games": 6,
+      "win": 6,
+      "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 116,
-      "seconds": 100,
+      "medianPlies": 82,
+      "seconds": 94,
       "clearlyAhead": true
     },
     "chess/weak": {
       "games": 10,
-      "win": 9,
-      "draw": 1,
+      "win": 8,
+      "draw": 2,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 93,
-      "seconds": 6,
+      "medianPlies": 103,
+      "seconds": 17,
       "clearlyAhead": true
     },
     "chess/wildebeest": {
@@ -2187,21 +2189,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 71,
-      "seconds": 70,
+      "medianPlies": 40,
+      "seconds": 94,
       "clearlyAhead": true
     },
     "chess/wolf-chess": {
-      "games": 10,
-      "win": 10,
+      "games": 9,
+      "win": 9,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 62,
-      "seconds": 53,
+      "medianPlies": 51,
+      "seconds": 92,
       "clearlyAhead": true
     },
     "chess/xiang-fu": {
@@ -2213,34 +2215,34 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 67,
-      "seconds": 71,
+      "medianPlies": 45,
+      "seconds": 90,
       "clearlyAhead": true
     },
     "chess/yalta-chess": {
-      "games": 5,
-      "win": 5,
+      "games": 6,
+      "win": 6,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.33,
-      "medianPlies": 129,
-      "seconds": 103,
+      "medianPlies": 149,
+      "seconds": 142,
       "clearlyAhead": true
     },
     "dou-shou-qi/standard": {
       "games": 10,
-      "win": 8,
-      "draw": 2,
+      "win": 10,
+      "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 62,
-      "seconds": 3,
+      "medianPlies": 31,
+      "seconds": 9,
       "clearlyAhead": true
     },
     "double-six-dominoes/all-fives": {
@@ -2312,20 +2314,20 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 26,
+      "medianPlies": 28,
       "seconds": 0,
       "clearlyAhead": true
     },
     "draughts/bashni": {
       "games": 10,
-      "win": 8,
+      "win": 10,
       "draw": 0,
-      "loss": 2,
+      "loss": 0,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.8,
+      "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 50,
+      "medianPlies": 49,
       "seconds": 0,
       "clearlyAhead": true
     },
@@ -2338,7 +2340,7 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 44,
+      "medianPlies": 45,
       "seconds": 0,
       "clearlyAhead": true
     },
@@ -2351,76 +2353,11 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 127,
-      "seconds": 2,
+      "medianPlies": 123,
+      "seconds": 7,
       "clearlyAhead": true
     },
     "draughts/czech": {
-      "games": 10,
-      "win": 10,
-      "draw": 0,
-      "loss": 0,
-      "unfinished": 0,
-      "stuck": 0,
-      "winShare": 1,
-      "chance": 0.5,
-      "medianPlies": 46,
-      "seconds": 0,
-      "clearlyAhead": true
-    },
-    "draughts/dameo": {
-      "games": 10,
-      "win": 10,
-      "draw": 0,
-      "loss": 0,
-      "unfinished": 0,
-      "stuck": 0,
-      "winShare": 1,
-      "chance": 0.5,
-      "medianPlies": 55,
-      "seconds": 3,
-      "clearlyAhead": true
-    },
-    "draughts/diagonal": {
-      "games": 10,
-      "win": 10,
-      "draw": 0,
-      "loss": 0,
-      "unfinished": 0,
-      "stuck": 0,
-      "winShare": 1,
-      "chance": 0.5,
-      "medianPlies": 74,
-      "seconds": 1,
-      "clearlyAhead": true
-    },
-    "draughts/english": {
-      "games": 10,
-      "win": 10,
-      "draw": 0,
-      "loss": 0,
-      "unfinished": 0,
-      "stuck": 0,
-      "winShare": 1,
-      "chance": 0.5,
-      "medianPlies": 52,
-      "seconds": 0,
-      "clearlyAhead": true
-    },
-    "draughts/frisian": {
-      "games": 10,
-      "win": 10,
-      "draw": 0,
-      "loss": 0,
-      "unfinished": 0,
-      "stuck": 0,
-      "winShare": 1,
-      "chance": 0.5,
-      "medianPlies": 71,
-      "seconds": 1,
-      "clearlyAhead": true
-    },
-    "draughts/german": {
       "games": 10,
       "win": 10,
       "draw": 0,
@@ -2433,6 +2370,71 @@
       "seconds": 0,
       "clearlyAhead": true
     },
+    "draughts/dameo": {
+      "games": 10,
+      "win": 10,
+      "draw": 0,
+      "loss": 0,
+      "unfinished": 0,
+      "stuck": 0,
+      "winShare": 1,
+      "chance": 0.5,
+      "medianPlies": 56,
+      "seconds": 17,
+      "clearlyAhead": true
+    },
+    "draughts/diagonal": {
+      "games": 10,
+      "win": 10,
+      "draw": 0,
+      "loss": 0,
+      "unfinished": 0,
+      "stuck": 0,
+      "winShare": 1,
+      "chance": 0.5,
+      "medianPlies": 67,
+      "seconds": 1,
+      "clearlyAhead": true
+    },
+    "draughts/english": {
+      "games": 10,
+      "win": 10,
+      "draw": 0,
+      "loss": 0,
+      "unfinished": 0,
+      "stuck": 0,
+      "winShare": 1,
+      "chance": 0.5,
+      "medianPlies": 50,
+      "seconds": 0,
+      "clearlyAhead": true
+    },
+    "draughts/frisian": {
+      "games": 10,
+      "win": 10,
+      "draw": 0,
+      "loss": 0,
+      "unfinished": 0,
+      "stuck": 0,
+      "winShare": 1,
+      "chance": 0.5,
+      "medianPlies": 72,
+      "seconds": 3,
+      "clearlyAhead": true
+    },
+    "draughts/german": {
+      "games": 10,
+      "win": 10,
+      "draw": 0,
+      "loss": 0,
+      "unfinished": 0,
+      "stuck": 0,
+      "winShare": 1,
+      "chance": 0.5,
+      "medianPlies": 45,
+      "seconds": 0,
+      "clearlyAhead": true
+    },
     "draughts/ghanaian": {
       "games": 10,
       "win": 10,
@@ -2442,8 +2444,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 78,
-      "seconds": 1,
+      "medianPlies": 75,
+      "seconds": 2,
       "clearlyAhead": true
     },
     "draughts/international": {
@@ -2455,21 +2457,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 77,
-      "seconds": 1,
+      "medianPlies": 70,
+      "seconds": 2,
       "clearlyAhead": true
     },
     "draughts/italian": {
       "games": 10,
-      "win": 9,
+      "win": 10,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
-      "stuck": 1,
+      "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
       "medianPlies": 48,
-      "seconds": 0,
+      "seconds": 1,
       "clearlyAhead": true
     },
     "draughts/lasca": {
@@ -2481,7 +2483,7 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 38,
+      "medianPlies": 36,
       "seconds": 0,
       "clearlyAhead": true
     },
@@ -2494,7 +2496,7 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 40,
+      "medianPlies": 44,
       "seconds": 0,
       "clearlyAhead": true
     },
@@ -2507,7 +2509,7 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 39,
+      "medianPlies": 44,
       "seconds": 0,
       "clearlyAhead": true
     },
@@ -2520,7 +2522,7 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 49,
+      "medianPlies": 42,
       "seconds": 0,
       "clearlyAhead": true
     },
@@ -2534,7 +2536,7 @@
       "winShare": 1,
       "chance": 0.5,
       "medianPlies": 54,
-      "seconds": 0,
+      "seconds": 1,
       "clearlyAhead": true
     },
     "draughts/thai": {
@@ -2546,7 +2548,7 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 43,
+      "medianPlies": 41,
       "seconds": 0,
       "clearlyAhead": true
     },
@@ -2559,8 +2561,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 45,
-      "seconds": 1,
+      "medianPlies": 44,
+      "seconds": 3,
       "clearlyAhead": true
     },
     "fanorona/standard": {
@@ -2572,8 +2574,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 35,
-      "seconds": 0,
+      "medianPlies": 31,
+      "seconds": 1,
       "clearlyAhead": true
     },
     "flower-48/go-stop": {
@@ -2660,8 +2662,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 286,
-      "seconds": 522,
+      "medianPlies": 278,
+      "seconds": 523,
       "budget": 1200,
       "plies": 2000,
       "clearlyAhead": true
@@ -2675,8 +2677,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 135,
-      "seconds": 228,
+      "medianPlies": 129,
+      "seconds": 218,
       "budget": 400,
       "plies": 2000,
       "clearlyAhead": true
@@ -2690,8 +2692,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 33,
-      "seconds": 44,
+      "medianPlies": 32,
+      "seconds": 41,
       "clearlyAhead": true
     },
     "go/gomoku": {
@@ -2703,8 +2705,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 13,
-      "seconds": 23,
+      "medianPlies": 10,
+      "seconds": 16,
       "clearlyAhead": true
     },
     "go/ninuki-renju": {
@@ -2716,8 +2718,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 13,
-      "seconds": 22,
+      "medianPlies": 10,
+      "seconds": 16,
       "clearlyAhead": true
     },
     "go/one-colour": {
@@ -2729,8 +2731,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 551,
-      "seconds": 1237,
+      "medianPlies": 671,
+      "seconds": 1386,
       "budget": 2400,
       "plies": 2000,
       "clearlyAhead": true
@@ -2744,24 +2746,24 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 141,
-      "seconds": 233,
+      "medianPlies": 154,
+      "seconds": 245,
       "budget": 900,
       "plies": 2000,
       "clearlyAhead": true
     },
     "go/rengo": {
-      "games": 9,
-      "win": 8,
+      "games": 10,
+      "win": 10,
       "draw": 0,
-      "loss": 1,
+      "loss": 0,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.89,
+      "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 516,
-      "seconds": 975,
-      "budget": 900,
+      "medianPlies": 633,
+      "seconds": 1216,
+      "budget": 1200,
       "plies": 2000,
       "clearlyAhead": true
     },
@@ -2774,8 +2776,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 15,
-      "seconds": 24,
+      "medianPlies": 10,
+      "seconds": 16,
       "clearlyAhead": true
     },
     "go/standard": {
@@ -2787,28 +2789,13 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 658,
-      "seconds": 1364,
+      "medianPlies": 632,
+      "seconds": 1388,
       "budget": 2400,
       "plies": 2000,
       "clearlyAhead": true
     },
     "go/stoical": {
-      "games": 10,
-      "win": 9,
-      "draw": 0,
-      "loss": 1,
-      "unfinished": 0,
-      "stuck": 0,
-      "winShare": 0.9,
-      "chance": 0.5,
-      "medianPlies": 597,
-      "seconds": 1250,
-      "budget": 2400,
-      "plies": 2000,
-      "clearlyAhead": true
-    },
-    "go/toroidal-go": {
       "games": 10,
       "win": 10,
       "draw": 0,
@@ -2817,26 +2804,41 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 208,
-      "seconds": 393,
+      "medianPlies": 604,
+      "seconds": 1302,
+      "budget": 2400,
+      "plies": 2000,
+      "clearlyAhead": true
+    },
+    "go/toroidal-go": {
+      "games": 10,
+      "win": 9,
+      "draw": 0,
+      "loss": 1,
+      "unfinished": 0,
+      "stuck": 0,
+      "winShare": 0.9,
+      "chance": 0.5,
+      "medianPlies": 205,
+      "seconds": 380,
       "budget": 900,
       "plies": 2000,
       "clearlyAhead": true
     },
     "halma/standard-2p": {
       "games": 10,
-      "win": 1,
+      "win": 10,
       "draw": 0,
       "loss": 0,
-      "unfinished": 9,
+      "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 10000,
-      "seconds": 14,
+      "medianPlies": 200,
+      "seconds": 1,
       "budget": 900,
       "plies": 10000,
-      "clearlyAhead": false
+      "clearlyAhead": true
     },
     "halma/standard-4p": {
       "games": 10,
@@ -2852,16 +2854,16 @@
       "clearlyAhead": true
     },
     "hex/13x13": {
-      "games": 4,
-      "win": 4,
+      "games": 5,
+      "win": 5,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 148,
-      "seconds": 92,
+      "medianPlies": 131,
+      "seconds": 105,
       "clearlyAhead": true
     },
     "hex/14x14": {
@@ -2873,8 +2875,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 171,
-      "seconds": 118,
+      "medianPlies": 182,
+      "seconds": 120,
       "clearlyAhead": true
     },
     "hex/19x19": {
@@ -2886,7 +2888,7 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 328,
+      "medianPlies": 311,
       "seconds": 126,
       "clearlyAhead": true
     },
@@ -2899,8 +2901,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 64,
-      "seconds": 27,
+      "medianPlies": 52,
+      "seconds": 25,
       "clearlyAhead": true
     },
     "hex/standard": {
@@ -2912,8 +2914,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 96,
-      "seconds": 87,
+      "medianPlies": 100,
+      "seconds": 88,
       "clearlyAhead": true
     },
     "hex/y-game": {
@@ -2925,21 +2927,21 @@
       "stuck": 0,
       "winShare": 0.9,
       "chance": 0.5,
-      "medianPlies": 27,
-      "seconds": 10,
+      "medianPlies": 20,
+      "seconds": 8,
       "clearlyAhead": true
     },
     "hex/y-large": {
       "games": 10,
-      "win": 10,
+      "win": 9,
       "draw": 0,
-      "loss": 0,
+      "loss": 1,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 1,
+      "winShare": 0.9,
       "chance": 0.5,
-      "medianPlies": 52,
-      "seconds": 45,
+      "medianPlies": 42,
+      "seconds": 37,
       "clearlyAhead": true
     },
     "hex/y-small": {
@@ -2951,7 +2953,7 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 11,
+      "medianPlies": 18,
       "seconds": 2,
       "clearlyAhead": true
     },
@@ -2984,17 +2986,23 @@
       "clearlyAhead": true
     },
     "landlords-game/1904-original": {
-      "games": 10,
-      "win": 8,
+      "games": 30,
+      "win": 19,
       "draw": 0,
-      "loss": 2,
+      "loss": 11,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.8,
+      "winShare": 0.63,
       "chance": 0.5,
-      "medianPlies": 89,
-      "seconds": 1,
-      "clearlyAhead": true
+      "medianPlies": 95,
+      "seconds": 2,
+      "clearlyAhead": false,
+      "randomSeat": {
+        "games": 30,
+        "win": 14,
+        "draw": 0,
+        "loss": 16
+      }
     },
     "landlords-game/1906-commercial": {
       "games": 10,
@@ -3107,7 +3115,7 @@
       "winShare": 1,
       "chance": 0.5,
       "medianPlies": 2681,
-      "seconds": 9,
+      "seconds": 8,
       "budget": 1200,
       "plies": 10000,
       "clearlyAhead": true
@@ -3193,21 +3201,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 70,
+      "medianPlies": 61,
       "seconds": 0,
       "clearlyAhead": true
     },
     "mancala/bao": {
       "games": 10,
-      "win": 9,
+      "win": 8,
       "draw": 0,
-      "loss": 1,
+      "loss": 2,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.9,
+      "winShare": 0.8,
       "chance": 0.5,
       "medianPlies": 22,
-      "seconds": 0,
+      "seconds": 1,
       "clearlyAhead": true
     },
     "mancala/congkak": {
@@ -3219,8 +3227,10 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 587,
+      "medianPlies": 911,
       "seconds": 1,
+      "budget": 600,
+      "plies": 10000,
       "clearlyAhead": true
     },
     "mancala/kalah": {
@@ -3232,7 +3242,7 @@
       "stuck": 0,
       "winShare": 0.9,
       "chance": 0.5,
-      "medianPlies": 37,
+      "medianPlies": 40,
       "seconds": 0,
       "clearlyAhead": true
     },
@@ -3245,33 +3255,33 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 60,
+      "medianPlies": 61,
       "seconds": 0,
       "clearlyAhead": true
     },
     "mancala/pallanguzhi": {
       "games": 10,
-      "win": 9,
+      "win": 10,
       "draw": 0,
-      "loss": 1,
+      "loss": 0,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.9,
+      "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 40,
+      "medianPlies": 28,
       "seconds": 0,
       "clearlyAhead": true
     },
     "mancala/sungka": {
       "games": 10,
-      "win": 9,
+      "win": 10,
       "draw": 0,
-      "loss": 1,
+      "loss": 0,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.9,
+      "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 40,
+      "medianPlies": 31,
       "seconds": 0,
       "clearlyAhead": true
     },
@@ -3284,8 +3294,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 154,
-      "seconds": 0,
+      "medianPlies": 146,
+      "seconds": 1,
       "clearlyAhead": true
     },
     "morris/lasker-morris": {
@@ -3297,8 +3307,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 41,
-      "seconds": 5,
+      "medianPlies": 40,
+      "seconds": 28,
       "clearlyAhead": true
     },
     "morris/morabaraba": {
@@ -3310,37 +3320,11 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 37,
-      "seconds": 2,
+      "medianPlies": 36,
+      "seconds": 6,
       "clearlyAhead": true
     },
     "morris/nine-holes": {
-      "games": 10,
-      "win": 8,
-      "draw": 0,
-      "loss": 2,
-      "unfinished": 0,
-      "stuck": 0,
-      "winShare": 0.8,
-      "chance": 0.5,
-      "medianPlies": 8,
-      "seconds": 0,
-      "clearlyAhead": true
-    },
-    "morris/nine-mens-morris": {
-      "games": 10,
-      "win": 10,
-      "draw": 0,
-      "loss": 0,
-      "unfinished": 0,
-      "stuck": 0,
-      "winShare": 1,
-      "chance": 0.5,
-      "medianPlies": 38,
-      "seconds": 1,
-      "clearlyAhead": true
-    },
-    "morris/picaria": {
       "games": 10,
       "win": 10,
       "draw": 0,
@@ -3353,17 +3337,43 @@
       "seconds": 0,
       "clearlyAhead": true
     },
-    "morris/shax": {
+    "morris/nine-mens-morris": {
       "games": 10,
-      "win": 6,
+      "win": 10,
       "draw": 0,
-      "loss": 4,
+      "loss": 0,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.6,
+      "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 26,
+      "medianPlies": 36,
+      "seconds": 4,
+      "clearlyAhead": true
+    },
+    "morris/picaria": {
+      "games": 10,
+      "win": 9,
+      "draw": 0,
+      "loss": 1,
+      "unfinished": 0,
+      "stuck": 0,
+      "winShare": 0.9,
+      "chance": 0.5,
+      "medianPlies": 6,
       "seconds": 0,
+      "clearlyAhead": true
+    },
+    "morris/shax": {
+      "games": 10,
+      "win": 7,
+      "draw": 0,
+      "loss": 3,
+      "unfinished": 0,
+      "stuck": 0,
+      "winShare": 0.7,
+      "chance": 0.5,
+      "medianPlies": 27,
+      "seconds": 2,
       "clearlyAhead": false
     },
     "morris/six-mens-morris": {
@@ -3375,20 +3385,20 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 24,
+      "medianPlies": 20,
       "seconds": 0,
       "clearlyAhead": true
     },
     "morris/three-mens-morris": {
       "games": 10,
-      "win": 9,
+      "win": 10,
       "draw": 0,
-      "loss": 1,
+      "loss": 0,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.9,
+      "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 7,
+      "medianPlies": 6,
       "seconds": 0,
       "clearlyAhead": true
     },
@@ -3402,7 +3412,7 @@
       "winShare": 1,
       "chance": 0.5,
       "medianPlies": 35,
-      "seconds": 1,
+      "seconds": 5,
       "clearlyAhead": true
     },
     "nyout/standard": {
@@ -3465,6 +3475,19 @@
     },
     "reversi/anti-reversi": {
       "games": 10,
+      "win": 9,
+      "draw": 1,
+      "loss": 0,
+      "unfinished": 0,
+      "stuck": 0,
+      "winShare": 1,
+      "chance": 0.5,
+      "medianPlies": 60,
+      "seconds": 2,
+      "clearlyAhead": true
+    },
+    "reversi/six-by-six": {
+      "games": 10,
       "win": 10,
       "draw": 0,
       "loss": 0,
@@ -3472,31 +3495,18 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 60,
-      "seconds": 1,
-      "clearlyAhead": true
-    },
-    "reversi/six-by-six": {
-      "games": 10,
-      "win": 9,
-      "draw": 0,
-      "loss": 1,
-      "unfinished": 0,
-      "stuck": 0,
-      "winShare": 0.9,
-      "chance": 0.5,
       "medianPlies": 32,
       "seconds": 0,
       "clearlyAhead": true
     },
     "reversi/standard": {
       "games": 10,
-      "win": 9,
+      "win": 10,
       "draw": 0,
-      "loss": 1,
+      "loss": 0,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.9,
+      "winShare": 1,
       "chance": 0.5,
       "medianPlies": 60,
       "seconds": 1,
@@ -3556,8 +3566,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 55,
-      "seconds": 72,
+      "medianPlies": 49,
+      "seconds": 79,
       "clearlyAhead": true
     },
     "shogi/cannon-shogi": {
@@ -3569,8 +3579,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 46,
-      "seconds": 75,
+      "medianPlies": 38,
+      "seconds": 70,
       "clearlyAhead": true
     },
     "shogi/chu-shogi": {
@@ -3582,8 +3592,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 90,
-      "seconds": 104,
+      "medianPlies": 119,
+      "seconds": 110,
       "clearlyAhead": true
     },
     "shogi/dai-shogi": {
@@ -3595,14 +3605,14 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 207,
-      "seconds": 122,
+      "medianPlies": 161,
+      "seconds": 101,
       "clearlyAhead": true
     },
     "shogi/dobutsu": {
       "games": 10,
-      "win": 10,
-      "draw": 0,
+      "win": 9,
+      "draw": 1,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
@@ -3613,16 +3623,16 @@
       "clearlyAhead": true
     },
     "shogi/four-player-shogi": {
-      "games": 3,
-      "win": 3,
+      "games": 2,
+      "win": 2,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.25,
-      "medianPlies": 313,
-      "seconds": 96,
+      "medianPlies": 528,
+      "seconds": 101,
       "clearlyAhead": true
     },
     "shogi/gorogoro-plus": {
@@ -3635,20 +3645,20 @@
       "winShare": 1,
       "chance": 0.5,
       "medianPlies": 26,
-      "seconds": 7,
+      "seconds": 41,
       "clearlyAhead": true
     },
     "shogi/hasami-shogi": {
-      "games": 10,
-      "win": 10,
+      "games": 3,
+      "win": 3,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 141,
-      "seconds": 53,
+      "medianPlies": 267,
+      "seconds": 143,
       "clearlyAhead": true
     },
     "shogi/heian-shogi": {
@@ -3660,21 +3670,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 77,
-      "seconds": 16,
+      "medianPlies": 76,
+      "seconds": 80,
       "clearlyAhead": true
     },
     "shogi/hex-shogi-91": {
-      "games": 5,
-      "win": 5,
+      "games": 4,
+      "win": 4,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 93,
-      "seconds": 131,
+      "medianPlies": 173,
+      "seconds": 129,
       "clearlyAhead": true
     },
     "shogi/judkins-shogi": {
@@ -3687,7 +3697,7 @@
       "winShare": 1,
       "chance": 0.5,
       "medianPlies": 15,
-      "seconds": 4,
+      "seconds": 12,
       "clearlyAhead": true
     },
     "shogi/kyoto-shogi": {
@@ -3699,21 +3709,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 15,
-      "seconds": 1,
+      "medianPlies": 13,
+      "seconds": 5,
       "clearlyAhead": true
     },
     "shogi/maka-dai-dai-shogi": {
-      "games": 8,
-      "win": 8,
+      "games": 6,
+      "win": 6,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 2284,
-      "seconds": 2685,
+      "medianPlies": 3378,
+      "seconds": 2532,
       "budget": 2400,
       "plies": 6000,
       "clearlyAhead": true
@@ -3727,21 +3737,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 17,
-      "seconds": 2,
+      "medianPlies": 14,
+      "seconds": 7,
       "clearlyAhead": true
     },
     "shogi/mortal-shogi": {
-      "games": 10,
-      "win": 10,
+      "games": 8,
+      "win": 8,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 70,
-      "seconds": 93,
+      "medianPlies": 76,
+      "seconds": 101,
       "clearlyAhead": true
     },
     "shogi/sankaku-shogi": {
@@ -3754,77 +3764,79 @@
       "winShare": 1,
       "chance": 0.5,
       "medianPlies": 5,
-      "seconds": 4,
+      "seconds": 6,
       "clearlyAhead": true
     },
     "shogi/sho-shogi": {
-      "games": 10,
-      "win": 10,
+      "games": 7,
+      "win": 7,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 118,
-      "seconds": 43,
+      "medianPlies": 85,
+      "seconds": 96,
       "clearlyAhead": true
     },
     "shogi/standard": {
-      "games": 10,
-      "win": 10,
+      "games": 9,
+      "win": 9,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 50,
-      "seconds": 64,
+      "medianPlies": 53,
+      "seconds": 95,
       "clearlyAhead": true
     },
     "shogi/tai-shogi": {
-      "games": 5,
+      "games": 3,
       "win": 0,
       "draw": 0,
       "loss": 0,
-      "unfinished": 5,
+      "unfinished": 3,
       "stuck": 0,
       "winShare": null,
       "chance": 0.5,
       "medianPlies": 6000,
-      "seconds": 2622,
+      "seconds": 2544,
       "budget": 2400,
       "plies": 6000,
       "clearlyAhead": false
     },
     "shogi/taikyoku-shogi": {
-      "games": 4,
-      "win": 0,
+      "games": 3,
+      "win": 1,
       "draw": 0,
       "loss": 0,
-      "unfinished": 4,
+      "unfinished": 2,
       "stuck": 0,
-      "winShare": null,
+      "winShare": 1,
       "chance": 0.5,
       "medianPlies": 8000,
-      "seconds": 5193,
+      "seconds": 3781,
       "budget": 3600,
       "plies": 8000,
       "clearlyAhead": false
     },
     "shogi/tenjiku-shogi": {
-      "games": 4,
-      "win": 3,
+      "games": 8,
+      "win": 5,
       "draw": 0,
-      "loss": 0,
-      "unfinished": 1,
+      "loss": 3,
+      "unfinished": 0,
       "stuck": 0,
-      "winShare": 1,
+      "winShare": 0.63,
       "chance": 0.5,
-      "medianPlies": 59,
-      "seconds": 118,
-      "clearlyAhead": true
+      "medianPlies": 579,
+      "seconds": 966,
+      "budget": 900,
+      "plies": 2000,
+      "clearlyAhead": false
     },
     "shogi/tori-shogi": {
       "games": 10,
@@ -3835,20 +3847,20 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 55,
-      "seconds": 42,
+      "medianPlies": 47,
+      "seconds": 82,
       "clearlyAhead": true
     },
     "shogi/wa-shogi": {
-      "games": 6,
-      "win": 6,
+      "games": 4,
+      "win": 4,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 107,
+      "medianPlies": 130,
       "seconds": 93,
       "clearlyAhead": true
     },
@@ -3861,8 +3873,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 44,
-      "seconds": 26,
+      "medianPlies": 48,
+      "seconds": 67,
       "clearlyAhead": true
     },
     "square-grid/clobber": {
@@ -3875,7 +3887,7 @@
       "winShare": 0.8,
       "chance": 0.5,
       "medianPlies": 18,
-      "seconds": 2,
+      "seconds": 11,
       "clearlyAhead": true
     },
     "square-grid/fox-and-hounds": {
@@ -3887,22 +3899,22 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 25,
+      "medianPlies": 32,
       "seconds": 0,
       "clearlyAhead": true
     },
     "square-grid/three-musketeers": {
       "games": 10,
-      "win": 8,
-      "draw": 0,
-      "loss": 2,
+      "win": 6,
+      "draw": 1,
+      "loss": 3,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.8,
+      "winShare": 0.67,
       "chance": 0.5,
       "medianPlies": 40,
-      "seconds": 0,
-      "clearlyAhead": true
+      "seconds": 1,
+      "clearlyAhead": false
     },
     "standard-52/big2": {
       "games": 10,
@@ -3919,12 +3931,12 @@
     },
     "standard-52/blackjack": {
       "games": 10,
-      "win": 3,
+      "win": 2,
       "draw": 0,
-      "loss": 7,
+      "loss": 8,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": 0.3,
+      "winShare": 0.2,
       "chance": 0.14,
       "medianPlies": 131,
       "seconds": 0,
@@ -3938,18 +3950,19 @@
     },
     "standard-52/bridge": {
       "games": 10,
-      "win": 0,
+      "win": 10,
       "draw": 0,
       "loss": 0,
-      "unfinished": 10,
+      "unfinished": 0,
       "stuck": 0,
-      "winShare": null,
+      "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 10000,
-      "seconds": 3,
+      "aheadShare": 0.6,
+      "medianPlies": 1837,
+      "seconds": 0,
       "budget": 1200,
       "plies": 10000,
-      "clearlyAhead": false
+      "clearlyAhead": true
     },
     "standard-52/canasta": {
       "games": 10,
@@ -3976,6 +3989,20 @@
       "chance": 0.5,
       "aheadShare": 0.6,
       "medianPlies": 144,
+      "seconds": 0,
+      "clearlyAhead": true
+    },
+    "standard-52/chicago": {
+      "games": 10,
+      "win": 10,
+      "draw": 0,
+      "loss": 0,
+      "unfinished": 0,
+      "stuck": 0,
+      "winShare": 1,
+      "chance": 0.5,
+      "aheadShare": 0.6,
+      "medianPlies": 246,
       "seconds": 0,
       "clearlyAhead": true
     },
@@ -4042,15 +4069,15 @@
     },
     "standard-52/freecell": {
       "games": 10,
-      "win": 0,
-      "draw": 10,
+      "win": 10,
+      "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": null,
+      "winShare": 1,
       "chance": 1,
-      "medianPlies": 200,
-      "seconds": 0,
+      "medianPlies": 111,
+      "seconds": 14,
       "clearlyAhead": false
     },
     "standard-52/gin-rummy": {
@@ -4083,15 +4110,17 @@
     },
     "standard-52/klondike": {
       "games": 10,
-      "win": 0,
-      "draw": 10,
+      "win": 8,
+      "draw": 2,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
-      "winShare": null,
+      "winShare": 1,
       "chance": 1,
-      "medianPlies": 250,
-      "seconds": 0,
+      "medianPlies": 198,
+      "seconds": 136,
+      "budget": 400,
+      "plies": 2000,
       "clearlyAhead": false
     },
     "standard-52/oh-hell": {
@@ -4110,15 +4139,15 @@
     },
     "standard-52/pitch": {
       "games": 10,
-      "win": 9,
+      "win": 10,
       "draw": 0,
       "loss": 0,
-      "unfinished": 1,
+      "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "aheadShare": 0.56,
-      "medianPlies": 924,
+      "aheadShare": 0.6,
+      "medianPlies": 196,
       "seconds": 0,
       "clearlyAhead": true
     },
@@ -4220,7 +4249,7 @@
       "winShare": 0.67,
       "chance": 0.5,
       "medianPlies": 20000,
-      "seconds": 6,
+      "seconds": 8,
       "budget": 600,
       "plies": 20000,
       "clearlyAhead": false,
@@ -4325,18 +4354,18 @@
     },
     "stern-halma/standard-2p": {
       "games": 10,
-      "win": 1,
+      "win": 10,
       "draw": 0,
       "loss": 0,
-      "unfinished": 9,
+      "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 20000,
-      "seconds": 90,
+      "medianPlies": 120,
+      "seconds": 1,
       "budget": 1200,
       "plies": 20000,
-      "clearlyAhead": false
+      "clearlyAhead": true
     },
     "stern-halma/standard-3p": {
       "games": 10,
@@ -4348,7 +4377,7 @@
       "winShare": 0.78,
       "chance": 0.33,
       "medianPlies": 322,
-      "seconds": 11,
+      "seconds": 12,
       "budget": 1200,
       "plies": 20000,
       "clearlyAhead": true
@@ -4363,7 +4392,7 @@
       "winShare": 0.13,
       "chance": 0.25,
       "medianPlies": 6785,
-      "seconds": 39,
+      "seconds": 37,
       "budget": 1200,
       "plies": 20000,
       "clearlyAhead": false
@@ -4378,23 +4407,23 @@
       "winShare": 0,
       "chance": 0.17,
       "medianPlies": 4330,
-      "seconds": 41,
+      "seconds": 38,
       "budget": 1200,
       "plies": 20000,
       "clearlyAhead": false
     },
     "stern-halma/super-chinese-checkers": {
       "games": 10,
-      "win": 0,
+      "win": 10,
       "draw": 0,
       "loss": 0,
-      "unfinished": 10,
+      "unfinished": 0,
       "stuck": 0,
-      "winShare": null,
+      "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 2000,
-      "seconds": 11,
-      "clearlyAhead": false
+      "medianPlies": 120,
+      "seconds": 1,
+      "clearlyAhead": true
     },
     "surakarta/standard": {
       "games": 10,
@@ -4405,8 +4434,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 54,
-      "seconds": 5,
+      "medianPlies": 53,
+      "seconds": 28,
       "clearlyAhead": true
     },
     "tafl/brandubh": {
@@ -4418,38 +4447,25 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 18,
-      "seconds": 3,
+      "medianPlies": 15,
+      "seconds": 11,
       "clearlyAhead": true
     },
     "tafl/hnefatafl": {
-      "games": 10,
-      "win": 10,
+      "games": 4,
+      "win": 4,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 34,
-      "seconds": 54,
+      "medianPlies": 146,
+      "seconds": 95,
       "clearlyAhead": true
     },
     "tafl/standard": {
       "games": 10,
-      "win": 9,
-      "draw": 0,
-      "loss": 1,
-      "unfinished": 0,
-      "stuck": 0,
-      "winShare": 0.9,
-      "chance": 0.5,
-      "medianPlies": 19,
-      "seconds": 19,
-      "clearlyAhead": true
-    },
-    "tafl/tawlbwrdd": {
-      "games": 10,
       "win": 10,
       "draw": 0,
       "loss": 0,
@@ -4457,8 +4473,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 17,
-      "seconds": 24,
+      "medianPlies": 30,
+      "seconds": 56,
+      "clearlyAhead": true
+    },
+    "tafl/tawlbwrdd": {
+      "games": 6,
+      "win": 6,
+      "draw": 0,
+      "loss": 0,
+      "unfinished": 0,
+      "stuck": 0,
+      "winShare": 1,
+      "chance": 0.5,
+      "medianPlies": 94,
+      "seconds": 108,
       "clearlyAhead": true
     },
     "tarot-78/french-tarot": {
@@ -4510,8 +4539,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 135,
-      "seconds": 17,
+      "medianPlies": 81,
+      "seconds": 37,
       "clearlyAhead": true
     },
     "xiangqi/janggi": {
@@ -4523,8 +4552,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 45,
-      "seconds": 49,
+      "medianPlies": 30,
+      "seconds": 56,
       "clearlyAhead": true
     },
     "xiangqi/jieqi": {
@@ -4536,8 +4565,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 18,
-      "seconds": 13,
+      "medianPlies": 21,
+      "seconds": 43,
       "clearlyAhead": true
     },
     "xiangqi/manchu-plus": {
@@ -4549,8 +4578,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 19,
-      "seconds": 12,
+      "medianPlies": 39,
+      "seconds": 47,
       "clearlyAhead": true
     },
     "xiangqi/minixiangqi": {
@@ -4562,21 +4591,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 27,
-      "seconds": 4,
+      "medianPlies": 7,
+      "seconds": 15,
       "clearlyAhead": true
     },
     "xiangqi/quang-trung": {
-      "games": 10,
-      "win": 10,
+      "games": 9,
+      "win": 9,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 41,
-      "seconds": 51,
+      "medianPlies": 63,
+      "seconds": 91,
       "clearlyAhead": true
     },
     "xiangqi/standard": {
@@ -4588,8 +4617,8 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 46,
-      "seconds": 26,
+      "medianPlies": 47,
+      "seconds": 77,
       "clearlyAhead": true
     },
     "xiangqi/xiangqi-42": {
@@ -4601,21 +4630,21 @@
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 28,
-      "seconds": 3,
+      "medianPlies": 20,
+      "seconds": 12,
       "clearlyAhead": true
     },
     "xiangqi/yang-qi": {
-      "games": 10,
-      "win": 10,
+      "games": 7,
+      "win": 7,
       "draw": 0,
       "loss": 0,
       "unfinished": 0,
       "stuck": 0,
       "winShare": 1,
       "chance": 0.5,
-      "medianPlies": 101,
-      "seconds": 85,
+      "medianPlies": 80,
+      "seconds": 106,
       "clearlyAhead": true
     }
   }
