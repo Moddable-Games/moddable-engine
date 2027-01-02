@@ -180,3 +180,30 @@ describe('Asalto: two seats, two rule sets', () => {
     expect(g.checkWin()).toBe(OFFICERS)
   })
 })
+
+// The win needs every goal cell filled with the winner's own pieces, so a
+// player who never leaves their camp holds the other's goal for ever, and
+// against one the game never finished. A declared approximation (after
+// Wikipedia's recorded site variation): a piece still in the starting camp
+// after so many of your own moves loses.
+describe('leaving the camp in time', () => {
+  function afterMoves(moved) {
+    const game = createGameForFamily('stern-halma', { variant: 'standard-2p', rngSeed: 1 })
+    const state = game.getState()
+    game.loadState({ ...state, slice: { ...state.slice, moved: { 0: moved, 1: moved } } })
+    game.applyMove(game.getLegalMoves()[0])
+    return game.getState().slice.winner
+  }
+
+  test('a piece still at home after the 60th move loses', () => {
+    expect(afterMoves(59)).toBe(1)
+  })
+
+  test('before then, play goes on', () => {
+    expect(afterMoves(58)).toBe(null)
+  })
+
+  test('the rule is for two seats only', () => {
+    expect(() => createHopPlugin({ leaveCampBy: 30 }, { definition: { players: ['a', 'b', 'c'] } })).toThrow(/two seats/)
+  })
+})

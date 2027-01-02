@@ -3,6 +3,7 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2027-01-02
+- Two-player Halma, Stern-Halma and Super Chinese Checkers end against a player who never leaves their camp: a piece still in the starting camp after 100 moves (Halma) or 60 (the star games) loses. It's a declared approximation after the variation Wikipedia records some sites using; without it the game could never be won, since the goal has to be filled with the winner's own pieces
 - The AI wins Klondike: it guesses where the cards it hasn't seen are, solves the deal as guessed, and follows that line until a card turns up that the guess got wrong, then guesses again. 21 deals in 30, from none. The solver now plays the stock, and counts face-down cards as the work left
 - The easier AI levels no longer play a losing move that merely looked level with the best. They draw their move from the best few, and the search had scored every move after the first only as far as it needed to know it was no better, so a lost line could come back tied with the best and be drawn. Each move within reach of the draw now gets its true score
 - Shax's AI reads the last placements through to the full board, which decides the game: the game names that horizon, and the search reads to it. With the fix above, 43 wins in 60 against a random mover, from 38

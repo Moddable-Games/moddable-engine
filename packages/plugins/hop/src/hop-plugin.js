@@ -4,7 +4,7 @@ import { scarcity } from '../../../piece-behaviour/index.js'
 
 export const CONFIG_KEYS = new Set([
   'directions', 'start', 'goals', 'campLock', 'hop', 'vocabulary', 'setup',
-  'seats', 'noMovesLoses', 'fewerThan',
+  'seats', 'noMovesLoses', 'fewerThan', 'leaveCampBy',
 ])
 
 // The hopping race games (engine#153): Halma on its square board and
@@ -40,22 +40,32 @@ export const CONFIG_KEYS = new Set([
 //                hemmed in)
 //   fewerThan    per seat, the number of pieces below which that seat has
 //                lost (the Soldiers, too few to fill the fortress)
+//   leaveCampBy  a seat with a piece still on its starting cells after this
+//                many of its own moves has lost. Two seats only. Without it a
+//                player who never leaves holds the other's goal for ever:
+//                the win needs every goal cell filled with the winner's own
+//                pieces. Wikipedia's Halma article records it as a variation
+//                some sites use (30 moves for 8x8, 50 for 10x10).
 //
 // A move is `{ from, to }`. A step goes one cell. A hop may chain, over any
 // pieces, in any directions, and stop wherever the player likes, so every cell
 // a chain can reach is one move; `path` lists the cells it lands on.
 export function createHopPlugin(variantConfig = {}, context = {}) {
-  const config = { directions: 'all', start: [], goals: [], campLock: false, hop: 'adjacent', seats: [], noMovesLoses: false, fewerThan: [], ...variantConfig }
+  const config = { directions: 'all', start: [], goals: [], campLock: false, hop: 'adjacent', seats: [], noMovesLoses: false, fewerThan: [], leaveCampBy: null, ...variantConfig }
   warnUnknownConfigKeys('hop', variantConfig, CONFIG_KEYS)
 
   const names = context.definition?.players?.names || context.definition?.players || ['white', 'black']
   const seats = Math.max(2, Array.isArray(names) ? names.length : 2)
+  // With more seats, a seat that has lost would have to leave the game, and
+  // no page says what becomes of its pieces.
+  if (config.leaveCampBy && seats !== 2) throw new Error(`hop: leaveCampBy is for two seats, not ${seats}`)
 
   const vocabulary = config.vocabulary || { piece: { symbols: { 0: 'w', 1: 'b' } } }
 
   let topology = null
   let openingSeat = 0
   let goals = []
+  let camps = []
   let distanceToGoal = []
 
   // Cells as the board keys them: a grid's index, a graph's node id.
@@ -69,6 +79,7 @@ export function createHopPlugin(variantConfig = {}, context = {}) {
 
   function prepare() {
     goals = Array.from({ length: seats }, (_, seat) => new Set((config.goals[seat] || []).map(cellOf)))
+    camps = Array.from({ length: seats }, (_, seat) => new Set((starts()[seat] || []).map(cellOf)))
     // How many steps each cell is from the far tip of a seat's goal, for the
     // AI to race by. Measured to the tip rather than to the camp's edge, a
     // piece already home still gains by moving deeper, which is what leaves
@@ -290,6 +301,8 @@ export function createHopPlugin(variantConfig = {}, context = {}) {
   }
   const filled = (board, seat) => reachedZone({ board }, seat, campRule)
 
+  const stillInCamp = (board, seat) => [...camps[seat]].some(cell => board[cell]?.owner === seat)
+
   const piecesOf = (board, seat) => Object.values(board).filter(p => p && p.owner === seat).length
 
   function play(move, slice) {
@@ -304,8 +317,10 @@ export function createHopPlugin(variantConfig = {}, context = {}) {
     for (const cell of move.captures || []) delete board[cell]
     const seat = slice.toMove
     const lastBySeat = { ...(slice.lastBySeat || {}), [seat]: { from: move.from, to: move.to } }
-    const next = { ...slice, board, toMove: (seat + 1) % seats, winner: null, lastMove: move, lastBySeat, huffable: missed }
+    const moved = { ...(slice.moved || {}), [seat]: ((slice.moved || {})[seat] || 0) + 1 }
+    const next = { ...slice, board, toMove: (seat + 1) % seats, winner: null, lastMove: move, lastBySeat, huffable: missed, moved }
     if (filled(board, seat)) return { ...next, winner: seat }
+    if (config.leaveCampBy && moved[seat] >= config.leaveCampBy && stillInCamp(board, seat)) return { ...next, winner: 1 - seat }
     // A seat reduced below its threshold has lost: the shared win.no-pieces
     // test with `fewerThan`.
     const reduced = config.fewerThan.length ? piecesOutcome({ board }, seats, { fewerThan: config.fewerThan, cells: campRule.cells }) : null
