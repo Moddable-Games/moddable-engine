@@ -55,3 +55,18 @@ describe('the largest shogi boards search untested moves below the root', () => 
     expect(calls).toBeGreaterThan(10)
   })
 })
+
+// Where the move is drawn from the best few, only a move that could still be
+// drawn needs its true score. Searched wide regardless, Taikyoku's opening
+// moves, nearly all level, were each searched in full: depth 2 took about
+// 8,000 positions where it takes under 1,000, and on CI's runners easy's
+// 400 ms no longer finished depth 1. Counted in positions, not time.
+test('a drawn-from search reads Taikyoku\'s opening two plies deep in 2,000 positions', () => {
+  const simulator = createSimulatorForFamily('shogi', null, { variant: 'taikyoku-shogi' })
+  const start = createGameForFamily('shogi', { variant: 'taikyoku-shogi', rngSeed: 1 }).getState().slice
+  let seed = 1
+  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  const search = createMinimax(simulator, { difficulty: 'easy', deterministic: true, nodes: 2000, random })
+  search.search(start, 0)
+  expect(search.getStats().depthCompleted).toBeGreaterThanOrEqual(2)
+})

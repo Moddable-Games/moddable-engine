@@ -171,7 +171,7 @@ function runLimit(slice, s, toEmpty) {
   return (freeCells + 1) * 2 ** Math.max(0, empty)
 }
 
-export function movesFor(slice, ctx) {
+function movesFor(slice, ctx) {
   const s = settings(ctx)
   const out = []
   const sources = []
@@ -242,7 +242,7 @@ const exactKey = (slice) => `${slice.columns.map(col => col.map(x => x.id).join(
 
 // The cards that can go home now: each column's last card, each free cell's
 // and the waste's top, without working out every other move.
-export function homeMoves(slice, ctx) {
+function homeMoves(slice, ctx) {
   const out = []
   const tops = [...slice.columns.filter(col => col.length && col[col.length - 1].up).map(col => col[col.length - 1].id), ...slice.cells.filter(Boolean)]
   if (slice.waste.length) tops.push(slice.waste[slice.waste.length - 1])
@@ -283,7 +283,7 @@ const GUESSED_BUDGET = 8000
 // for as long as every card that turns up is the one guessed: the first that
 // is not ends the plan, and the next move guesses afresh from what is now
 // known (engine#285). Plans are kept by the layout as the player sees it.
-export function plannedMove(view, moves, ctx, random = Math.random) {
+function plannedMove(view, moves, ctx, random) {
   // Spider clears whole runs instead of building foundations, and 104 cards
   // guessed were more than this search could plan: no run was completed in
   // three deals, at over two minutes a deal.

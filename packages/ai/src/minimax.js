@@ -148,6 +148,18 @@ export function createMinimax(simulator, opts = {}) {
     const drawing = topN > 1 && spread > 0 && !paranoid
     const margin = drawing ? 10 * spread * mistakeScale : 0
 
+    function rootScore(move, depth, floor) {
+      if (paranoid) return paranoidMoveScore(scratch, move, playerIndex, playerIndex, depth - 1, floor, Infinity, 1)
+      if (useMakeUnmake && !chanceOf(scratch, move, playerIndex)) {
+        const undo = simulator.makeMove(scratch, move, playerIndex)
+        const nextPlayer = simulator.nextPlayer(playerIndex, false, scratch)
+        const score = childScore(scratch, nextPlayer, playerIndex, playerIndex, depth - 1, floor, Infinity, 1)
+        simulator.unmakeMove(scratch, move, undo)
+        return score
+      }
+      return moveScore(scratch, move, playerIndex, playerIndex, depth - 1, floor, Infinity, 1)
+    }
+
     for (let depth = 1; depth <= effectiveMaxDepth; depth++) {
       if (outOfBudget()) break
 
@@ -161,18 +173,16 @@ export function createMinimax(simulator, opts = {}) {
         if (outOfBudget()) { aborted = true; break }
         cutShort = false
 
-        let score
-        const floor = alpha - margin
-        if (paranoid) {
-          score = paranoidMoveScore(scratch, move, playerIndex, playerIndex, depth - 1, floor, beta, 1)
-        } else if (useMakeUnmake && !chanceOf(scratch, move, playerIndex)) {
-          const undo = simulator.makeMove(scratch, move, playerIndex)
-          const nextPlayer = simulator.nextPlayer(playerIndex, false, scratch)
-          score = childScore(scratch, nextPlayer, playerIndex, playerIndex, depth - 1, floor, beta, 1)
-          simulator.unmakeMove(scratch, move, undo)
-        } else {
-          score = moveScore(scratch, move, playerIndex, playerIndex, depth - 1, floor, beta, 1)
-        }
+        // Only a move that could still be drawn needs its true score: one
+        // within `margin` of the best and above the topN-th true score found
+        // so far. Searched wide regardless, the opening's many near-equal
+        // moves were each searched in full, and Taikyoku at easy no longer
+        // finished its second depth in the time (engine#267's test). A move
+        // that comes back at or below the floor is a bound; the sort is
+        // stable, so it ranks after the true score it ties with.
+        const drawnFrom = margin ? depthResults.map(r => r.score).sort((x, y) => y - x) : []
+        const nth = drawnFrom.length >= topN ? drawnFrom[topN - 1] : -Infinity
+        const score = rootScore(move, depth, margin ? Math.max(alpha - margin, nth) : alpha)
         // A budget that ran out inside this move's search left its score
         // half-made: the search returns whatever it had, 0 or the position as
         // it stands, from wherever it stopped. Kept, it was weighed against
