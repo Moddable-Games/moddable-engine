@@ -156,36 +156,47 @@ export function contractApply(move, slice, seat, ctx, startPlay, redeal) {
 const trickValue = (strain, n) => (n <= 0 ? 0 : strain === 'NT' ? 40 + 30 * (n - 1) : (strain === '♣' || strain === '♦' ? 20 : 30) * n)
 const overtrickValue = (strain) => (strain === '♣' || strain === '♦' ? 20 : 30)
 
+// What a contract scores, rubber and Chicago alike: `below`, the declaring
+// side's trick points towards game; `above`, its bonuses (overtricks, the
+// insult for a doubled contract made, slams); `penalty`, what the defenders
+// take for a contract gone down.
+function contractResult(c, tricks, vul) {
+  const need = 6 + c.level
+  const result = { made: tricks >= need, below: 0, above: 0, penalty: 0 }
+  if (result.made) {
+    result.below = trickValue(c.strain, c.level) * c.doubled
+    const over = tricks - need
+    if (c.doubled === 1) result.above += over * overtrickValue(c.strain)
+    else result.above += over * (c.doubled === 2 ? (vul ? 200 : 100) : (vul ? 400 : 200))
+    if (c.doubled === 2) result.above += 50
+    if (c.doubled === 4) result.above += 100
+    if (c.level === 6) result.above += vul ? 750 : 500
+    if (c.level === 7) result.above += vul ? 1500 : 1000
+  } else {
+    const down = need - tricks
+    for (let k = 1; k <= down; k++) {
+      if (c.doubled === 1) result.penalty += vul ? 100 : 50
+      else {
+        const doubled = vul ? (k === 1 ? 200 : 300) : (k === 1 ? 100 : k <= 3 ? 200 : 300)
+        result.penalty += doubled * (c.doubled === 4 ? 2 : 1)
+      }
+    }
+  }
+  return result
+}
+
+const tricksOf = (slice, teams, side) => teams[side].reduce((n, seat) => n + slice.won[seat], 0)
+
 // Rubber bridge, as the page and Pagat score it. Returns the new rubber
 // state and whether it is over.
 export function scoreRubber(slice, teams) {
   const c = slice.contract
   const rubber = { below: [...slice.rubber.below], above: [...slice.rubber.above], games: [...slice.rubber.games] }
   const side = c.side
-  const vul = rubber.games[side] > 0
-  const tricks = teams[side].reduce((n, seat) => n + slice.won[seat], 0)
-  const need = 6 + c.level
-  if (tricks >= need) {
-    rubber.below[side] += trickValue(c.strain, c.level) * c.doubled
-    const over = tricks - need
-    if (c.doubled === 1) rubber.above[side] += over * overtrickValue(c.strain)
-    else rubber.above[side] += over * (c.doubled === 2 ? (vul ? 200 : 100) : (vul ? 400 : 200))
-    if (c.doubled === 2) rubber.above[side] += 50
-    if (c.doubled === 4) rubber.above[side] += 100
-    if (c.level === 6) rubber.above[side] += vul ? 750 : 500
-    if (c.level === 7) rubber.above[side] += vul ? 1500 : 1000
-  } else {
-    const down = need - tricks
-    let penalty = 0
-    for (let k = 1; k <= down; k++) {
-      if (c.doubled === 1) penalty += vul ? 100 : 50
-      else {
-        const doubled = vul ? (k === 1 ? 200 : 300) : (k === 1 ? 100 : k <= 3 ? 200 : 300)
-        penalty += doubled * (c.doubled === 4 ? 2 : 1)
-      }
-    }
-    rubber.above[1 - side] += penalty
-  }
+  const result = contractResult(c, tricksOf(slice, teams, side), rubber.games[side] > 0)
+  rubber.below[side] += result.below
+  rubber.above[side] += result.above
+  rubber.above[1 - side] += result.penalty
   // A game is 100 below the line; it closes the game for both sides.
   let over = false
   if (rubber.below[side] >= 100) {
@@ -198,6 +209,32 @@ export function scoreRubber(slice, teams) {
     }
   }
   return { rubber, over }
+}
+
+// Chicago (Four-Deal Bridge), as Pagat scores it. Each deal's vulnerability
+// is fixed (`vulnerable`, a list of sides per deal); a game is 100 below,
+// scored at once with its bonus (`gameBonus`: 500 vulnerable, 300 not); a
+// part score carries forward until one side makes a game; a part score made
+// in the last deal that does not complete a game earns `lastPartScore`; after
+// the last deal the higher total wins. Returns the new tally, whether the
+// match is over, and the total each side has.
+export function scoreChicago(slice, teams, scoring) {
+  const c = slice.contract
+  const tally = { below: [...slice.chicago.below], total: [...slice.chicago.total] }
+  const side = c.side
+  const vulnerable = scoring.vulnerable[slice.hand % scoring.vulnerable.length]
+  const result = contractResult(c, tricksOf(slice, teams, side), vulnerable.includes(side))
+  tally.total[side] += result.below + result.above
+  tally.total[1 - side] += result.penalty
+  tally.below[side] += result.below
+  const last = slice.hand + 1 >= scoring.deals
+  if (tally.below[side] >= 100) {
+    tally.total[side] += vulnerable.includes(side) ? scoring.gameBonus.vulnerable : scoring.gameBonus.notVulnerable
+    tally.below = [0, 0]
+  } else if (result.made && last) {
+    tally.total[side] += scoring.lastPartScore
+  }
+  return { chicago: tally, over: last }
 }
 
 export function suitLabel(suit) {

@@ -2,6 +2,10 @@
 
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
+#### 2027-01-02
+- Chicago (Four-Deal Bridge) plays: four deals, each with its own dealer and vulnerability, games scored at once (500 vulnerable, 300 not), part scores carried until a game, 100 for a part score in the last deal, and a passed-out deal dealt again by the same dealer. Rubber Bridge now deals first from North, as its page says
+- An AI given a seed plays the same moves every time. Its choice among the best few moves came from Math.random whatever the seed, so a test of what it does could pass or fail by chance, and an arena run could not be repeated
+
 #### 2027-01-01
 - Shinobi Chess declares its Jonin royal, as its page says. Black's royal had fallen back to a King the Shinobi Clan doesn't have, so Black could not be checked or mated and White drew every game it should have won. Against random movers the AI now wins 10 of 10, where it won only its games as Black
 - Djambi's encircled chief is a dead chief, as its sources say ("Un chef privé de mobilité est un chef mort"): it is laid down as a body marked with its party, whose pieces obey the chief in power. Left standing, it counted as a living chief for the last-chief-standing win, and once every party had been encircled or killed the game went on with nobody to move. Against random movers the AI now wins 25 of 30, where 3 games in 30 had ended stuck

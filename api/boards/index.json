@@ -1,7 +1,7 @@
 {
   "meta": {
-    "count": 353,
-    "generated": "2026-12-31"
+    "count": 354,
+    "generated": "2027-01-02"
   },
   "boards": [
     {
@@ -1538,6 +1538,11 @@
       "id": "standard-52--bridge",
       "file": "standard-52--bridge.svg",
       "url": "/boards/svgs/standard-52--bridge.svg"
+    },
+    {
+      "id": "standard-52--bridge-chicago",
+      "file": "standard-52--bridge-chicago.svg",
+      "url": "/boards/svgs/standard-52--bridge-chicago.svg"
     },
     {
       "id": "standard-52--canasta",

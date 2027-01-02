@@ -3013,6 +3013,18 @@
   {
     "family": "standard-52",
     "familyLabel": "Standard 52-Card Deck",
+    "variant": "chicago",
+    "key": "chicago",
+    "label": "Chicago (Four-Deal Bridge)",
+    "group": "Other",
+    "playable": true,
+    "path": "content/games/bridge/chicago.md",
+    "shape": "trick-taking",
+    "creatable": true
+  },
+  {
+    "family": "standard-52",
+    "familyLabel": "Standard 52-Card Deck",
     "variant": "crazy-eights",
     "key": "crazy-eights",
     "label": "Crazy Eights",

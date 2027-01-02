@@ -5,7 +5,7 @@ import { shuffledDeck } from '../round-rng.js'
 import { ordering, cardIdOf, suitName, rankName } from '../cards.js'
 import {
   orderUpDeal, orderUpMoves, orderUpApply, bowerSuit, bowerRank, scoreMakers,
-  contractDeal, contractMoves, contractApply, scoreRubber, suitLabel,
+  contractDeal, contractMoves, contractApply, scoreRubber, scoreChicago, suitLabel,
 } from './auctions.js'
 import { pitchDeal, pitchMoves, pitchApply, pitchPolicy, scoreAllFours, allFoursWinner, bidName } from './all-fours.js'
 import { winnerOrDraw } from '../scores.js'
@@ -62,6 +62,21 @@ import { winnerOrDraw } from '../scores.js'
 //     scoring: { type: all-fours, smudge: 5, gameValues: { 10: 10, A: 4, K: 3, Q: 2, J: 1 } }
 //     scoring: { type: makers | rubber }
 //
+// Chicago (Four-Deal Bridge): four deals, each with its own fixed
+// vulnerability, the higher total winning:
+//
+//     firstDealer: north      # who deals the first hand (default: the last seat)
+//     scoring:
+//       type: chicago
+//       deals: 4
+//       vulnerable: [[], [north, south], [east, west], [north, south, east, west]]
+//                             # per deal, the seats vulnerable; a side is
+//                             # vulnerable when its seats are
+//       gameBonus: { vulnerable: 500, notVulnerable: 300 }
+//       lastPartScore: 100    # a part score made in the last deal, short of game
+//       passedOut: same-dealer  # a deal all four pass is shuffled again and
+//                             # dealt by the same dealer (default: the next)
+//
 // A game played for card points, drawing from a stock after every trick, with
 // no duty to follow suit (Briscola):
 //
@@ -86,7 +101,13 @@ const DIRECTIONS = { left: 1, right: -1, across: 2 }
 function settings(ctx) {
   const c = ctx.config
   const { teams, sides, sideOf } = partnerships(ctx)
-  const scoring = c.scoring || { type: 'over-book', book: 6 }
+  let scoring = c.scoring || { type: 'over-book', book: 6 }
+  const seatOf = (n) => (typeof n === 'number' ? n : ctx.names.indexOf(n))
+  if (scoring.type === 'chicago') {
+    // Each deal's vulnerable seats, read as the sides they make up.
+    const vulnerable = (scoring.vulnerable || []).map(seats => [...new Set(seats.map(seat => sideOf(seatOf(seat))))])
+    scoring = { ...scoring, vulnerable, deals: Number(scoring.deals) || vulnerable.length }
+  }
   const values = new Map(Object.entries(scoring.type === 'card-points' ? scoring.values || {} : {}).map(([rank, pts]) => [rankName(rank), Number(pts)]))
   const penalties = new Map()
   // A key naming a card - `Q-spades` - is that card; any other is a suit.
@@ -167,11 +188,12 @@ function startPlay(slice, ctx) {
 
 // A hand dealt from the seed: the dealer's left is dealt to first, so the last
 // card of an even deal falls to the dealer, and that is the card Whist turns.
-function dealHand(slice, handNo, ctx) {
+function dealHand(slice, handNo, ctx, redeal = 0) {
   const s = settings(ctx)
   const seats = ctx.seats
-  const dealer = (seats - 1 + handNo) % seats
-  const ids = shuffledDeck(slice, ctx, handNo)
+  const first = ctx.config.firstDealer === undefined ? seats - 1 : ctx.names.indexOf(ctx.config.firstDealer)
+  const dealer = (first + handNo) % seats
+  const ids = shuffledDeck(slice, ctx, handNo, redeal)
   const perPlayer = s.hands ? s.hands[handNo] : ctx.config.deal?.perPlayer
   const dealt = deal(ids, { ...(ctx.config.deal || {}), perPlayer, players: seats })
   const hands = Array.from({ length: seats }, () => [])
@@ -210,6 +232,7 @@ function dealHand(slice, handNo, ctx) {
     community: [],
     drawPile,
     hand: handNo,
+    redeal,
     dealer,
     trump,
     trumpCard,
@@ -412,6 +435,7 @@ export const trickTaking = {
     const s = settings(ctx)
     const slice = { seed: ctx.seed || 1, scores: Array(s.sides).fill(0), bags: Array(s.sides).fill(0), finished: null, next: null }
     if (s.scoring.type === 'rubber') slice.rubber = { below: [0, 0], above: [0, 0], games: [0, 0] }
+    if (s.scoring.type === 'chicago') slice.chicago = { below: [0, 0], total: [0, 0] }
     return dealHand(slice, 0, ctx)
   },
 
@@ -447,7 +471,12 @@ export const trickTaking = {
     const s = settings(ctx)
     const seats = ctx.seats
     if (slice.phase === 'order' || slice.phase === 'dealer-discard') return orderUpApply(move, slice, seat, ctx, (x) => startPlay(x, ctx))
-    if (slice.phase === 'auction') return contractApply(move, slice, seat, ctx, (x) => startPlay(x, ctx), () => dealHand(slice, slice.hand + 1, ctx))
+    if (slice.phase === 'auction') {
+      const passedOut = s.scoring.passedOut === 'same-dealer'
+        ? () => dealHand(slice, slice.hand, ctx, (slice.redeal || 0) + 1)
+        : () => dealHand(slice, slice.hand + 1, ctx)
+      return contractApply(move, slice, seat, ctx, (x) => startPlay(x, ctx), passedOut)
+    }
     if (slice.phase === 'pitch-bid') return pitchApply(move, slice, seat, ctx, (x) => startPlay(x, ctx))
     if (move.action === 'give') {
       const gives = slice.gives.map((g, i) => (i === seat ? move.cards : g))
@@ -501,6 +530,18 @@ export const trickTaking = {
         return { ...after, rubber, scores, lastHand, phase: 'over', finished: s.teams[side][0], winningSide: side, next: null }
       }
       return dealHand({ ...after, rubber, scores, lastHand }, after.hand + 1, ctx)
+    }
+
+    if (s.scoring.type === 'chicago') {
+      const { chicago, over } = scoreChicago(after, s.teams, s.scoring)
+      const scores = [...chicago.total]
+      const lastHand = { won, contract: after.contract }
+      if (over) {
+        const decided = winnerOrDraw(scores)
+        if (decided === 'draw') return { ...after, chicago, scores, lastHand, phase: 'over', finished: 'draw', winningSide: null, next: null }
+        return { ...after, chicago, scores, lastHand, phase: 'over', finished: s.teams[decided][0], winningSide: decided, next: null }
+      }
+      return dealHand({ ...after, chicago, scores, lastHand }, after.hand + 1, ctx)
     }
 
     // The hand is over: score it, and either the game is or the next is dealt.
@@ -606,6 +647,11 @@ export const trickTaking = {
     const parts = [`${view.won[seat]} tricks`]
     if (view.rubber) {
       parts.push(`games ${view.rubber.games[side]}`, `below ${view.rubber.below[side]}`, `total ${view.scores[side]}`)
+      return parts.join(' · ')
+    }
+    if (view.chicago) {
+      const vulnerable = s.scoring.vulnerable[view.hand % s.scoring.vulnerable.length].includes(side)
+      parts.push(`deal ${view.hand + 1} of ${s.scoring.deals}`, vulnerable ? 'vulnerable' : 'not vulnerable', `part score ${view.chicago.below[side]}`, `total ${view.scores[side]}`)
       return parts.join(' · ')
     }
     if (view.bids[seat] !== null && view.bids[seat] !== undefined) parts.push(`bid ${view.bids[seat] === 0 && s.bidding?.nil ? 'nil' : s.auction === 'pitch' ? bidName(view.bids[seat]) : view.bids[seat]}`)

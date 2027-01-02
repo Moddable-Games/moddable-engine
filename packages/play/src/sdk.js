@@ -107,6 +107,12 @@ export function createAI(family, variant, opts = {}) {
       : createMinimax(simulator, {
           difficulty,
           openingBook: variantOpeningBook(family, variant, opts.definition),
+          // The choice among the best few moves, drawn from the seed when
+          // there is one. It was drawn from Math.random, so an AI given a seed
+          // still played differently each time: a test of what it does
+          // passed or failed by chance, and an arena run could not be
+          // repeated.
+          random: searchContext.random,
           ...opts.searchOpts,
         })
 

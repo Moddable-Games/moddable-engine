@@ -1440,6 +1440,66 @@ describe('trick-taking with an auction (Euchre, Bridge)', () => {
     expect(rubber.scores[0]).toBe(100 + 700)
   })
 
+  // Chicago, as Pagat scores it: "Hand 1: Dealer North; neither side
+  // vulnerable ... Hand 4: Dealer West; both sides vulnerable", "The game
+  // bonus is 500 when vulnerable, 300 when not vulnerable", part scores carry
+  // "until one side makes a game", a part score in hand 4 short of game
+  // scores 100, and "If all four players pass, the cards are shuffled again
+  // and the hand redealt by the same dealer."
+  describe('Chicago', () => {
+    const CHICAGO = { ...BRIDGE, firstDealer: 'p1', scoring: { type: 'chicago', deals: 4, vulnerable: [[], ['p1', 'p3'], ['p2', 'p4'], ['p1', 'p2', 'p3', 'p4']], gameBonus: { vulnerable: 500, notVulnerable: 300 }, lastPartScore: 100, passedOut: 'same-dealer' } }
+    const chicago = createTableauPluginFor('standard-52')(CHICAGO, { definition: { players: four, components: { deck: { type: 'standard-52', jokers: 0 } } } })
+    const cBase = chicago.init({ hands: [[], [], [], []], community: [], drawPile: [] }, noRng)
+    const finish = (hand, contract, tricks, tally) => {
+      const won = [0, 0, 0, 0]
+      won[contract.declarer] = tricks
+      won[(contract.declarer + 1) % 4] = 13 - tricks
+      const s = { ...cBase, hand, phase: 'play', contract, declarer: contract.declarer, dummy: (contract.declarer + 2) % 4, trump: 'spades', chicago: tally, won, trick: [{ seat: 0, card: 'clubs_2' }, { seat: 1, card: 'clubs_3' }, { seat: 2, card: 'clubs_4' }], hands: [[], [], [], ['clubs_5']], trickNo: 12, next: 3, scores: [...tally.total] }
+      return chicago.applyMove({ action: 'play', cards: ['clubs_5'] }, s, turn(3))
+    }
+    const fresh = () => ({ below: [0, 0], total: [0, 0] })
+
+    test('the first deal is dealt by the first seat, and a deal all four pass is dealt again by the same dealer', () => {
+      expect(cBase.dealer).toBe(0)
+      let s = { ...cBase, next: 0 }
+      for (const seat of [0, 1, 2, 3]) s = chicago.applyMove({ action: 'pass' }, s, turn(seat))
+      expect(s.hand).toBe(0)
+      expect(s.dealer).toBe(0)
+      expect(s.hands).not.toEqual(cBase.hands)
+    })
+
+    test('vulnerability is the deal\'s, and a game scores its bonus at once', () => {
+      // Deal 1, nobody vulnerable: 4♠ made, 120 and 300.
+      expect(finish(0, { level: 4, strain: '♠', doubled: 1, declarer: 0, side: 0 }, 10, fresh()).scores).toEqual([420, 0])
+      // Deal 2, North-South vulnerable: the same game is worth 500, and down
+      // two costs 100 a trick.
+      expect(finish(1, { level: 4, strain: '♠', doubled: 1, declarer: 0, side: 0 }, 10, fresh()).scores).toEqual([620, 0])
+      expect(finish(1, { level: 4, strain: '♠', doubled: 1, declarer: 0, side: 0 }, 8, fresh()).scores).toEqual([0, 200])
+    })
+
+    test('a part score carries until a game is made, and a last-deal part score earns 100', () => {
+      // 2♠ in deal 1: a part score, no bonus yet.
+      const part = finish(0, { level: 2, strain: '♠', doubled: 1, declarer: 0, side: 0 }, 8, fresh())
+      expect(part.chicago.below).toEqual([60, 0])
+      expect(part.scores).toEqual([60, 0])
+      // 2♠ again in deal 2 completes the game (vulnerable): 60 + 500, and
+      // every part score is wiped.
+      const game = finish(1, { level: 2, strain: '♠', doubled: 1, declarer: 0, side: 0 }, 8, part.chicago)
+      expect(game.chicago.below).toEqual([0, 0])
+      expect(game.scores).toEqual([620, 0])
+      // East-West's 2♥ in the last deal falls short of game: 60 and 100.
+      // (The last trick, finished here, falls to West: seven and that one.)
+      const last = finish(3, { level: 2, strain: '♥', doubled: 1, declarer: 1, side: 1 }, 7, game.chicago)
+      expect(last.scores).toEqual([620, 160])
+    })
+
+    test('the match ends after the fourth deal, the higher total winning', () => {
+      const ended = finish(3, { level: 2, strain: '♥', doubled: 1, declarer: 1, side: 1 }, 7, { below: [0, 0], total: [620, 0] })
+      expect(ended.finished).toBe(0)
+      expect(finish(2, { level: 2, strain: '♥', doubled: 1, declarer: 1, side: 1 }, 7, fresh()).finished).toBe(null)
+    })
+  })
+
   test('both games are played out by computer seats', () => {
     for (const variant of ['euchre', 'bridge']) {
       const game = createGameForFamily('standard-52', { variant, rngSeed: 2 })

@@ -3072,6 +3072,17 @@
   {
     "family": "standard-52",
     "familyTitle": "Standard 52-Card Deck",
+    "variant": "bridge-chicago",
+    "variantTitle": "Chicago (Four-Deal Bridge)",
+    "topology": "tableau",
+    "svg": "svgs/standard-52--bridge-chicago.svg",
+    "rulesUrl": "standard-52/games/chicago/index.html",
+    "playable": true,
+    "playAs": "chicago"
+  },
+  {
+    "family": "standard-52",
+    "familyTitle": "Standard 52-Card Deck",
     "variant": "canasta",
     "variantTitle": "Canasta (Classic)",
     "topology": "tableau",
