@@ -3,6 +3,7 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2027-01-02
+- A move that knocks out more than one seat drops them all: Four Player Shogi could stop when a move took one King and left the seat due next with no legal move
 - Rubber Bridge and Pitch always end. A rubber not won in 30 deals stops and is scored as Pagat scores an unfinished rubber (300 for a side with a game, 100 for a part score); a Pitch team at −21 loses. Both are declared approximations, since the sources let either game go on for ever. A floor now applies to All Fours scoring as well as to Spades
 - Blackjack's computer players follow the full basic strategy table from Wikipedia's Blackjack article, surrender and all, instead of a shortened version
 - A Blackjack player left with half a chip after a surrender is out of the game instead of being asked for a bet they can't make, which stopped the game dead

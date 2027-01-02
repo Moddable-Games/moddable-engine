@@ -77,26 +77,24 @@ export function createPipeline(registry, store, history, playerSystem, eventBus)
       }
     }
 
-    // 5. Check win
+    // 5. Check win. A seat knocked out is dropped and the check asked again,
+    // since one move can put out more than one seat: Four Player Shogi's
+    // move that takes one King and leaves the seat due next with no legal
+    // move. Asked once, the second seat stayed in with nothing to play, and
+    // the game stopped.
     let winner = null
-    for (const plugin of plugins) {
-      if (typeof plugin.checkWin === 'function') {
-        const result = plugin.checkWin(store.get(plugin.sliceName), store.getAll())
-        if (result !== null && result !== undefined) {
-          if (typeof result === 'object' && result !== null && 'eliminate' in result) {
-            playerSystem.eliminate(result.eliminate, store)
-            if (result.controlTo !== undefined && result.controlTo !== null) {
-              playerSystem.setControl(result.eliminate, result.controlTo, store)
-            }
-            if (playerSystem.getActiveCount(store) === 1) {
-              const players = playerSystem.getAll()
-              winner = players.findIndex((_, i) => !playerSystem.isEliminated(i, store))
-            }
-          } else {
-            winner = result
-          }
-          break
-        }
+    for (let asked = 0; winner === null && asked < playerSystem.getAll().length; asked++) {
+      const out = checkWinOnce(plugins)
+      if (out === null) break
+      if (out.winner !== undefined) { winner = out.winner; break }
+      if (playerSystem.isEliminated(out.eliminate, store)) break
+      playerSystem.eliminate(out.eliminate, store)
+      if (out.controlTo !== undefined && out.controlTo !== null) {
+        playerSystem.setControl(out.eliminate, out.controlTo, store)
+      }
+      if (playerSystem.getActiveCount(store) === 1) {
+        const players = playerSystem.getAll()
+        winner = players.findIndex((_, i) => !playerSystem.isEliminated(i, store))
       }
     }
 
@@ -114,6 +112,19 @@ export function createPipeline(registry, store, history, playerSystem, eventBus)
     }
 
     return { ok: true, winner, continueTurn }
+  }
+
+  // The first plugin's answer: { winner }, a seat to knock out
+  // ({ eliminate, controlTo }), or null while the game goes on.
+  function checkWinOnce(plugins) {
+    for (const plugin of plugins) {
+      if (typeof plugin.checkWin !== 'function') continue
+      const result = plugin.checkWin(store.get(plugin.sliceName), store.getAll())
+      if (result === null || result === undefined) continue
+      if (typeof result === 'object' && 'eliminate' in result) return result
+      return { winner: result }
+    }
+    return null
   }
 
   function getLegalMoves() {

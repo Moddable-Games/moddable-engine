@@ -128,3 +128,31 @@ describe('move-pipeline', () => {
     expect(ps.current(s)).toBe('b')
   })
 })
+
+// One move can put out more than one seat: Four Player Shogi's move that
+// takes one King and leaves the seat due next with no legal move. Each
+// knockout is dropped and the check asked again.
+test('a move that puts out two seats drops both', () => {
+  const registry = createRegistry()
+  registry.register({
+    sliceName: 'board',
+    init: () => ({ out: [] }),
+    applyMove: (move, slice) => ({ out: move.out }),
+    getLegalMoves: () => [{ out: [1, 2] }],
+    checkWin: (slice, full) => {
+      const gone = full.__players.eliminated || []
+      const next = slice.out.find(seat => !gone.includes(seat))
+      return next === undefined ? null : { eliminate: next }
+    },
+  })
+  const playerSystem = createPlayerSystem({ players: ['a', 'b', 'c', 'd'] })
+  const store = createStore({})
+  registry.initAll({ board: {} }, store)
+  store.set(playerSystem.sliceName, playerSystem.initState())
+  const pipeline = createPipeline(registry, store, createHistory(), playerSystem, createEventBus())
+  const result = pipeline.execute({ out: [1, 2] })
+  expect(result.winner).toBeNull()
+  expect(playerSystem.isEliminated(1, store)).toBe(true)
+  expect(playerSystem.isEliminated(2, store)).toBe(true)
+  expect(playerSystem.getActiveCount(store)).toBe(2)
+})
