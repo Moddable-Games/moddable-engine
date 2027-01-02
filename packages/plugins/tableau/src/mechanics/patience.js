@@ -21,6 +21,8 @@
 // cards: [id], to: 'column 3' }`. The card may head a run, and the run below
 // it goes too. A face-down card left on top of a column turns over.
 
+import { solveLayout } from './patience-solver.js'
+
 const RED = new Set(['hearts', 'diamonds'])
 
 function settings(ctx) {
@@ -123,7 +125,7 @@ function deal(base, ctx) {
 
 // A face-down card left on top of a column turns over, and in a game of
 // complete runs a finished run leaves.
-function settle(slice, s, ctx) {
+function settle(slice, s, ctx, judge = true) {
   let columns = slice.columns.map(col => (col.length && !col[col.length - 1].up
     ? [...col.slice(0, -1), { ...col[col.length - 1], up: true }]
     : col))
@@ -144,8 +146,9 @@ function settle(slice, s, ctx) {
     ? completed.length >= s.completeRuns
     : Object.values(next.foundations).every(p => p.length === 13)
   if (home) return { ...next, finished: 0, stuck: false }
-  // "The game is lost when no legal moves remain."
-  if (!movesFor(next, ctx).length) return { ...next, finished: 'draw', stuck: true }
+  // "The game is lost when no legal moves remain." A search playing layouts
+  // it only looks at does not ask.
+  if (judge && !movesFor(next, ctx).length) return { ...next, finished: 'draw', stuck: true }
   return next
 }
 
@@ -230,6 +233,53 @@ const SETTINGS = [
   { key: 'foundationToTableau', label: 'A card may come back off a foundation', type: 'boolean' },
 ]
 
+// The solver's lines, by the exact layout each move is played from, so a
+// deal is searched once and then replayed. A line that stops short of a win
+// ends at a layout with no plan, and the search starts again from there.
+const PLANS = new Map()
+const PLAN_LIMIT = 50000
+const exactKey = (slice) => `${slice.columns.map(col => col.map(x => x.id).join(',')).join('|')}/${slice.cells.join(',')}/${Object.values(slice.foundations).map(p => p.length).join(',')}`
+
+// The cards that can go home now: each column's last card and each free
+// cell's, without working out every other move.
+function homeMoves(slice, ctx) {
+  const out = []
+  const tops = [...slice.columns.filter(col => col.length && col[col.length - 1].up).map(col => col[col.length - 1].id), ...slice.cells.filter(Boolean)]
+  for (const id of tops) if (foundationKey(slice, id, ctx)) out.push({ action: 'move', cards: [id], to: 'foundation' })
+  return out
+}
+
+function plannedMove(view, moves, ctx) {
+  const hidden = view.columns.some(col => col.some(x => x.id === null))
+  if (hidden || view.stock.length || view.waste.length) return null
+  const key = exactKey(view)
+  if (!PLANS.has(key)) {
+    const s = settings(ctx)
+    const card = {
+      rank: (id) => rankOf(ctx, id),
+      colour: (id) => colourOf(ctx, id),
+      colourOfSuit: (suit) => (RED.has(suit) ? 'red' : 'black'),
+      find: (suit, rank) => ctx.deck.find(c => c.suit === suit && c.rankValue === rank)?.id,
+    }
+    const line = solveLayout(view, {
+      legal: (slice) => movesFor(slice, ctx),
+      home: (slice) => homeMoves(slice, ctx),
+      play: (move, slice) => patience.applyToLayout(move, slice, 0, ctx, false),
+      card,
+    })
+    if (PLANS.size > PLAN_LIMIT) PLANS.clear()
+    if (!line) { PLANS.set(key, null); return null }
+    let slice = view
+    for (const move of line.moves) {
+      PLANS.set(exactKey(slice), move)
+      slice = patience.applyToLayout(move, slice, 0, ctx)
+      if (s.quietMoves === null && slice.finished !== null) break
+    }
+  }
+  const move = PLANS.get(key)
+  return move && moves.find(m => m.action === move.action && m.cards?.[0] === move.cards?.[0] && m.to === move.to) || null
+}
+
 export const patience = {
   settings: SETTINGS,
   init(base, ctx) {
@@ -259,11 +309,11 @@ export const patience = {
     return quiet >= s.quietMoves ? { ...out, finished: 'draw', stuck: true } : out
   },
 
-  applyToLayout(move, slice, seat, ctx) {
+  applyToLayout(move, slice, seat, ctx, judge = true) {
     const s = settings(ctx)
     if (move.action === 'draw') {
       const turned = slice.stock.slice(0, s.drawCount)
-      return settle({ ...slice, stock: slice.stock.slice(turned.length), waste: [...slice.waste, ...turned], next: 0 }, s, ctx)
+      return settle({ ...slice, stock: slice.stock.slice(turned.length), waste: [...slice.waste, ...turned], next: 0 }, s, ctx, judge)
     }
     if (move.action === 'redeal') {
       return { ...slice, stock: [...slice.waste], waste: [], next: 0 }
@@ -271,7 +321,7 @@ export const patience = {
     if (move.action === 'deal') {
       const dealt = slice.stock.slice(0, slice.columns.length)
       const columns = slice.columns.map((col, c) => (dealt[c] ? [...col, { id: dealt[c], up: true }] : col))
-      return settle({ ...slice, columns, stock: slice.stock.slice(dealt.length), next: 0 }, s, ctx)
+      return settle({ ...slice, columns, stock: slice.stock.slice(dealt.length), next: 0 }, s, ctx, judge)
     }
 
     const id = move.cards[0]
@@ -296,7 +346,7 @@ export const patience = {
       const c = Number(String(move.to).replace('column ', '')) - 1
       next.columns[c].push(...moving.map(x => ({ ...x, up: true })))
     }
-    return settle(next, s, ctx)
+    return settle(next, s, ctx, judge)
   },
 
   winner(slice) {
@@ -339,9 +389,13 @@ export const patience = {
     return null
   },
 
-  // Home first, then a move that uncovers a face-down card, then the stock.
-  // Shuffling a run between columns uncovers nothing, so it is the last resort.
-  policy(view, seat, moves) {
+  // A layout the player sees all of, with no stock, is solved whole and the
+  // line found replayed (FreeCell). Otherwise: home first, then a move that
+  // uncovers a face-down card, then the stock. Shuffling a run between
+  // columns uncovers nothing, so it is the last resort.
+  policy(view, seat, moves, ctx) {
+    const planned = ctx && plannedMove(view, moves, ctx)
+    if (planned) return planned
     const uncovers = (m) => view.columns.some(col => {
       const at = col.findIndex(x => x.id === m.cards[0])
       return at > 0 && col[at - 1].id === null

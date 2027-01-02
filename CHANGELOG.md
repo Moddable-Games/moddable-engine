@@ -3,6 +3,7 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2027-01-02
+- The AI solves FreeCell: it searches the whole deal to a win, best first, and replays the line, where looking one move ahead it lost every deal. Where the search runs out of room it plays to the nearest layout it found and searches again from there
 - Chicago (Four-Deal Bridge) plays: four deals, each with its own dealer and vulnerability, games scored at once (500 vulnerable, 300 not), part scores carried until a game, 100 for a part score in the last deal, and a passed-out deal dealt again by the same dealer. Rubber Bridge now deals first from North, as its page says
 - An AI given a seed plays the same moves every time. Its choice among the best few moves came from Math.random whatever the seed, so a test of what it does could pass or fail by chance, and an arena run could not be repeated
 
