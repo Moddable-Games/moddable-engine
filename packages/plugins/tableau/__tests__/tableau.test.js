@@ -1,3 +1,4 @@
+import { createRng } from '../../../core/index.js'
 import { createTableauPluginFor } from '../index.js'
 import { buildDeck, cardIdOf, ordering } from '../src/cards.js'
 import { showScore } from '../src/mechanics/pegging.js'
@@ -517,6 +518,24 @@ describe('trick-taking', () => {
       expect(sunk.winningSide).toBe(1)
       expect(last(plugin, [-480, 0]).finished).toBeNull()
     })
+  })
+
+  // Pagat gives Pitch no floor ("A team's score can be negative") and
+  // Rubber Bridge no length, so with every seat at random neither ended. Each
+  // page declares an engine approximation: a Pitch team at -21 loses, and a
+  // rubber not won in 30 deals stops. The floor was read for Spades' scoring
+  // and not for All Fours.
+  test('Pitch and Rubber Bridge end in random play', () => {
+    for (const [variant, limit] of [['pitch', 2000], ['bridge', 4000]]) {
+      const game = createGameForFamily('standard-52', { variant, rngSeed: 1 })
+      const rng = createRng(1)
+      let ply = 0
+      for (; ply < limit && game.getState().slice.finished === null; ply++) {
+        const legal = game.getLegalMoves()
+        game.applyMove(legal[Math.floor(rng.next() * legal.length)])
+      }
+      expect({ variant, finished: game.getState().slice.finished !== null }).toEqual({ variant, finished: true })
+    }
   })
 
   describe('Oh Hell', () => {
@@ -1446,6 +1465,36 @@ describe('trick-taking with an auction (Euchre, Bridge)', () => {
   // "until one side makes a game", a part score in hand 4 short of game
   // scores 100, and "If all four players pass, the cards are shuffled again
   // and the hand redealt by the same dealer."
+  // Pagat: "the length of a rubber is indefinite", and a side that overbid
+  // every deal kept it going for ever. A variant may declare a deal after
+  // which play stops, scored as Pagat scores a rubber left unfinished: "a
+  // side with a game gets a bonus of 300 points" and "a side with a part
+  // score ... gets a bonus of 100".
+  describe('a rubber stopped unfinished', () => {
+    const STOPPING = { ...BRIDGE, firstDealer: 'p1', scoring: { type: 'rubber', stopAfter: 3, unfinished: { game: 300, partScore: 100 } } }
+    const rubber = createTableauPluginFor('standard-52')(STOPPING, { definition: { players: four, components: { deck: { type: 'standard-52', jokers: 0 } } } })
+    const rBase = rubber.init({ hands: [[], [], [], []], community: [], drawPile: [] }, noRng)
+    const finish = (hand, tally) => {
+      const contract = { level: 2, strain: '♠', doubled: 1, declarer: 0, side: 0 }
+      const won = [8, 5, 0, 0]
+      const s = { ...rBase, hand, phase: 'play', contract, declarer: 0, dummy: 2, trump: 'spades', rubber: tally, won, trick: [{ seat: 0, card: 'clubs_2' }, { seat: 1, card: 'clubs_3' }, { seat: 2, card: 'clubs_4' }], hands: [[], [], [], ['clubs_5']], trickNo: 12, next: 3, scores: [0, 0] }
+      return rubber.applyMove({ action: 'play', cards: ['clubs_5'] }, s, turn(3))
+    }
+    // North-South hold a game (100, moved above the line) and make 2♠ for a
+    // 60 part score. East-West won the last trick, so take 5 of 13.
+    const tally = () => ({ below: [0, 0], above: [100, 0], games: [1, 0] })
+
+    test('before the declared deal, play goes on', () => {
+      expect(finish(1, tally()).finished).toBeNull()
+    })
+
+    test('at it, a game and a part score earn their bonuses and the higher total wins', () => {
+      const end = finish(2, tally())
+      expect(end.scores).toEqual([100 + 60 + 300 + 100, 0])
+      expect(end.winningSide).toBe(0)
+    })
+  })
+
   describe('Chicago', () => {
     const CHICAGO = { ...BRIDGE, firstDealer: 'p1', scoring: { type: 'chicago', deals: 4, vulnerable: [[], ['p1', 'p3'], ['p2', 'p4'], ['p1', 'p2', 'p3', 'p4']], gameBonus: { vulnerable: 500, notVulnerable: 300 }, lastPartScore: 100, passedOut: 'same-dealer' } }
     const chicago = createTableauPluginFor('standard-52')(CHICAGO, { definition: { players: four, components: { deck: { type: 'standard-52', jokers: 0 } } } })

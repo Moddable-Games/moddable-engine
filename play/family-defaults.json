@@ -2431,6 +2431,7 @@
           "halma": {
             "directions": "all",
             "campLock": true,
+            "leaveCampBy": 100,
             "start": [
               [
                 [
@@ -5091,6 +5092,7 @@
         "plugins": {
           "stern-halma": {
             "campLock": true,
+            "leaveCampBy": 60,
             "vocabulary": {
               "piece": {
                 "symbols": {

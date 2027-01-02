@@ -3,6 +3,7 @@
 What changed in the engine, most recent first. The [README](README.md) says what the engine is today.
 
 #### 2027-01-02
+- Rubber Bridge and Pitch always end. A rubber not won in 30 deals stops and is scored as Pagat scores an unfinished rubber (300 for a side with a game, 100 for a part score); a Pitch team at −21 loses. Both are declared approximations, since the sources let either game go on for ever. A floor now applies to All Fours scoring as well as to Spades
 - Blackjack's computer players follow the full basic strategy table from Wikipedia's Blackjack article, surrender and all, instead of a shortened version
 - A Blackjack player left with half a chip after a surrender is out of the game instead of being asked for a bet they can't make, which stopped the game dead
 - Two-player Halma, Stern-Halma and Super Chinese Checkers end against a player who never leaves their camp: a piece still in the starting camp after 100 moves (Halma) or 60 (the star games) loses. It's a declared approximation after the variation Wikipedia records some sites using; without it the game could never be won, since the goal has to be filled with the winner's own pieces

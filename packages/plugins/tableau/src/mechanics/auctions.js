@@ -211,6 +211,17 @@ export function scoreRubber(slice, teams) {
   return { rubber, over }
 }
 
+// A rubber stopped before it is won, as Pagat scores it: "If play ends for
+// any reason with a rubber unfinished, then a side with a game gets a bonus
+// of 300 points" and "a side with a part score (i.e. a score below the line
+// towards an uncompleted game) gets a bonus of 100". The bonuses are the
+// variant's (`unfinished: { game, partScore }`). Returns each side's total.
+export function closeRubber(rubber, unfinished) {
+  return rubber.above.map((above, side) => above + rubber.below[side]
+    + (rubber.games[side] > 0 ? unfinished.game : 0)
+    + (rubber.below[side] > 0 ? unfinished.partScore : 0))
+}
+
 // Chicago (Four-Deal Bridge), as Pagat scores it. Each deal's vulnerability
 // is fixed (`vulnerable`, a list of sides per deal); a game is 100 below,
 // scored at once with its bonus (`gameBonus`: 500 vulnerable, 300 not); a

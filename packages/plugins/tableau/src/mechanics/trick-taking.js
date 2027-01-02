@@ -5,7 +5,7 @@ import { shuffledDeck } from '../round-rng.js'
 import { ordering, cardIdOf, suitName, rankName } from '../cards.js'
 import {
   orderUpDeal, orderUpMoves, orderUpApply, bowerSuit, bowerRank, scoreMakers,
-  contractDeal, contractMoves, contractApply, scoreRubber, scoreChicago, suitLabel,
+  contractDeal, contractMoves, contractApply, scoreRubber, closeRubber, scoreChicago, suitLabel,
 } from './auctions.js'
 import { pitchDeal, pitchMoves, pitchApply, pitchPolicy, scoreAllFours, allFoursWinner, bidName } from './all-fours.js'
 import { winnerOrDraw } from '../scores.js'
@@ -61,6 +61,11 @@ import { winnerOrDraw } from '../scores.js'
 //     trumpAnytime: true      # a trump may be played even when able to follow
 //     scoring: { type: all-fours, smudge: 5, gameValues: { 10: 10, A: 4, K: 3, Q: 2, J: 1 } }
 //     scoring: { type: makers | rubber }
+//
+// A rubber may be declared to stop after so many deals, scored as Pagat
+// scores a rubber left unfinished, the higher total winning:
+//
+//     scoring: { type: rubber, stopAfter: 30, unfinished: { game: 300, partScore: 100 } }
 //
 // Chicago (Four-Deal Bridge): four deals, each with its own fixed
 // vulnerability, the higher total winning:
@@ -378,22 +383,26 @@ function scoreHand(slice, ctx) {
   return { delta, bags }
 }
 
+// A side whose score has fallen to the floor loses, and the best of the
+// rest wins (Spades, as Pagat records it: "if a side's cumulative score is
+// minus 500 or worse, that side loses the game"). Without one, sides going
+// set drove their scores down for ever and the target was never reached.
+// Null while no side is at the floor, or the best of the rest tie.
+function floorWinner(scores, s) {
+  if (s.floor === null || s.lowWins) return null
+  const sunk = scores.map((v, i) => (v <= s.floor ? i : -1)).filter(i => i >= 0)
+  if (!sunk.length) return null
+  const standing = scores.map((_, i) => i).filter(i => !sunk.includes(i))
+  const pool = standing.length ? standing : sunk
+  const top = Math.max(...pool.map(i => scores[i]))
+  const leaders = pool.filter(i => scores[i] === top)
+  return leaders.length === 1 ? leaders[0] : null
+}
+
 // After the last hand of a fixed number, the highest score wins.
 function gameOver(scores, s) {
-  // A side whose score has fallen to the floor loses, and the best of the
-  // rest wins (Spades, as Pagat records it: "if a side's cumulative score is
-  // minus 500 or worse, that side loses the game"). Without one, sides going
-  // set drove their scores down for ever and the target was never reached.
-  if (s.floor !== null && !s.lowWins) {
-    const sunk = scores.map((v, i) => (v <= s.floor ? i : -1)).filter(i => i >= 0)
-    if (sunk.length) {
-      const standing = scores.map((_, i) => i).filter(i => !sunk.includes(i))
-      const pool = standing.length ? standing : sunk
-      const top = Math.max(...pool.map(i => scores[i]))
-      const leaders = pool.filter(i => scores[i] === top)
-      if (leaders.length === 1) return leaders[0]
-    }
-  }
+  const sunk = floorWinner(scores, s)
+  if (sunk !== null) return sunk
   if (s.target === null) return null
   if (!scores.some(v => v >= s.target)) return null
   // The best score wins; a tie for it plays on.
@@ -529,6 +538,12 @@ export const trickTaking = {
         const side = scores[0] >= scores[1] ? 0 : 1
         return { ...after, rubber, scores, lastHand, phase: 'over', finished: s.teams[side][0], winningSide: side, next: null }
       }
+      if (s.scoring.stopAfter && after.hand + 1 >= s.scoring.stopAfter) {
+        const totals = closeRubber(rubber, s.scoring.unfinished || { game: 0, partScore: 0 })
+        const decided = winnerOrDraw(totals)
+        const closed = { ...after, rubber, scores: totals, lastHand, phase: 'over', next: null }
+        return decided === 'draw' ? { ...closed, finished: 'draw', winningSide: null } : { ...closed, finished: s.teams[decided][0], winningSide: decided }
+      }
       return dealHand({ ...after, rubber, scores, lastHand }, after.hand + 1, ctx)
     }
 
@@ -553,7 +568,7 @@ export const trickTaking = {
     // A game for card points with no target is one deal: the most points win.
     const oneDeal = s.scoring.type === 'card-points' && s.target === null
     const decided = s.scoring.type === 'all-fours'
-      ? allFoursWinner(lastHand, scores, s)
+      ? allFoursWinner(lastHand, scores, s) ?? floorWinner(scores, s)
       : lastOfSequence || oneDeal ? winnerOrDraw(scores) : gameOver(scores, s)
     if (decided === 'draw') return { ...after, scores, bags, lastHand, phase: 'over', finished: 'draw', winningSide: null, next: null }
     if (decided !== null) {
